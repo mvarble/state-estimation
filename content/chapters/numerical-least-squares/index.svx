@@ -1,0 +1,226 @@
+---
+title: Numerical least squares
+---
+
+<script>
+	import Statement from '$lib/components/Statement.svelte';
+	import Proof from '$lib/components/Proof.svelte';
+	import * as condition from './statements/nl-condition.md';
+	import * as squares from './statements/nl-squares.md';
+	import * as sensitivity from './statements/nl-sensitivity.md';
+	import * as cholesky from './statements/nl-cholesky.md';
+	import * as choleskyConditionals from './statements/nl-cholesky-conditionals.md';
+	import * as householder from './statements/nl-householder.md';
+	import * as qr from './statements/nl-qr.md';
+	import * as qrLs from './statements/nl-qr-ls.md';
+	import * as lauchli from './statements/nl-lauchli.md';
+	import * as qrUpdate from './statements/nl-qr-update.md';
+</script>
+
+[](chap:linear-least-squares) reduced linear-Gaussian estimation to the least-squares problem of minimising $\norm{Ax - b}^2$, with solution $(A^\T A)^\inv A^\T b$ and posterior covariance $(A^\T A)^\inv$. Those formulas are correct, but evaluated literally (form $A^\T A$, invert it, multiply) they are a poor algorithm. This chapter is about how least-squares problems are actually solved and why.
+
+There are two standard routes. The first forms the information matrix $A^\T A$ and factors it by Cholesky's method. The second factors $A$ itself as an orthogonal matrix times a triangular one, the QR factorisation. Both produce the same triangular matrix $R$, the *square-root information matrix*, and the solution follows by back substitution. They differ in what they lose to rounding error: the first can lose twice as many digits as the second. The chapter also shows that the triangular factor is more than a computational device. Its rows are a chain of conditional Gaussian laws, and computing it is a sequence of marginalisations. This is the first appearance of an idea that organises Part IV.
+
+The reference for this material is Golub and Van Loan [Chapter 5](cite:golub2013), with Trefethen and Bau [Lectures 10–11, 18–19 and 23](cite:trefethen1997) as a gentler account, and Björck [](cite:bjorck1996) and Higham [](cite:higham2002) for the rounding-error analysis that is only summarised here.
+
+# Floating point, conditioning and stability
+
+Numbers in a computer are floating-point numbers, and arithmetic on them is rounded. The standard model is that each elementary operation $\circ \in \{+, -, \times, \div\}$ and the square root are computed exactly and then rounded:
+
+$$
+	\mathrm{fl}(a \circ b) = (a \circ b)(1 + \delta), \qquad \abs{\delta} \le u, @tag(nl-fl)
+$$
+
+where the *unit roundoff* $u$ is $2^{-53} \approx 1.1 \times 10^{-16}$ in IEEE double precision. Any algorithm is a long composition of such operations, and the question is how the small relative errors $\delta$ accumulate.
+
+Two notions separate the contributions of the problem and of the algorithm. A problem is *well conditioned* if small relative changes to its data produce small relative changes to its solution. The ratio of the two, in the worst case and to first order, is its *condition number*. This is a property of the mathematical problem, and no algorithm can do better than it. An algorithm is *backward stable* if, for every input, the output it computes in floating point is the exact solution of a problem whose data differ from the given data by a relative amount of order $u$, times a modest function of the dimensions. For a backward stable algorithm the error in the output is bounded by roughly the condition number times $u$, and this is the best that can be hoped for. The rest of the chapter is an application of this division of labour.
+
+<Statement {...condition} />
+
+For a square invertible matrix, $\kappa(A)$ is the condition number of solving $A x = b$. It bounds the relative change in $x$ caused by relative perturbations of size $\varepsilon$ in $A$ or $b$ by roughly $\kappa(A) \varepsilon$. As a rule of thumb, a backward stable solver loses about $\log_{10} \kappa(A)$ of the sixteen decimal digits available in double precision. For least squares the picture has one more ingredient.
+
+<Statement {...sensitivity} />
+
+The theorem is Golub and Van Loan's [§5.3](cite:golub2013), where it is proved by differentiating the normal equations along the perturbation. It is stated here because its two terms explain everything that follows. The first term is the conditioning of $A$ itself. The second, with $\kappa(A)^2$, is present only when the residual is nonzero, weighted by $\tan\theta$, the ratio of what $A$ cannot explain to what it can. For a *small-residual* problem, where $\tan\theta$ is small, the sensitivity is governed by $\kappa(A)$. In whitened coordinates the squared residual is typically about $m - n$ (it is the $\chi^2$ statistic of [%full](statement:ls-chi2)), so a problem has small residual when the measurements carry much more signal than noise, as they do with accurate sensors. A good algorithm should then lose only about $\log_{10} \kappa(A)$ digits.
+
+<Statement {...squares} />
+
+<Proof>
+
+If $A = U \Sigma V^\T$ is a thin singular value decomposition, then $A^\T A = V \Sigma^2 V^\T$ is an eigendecomposition. So the singular values of $A^\T A$ are the squares of those of $A$.
+
+</Proof>
+
+The consequence is immediate. Any algorithm that begins by forming the information matrix $A^\T A$ in floating point has replaced a problem of condition $\kappa(A)$ by one of condition $\kappa(A)^2$, and it loses about twice as many digits as the problem requires. Rounding is unavoidable even in forming $A^\T A$, since each entry is an inner product of columns. Whether this matters depends on $\kappa(A)$. With $\kappa(A) = 10^4$, the normal equations lose eight digits where eight are acceptable; with $\kappa(A) = 10^8$, they lose all sixteen.
+
+<Statement {...lauchli} />
+
+<Proof>
+
+The eigenvalues of $A^\T A$ are $(1 + \varepsilon^2) \pm 1$, so the singular values of $A$ are $\sqrt{2 + \varepsilon^2}$ and $\varepsilon$. If $\varepsilon^2 < u$, then $1 + \varepsilon^2$ lies within half a unit in the last place of $1$, and rounds to $1$.
+
+</Proof>
+
+With $\varepsilon = 10^{-8}$ in double precision, $\kappa(A) \approx 1.4 \times 10^8$. The least-squares problem is perfectly solvable to about eight digits, and the QR method of [](sec:the-qr-factorisation) achieves that. The normal equations do not even produce an invertible matrix. In estimation terms, read the rows of $A$ as whitened measurements: the first is a precise measurement of the sum of two quantities, and the other two are very imprecise measurements of each quantity separately, or equivalently a weak prior on each. Such mixtures of precise and weak information are the rule rather than the exception, for instance when a weak prior anchors a map built from precise relative measurements.
+
+# The Cholesky factorisation
+
+Despite this, the normal equations are not to be dismissed. They are cheap, they preserve sparsity well, and when $\kappa(A)$ is moderate they are entirely adequate. They are solved by factoring the information matrix.
+
+<Statement {...cholesky} />
+
+<Proof>
+
+By induction on $n$, the case $n = 1$ being $L = \sqrt{\alpha}$. In general $\alpha = e_1^\T M e_1 > 0$, and by [%full](statement:gv-schur-factor) the Schur complement $M / \alpha$ is positive definite. By induction it has a Cholesky factor $L'$. Multiplying out,
+
+$$
+	\begin{bmatrix} \sqrt{\alpha} & 0 \\ w / \sqrt{\alpha} & L' \end{bmatrix} \begin{bmatrix} \sqrt{\alpha} & w^\T / \sqrt{\alpha} \\ 0 & L'^\T \end{bmatrix} = \begin{bmatrix} \alpha & w^\T \\ w & w w^\T / \alpha + L' L'^\T \end{bmatrix} = M.
+$$
+
+For uniqueness, if $L L^\T = \tilde L \tilde L^\T$ then $\tilde L^\inv L = \tilde L^\T L^\invT$ is both lower and upper triangular, hence diagonal, say $D$. Then $D = D^\invT$, so $D^2 = I$, and positivity of the diagonals gives $D = I$.
+
+</Proof>
+
+The proof is the algorithm. Take the square root of the first pivot, scale the rest of the first column by it, replace the trailing block by its Schur complement, and repeat. The cost is about $n^3 / 3$ multiplications and as many additions, half that of Gaussian elimination, because of symmetry. Cholesky's algorithm is backward stable. The computed factor is the exact factor of $M + \Delta M$ with $\Delta M$ small relative to $M$ entrywise, up to a modest multiple of $n u$, and it runs to completion whenever $\kappa(M) u$ is safely below one [Chapter 10](cite:higham2002). The normal-equation method is then: form $M = A^\T A$ and $A^\T b$ (about $m n^2$ operations, exploiting symmetry), factor $M = L L^\T$, solve $L z = A^\T b$ by forward substitution and $L^\T x = z$ by back substitution. Its error is of order $\kappa(A)^2 u$, coming from the condition of $M$ and not from Cholesky's algorithm.
+
+## The factor as a chain of conditionals
+
+The recursion in the theorem has a probabilistic reading that recurs throughout the book. Let $M = \Lambda$ be the information matrix of a Gaussian $\bfx = (\bfx_1, \bfx_2, \dots, \bfx_n)$. The trailing Schur complement $\Lambda / \lambda_{11}$ is, by part 2 of [%full](statement:gv-information), the information matrix of the marginal law of $(\bfx_2, \dots, \bfx_n)$. Each step of Cholesky's algorithm therefore *marginalises out* one variable. The first column of the factor, meanwhile, records the conditional law of the variable removed given the ones that remain. It is convenient to state this with the upper triangular factor $R = L^\T$, so that $\Lambda = R^\T R$.
+
+<Statement {...choleskyConditionals} />
+
+<Proof>
+
+Since $\norm{Rx - d}^2 = x^\T \Lambda x - 2 d^\T R x + \norm{d}^2$ and $R^\T d = \eta$, the exponent in [](eq:gv-canonical) is $-\tfrac{1}{2} \norm{Rx - d}^2$ up to a constant. Because $R$ is upper triangular, row $i$ of $R x - d$ involves only $x_i, \dots, x_n$:
+
+$$
+	\exp\big(-\tfrac{1}{2} \norm{R x - d}^2\big) = \prod_{i=1}^n g_i(x_i, \dots, x_n), \qquad g_i(x_i, \dots, x_n) \defeq \exp\Big(-\tfrac{1}{2} \Big(r_{ii} x_i + \sum_{j > i} r_{ij} x_j - d_i\Big)^2\Big).
+$$
+
+Only $g_1$ involves $x_1$, and $\int g_1(x_1, \dots, x_n) \, \rmd x_1 = \sqrt{2\pi} / r_{11}$ does not depend on $x_2, \dots, x_n$. By the Fubini–Tonelli theorem, the marginal density of $(\bfx_2, \dots, \bfx_n)$ is proportional to $\prod_{i \ge 2} g_i$, which is $\exp(-\tfrac{1}{2} \norm{R_{\ge 2} x_{\ge 2} - d_{\ge 2}}^2)$. By [%full](statement:ep-conditional-density), the conditional density of $\bfx_1$ given the rest is proportional to $g_1$ in $x_1$, which is the stated Gaussian. Induction on $i$ gives the rest.
+
+</Proof>
+
+So the joint density factors as
+
+$$
+	p_{\bfx}(x) = \prod_{i=1}^n p_{\bfx_i \mid \bfx_{i+1}, \dots, \bfx_n}(x_i \mid x_{i+1}, \dots, x_n), @tag(nl-chain)
+$$
+
+and the $i$-th row of $R$, together with $d_i$, *is* the $i$-th conditional. It is a linear-Gaussian measurement model for $\bfx_i$ in terms of the later variables. Back substitution, solving $R x = d$ from the bottom up, evaluates the conditional means in the order $x_n, x_{n-1}, \dots, x_1$. Each is computed from the values already found for the later variables, and the result is the mode of the joint density. This is the sense in which a triangular factorisation of an information matrix is “a Bayesian network”. Chapter 15 develops it for sparse problems, where each conditional involves only a few later variables. The column ordering of $\Lambda$ is a choice of the order in which variables are eliminated, and the choice is then decisive for cost.
+
+# Orthogonal transformations
+
+The QR route avoids forming $A^\T A$. It rests on one observation: orthogonal matrices preserve the Euclidean norm, so for orthogonal $Q$,
+
+$$
+	\norm{A x - b} = \norm{Q^\T A x - Q^\T b}.
+$$
+
+A least-squares problem may therefore be transformed by any orthogonal matrix without changing its solution, and the goal is to choose $Q$ so that $Q^\T A$ is triangular. Because orthogonal transformations have condition number one, they also do not amplify rounding errors. Two kinds of elementary orthogonal transformations are used.
+
+<Statement {...householder} />
+
+<Proof>
+
+$Q_v^\T = Q_v$ is clear. $Q_v^2 = I - 4 v v^\T / v^\T v + 4 v (v^\T v) v^\T / (v^\T v)^2 = I$. $Q_v$ fixes $v^\perp$ and negates $v$. For the second claim put $\sigma = \operatorname{sign}(a_1) \norm{a}$, so $v = a + \sigma e_1$. Then $v^\T v = 2 \norm{a}^2 + 2 \sigma a_1 = 2 (\norm{a}^2 + \sigma a_1)$ and $v^\T a = \norm{a}^2 + \sigma a_1$, so $Q_v a = a - v = -\sigma e_1$.
+
+</Proof>
+
+A *Householder reflection* thus maps a whole column to a multiple of the first coordinate vector in one step. The sign is chosen so that $a_1$ and $\sigma$ have the same sign and no cancellation occurs in forming $v_1 = a_1 + \sigma$. The reflection is never formed as a matrix. It is applied to a vector $z$ as $z - 2 v (v^\T z) / (v^\T v)$, at a cost of about $4m$ operations.
+
+A *Givens rotation* $G(i, j, \vartheta)$ is the identity except in rows and columns $i$ and $j$, where it is the plane rotation $\begin{bmatrix} c & s \\ -s & c \end{bmatrix}$ with $c = \cos\vartheta$ and $s = \sin\vartheta$. Given a vector $z$ with $(z_i, z_j) \neq 0$, the choice $c = z_i / \rho$, $s = z_j / \rho$, $\rho = \sqrt{z_i^2 + z_j^2}$ makes the $j$-th entry of $G z$ zero and the $i$-th equal to $\rho$. A Givens rotation zeroes a single entry and touches only two rows. That makes it the tool of choice when a matrix is already nearly triangular, or sparse, as in the updating problem of [](sec:updating-a-factorisation).
+
+# The QR factorisation
+
+<Statement {...qr} />
+
+<Proof>
+
+Existence, by Householder reflections. Let $a$ be the first column of $A$. If $a = 0$ take $Q^{(1)} = I$, and otherwise let $Q^{(1)}$ be the reflection of [%full](statement:nl-householder) mapping $a$ to a multiple of $e_1$. Then $Q^{(1)} A$ has zeros below its first entry in the first column. Apply the same construction to the trailing $(m - 1) \times (n - 1)$ block, embedded as $\diag(1, \tilde Q)$, which does not disturb the first row or column. After $n$ steps, $Q^{(n)} \cdots Q^{(1)} A = \begin{bmatrix} R_1 \\ 0 \end{bmatrix}$, and $Q \defeq Q^{(1)} \cdots Q^{(n)}$, a product of symmetric orthogonal matrices, is orthogonal.
+
+If $A$ has full column rank, then $A^\T A = R_1^\T Q_1^\T Q_1 R_1 = R_1^\T R_1$ is positive definite, so $R_1$ is invertible. Multiplying rows of $R_1$ (and the corresponding columns of $Q_1$) by $-1$ makes its diagonal positive, and then $R_1^\T R_1$ is a Cholesky factorisation of $A^\T A$. By the uniqueness in [%full](statement:nl-cholesky), $R_1 = L^\T$, and then $Q_1 = A R_1^\inv$ is determined too.
+
+</Proof>
+
+The last sentence of the theorem is the bridge between the two routes. The triangular factor computed by QR from the whitened system matrix is, up to the signs of its rows, the transpose of the Cholesky factor of the information matrix. It is therefore called the *square-root information matrix*: a matrix $R$ with $R^\T R = \Lambda$. Everything in the previous section about chains of conditionals applies to it. What QR adds is a way of computing $R$ without ever forming $\Lambda$, and so without squaring the condition number.
+
+<Statement {...qrLs} />
+
+<Proof>
+
+By orthogonal invariance of the norm,
+
+$$
+	\norm{A x - b}^2 = \Big\lVert \begin{bmatrix} R_1 \\ 0 \end{bmatrix} x - Q^\T b \Big\rVert^2 = \norm{R_1 x - c}^2 + \norm{e}^2.
+$$
+
+The first term vanishes exactly at $x = R_1^\inv c$. Finally, $A^\T A = R_1^\T R_1$, so $(A^\T A)^\inv = R_1^\inv R_1^\invT$.
+
+</Proof>
+
+In estimation terms, the QR factorisation of the whitened system $[A \; b]$ produces the posterior in *square-root information form*:
+
+$$
+	p_{\bfx \mid \bfy}(x \mid y) \propto \exp\big(-\tfrac{1}{2} \norm{R_1 x - c}^2\big), @tag(nl-sqrt-form)
+$$
+
+a triangular $R_1$ and a vector $c$, from which the mean is one back substitution away. The discarded part $e$ is the whitened residual that no state can explain. Its squared norm is twice the minimal cost, the $\chi^2$ statistic of [%full](statement:ls-chi2). In practice $Q$ is never formed. The reflections are applied to the augmented matrix $[A \; b]$ as they are computed, and they are then discarded. Only $R_1$, $c$ and, if wanted, $\norm{e}$ are kept.
+
+A sketch of the algorithm, overwriting $W = [A \; b] \in \bbR^{m \times (n + 1)}$:
+
+```
+for k = 1, ..., n:
+    a  ← W[k:m, k]                  (column k, on and below the diagonal)
+    σ  ← sign(a₁) ‖a‖
+    v  ← a + σ e₁
+    W[k:m, k:n+1] ← W[k:m, k:n+1] − 2 v (vᵀ W[k:m, k:n+1]) / (vᵀ v)
+R₁ ← W[1:n, 1:n],   c ← W[1:n, n+1],   ‖e‖ ← ‖W[n+1:m, n+1]‖
+solve R₁ x = c by back substitution
+```
+
+The cost is about $2 m n^2 - \tfrac{2}{3} n^3$ operations, against $m n^2 + \tfrac{1}{3} n^3$ for the normal equations. For tall problems, $m \gg n$, QR is about twice as expensive. In return, Householder QR is backward stable for least squares: the computed $\hat x$ is the exact solution of a problem with data perturbed by relative amounts of order $m n u$ [Chapter 20](cite:higham2002). Combined with [%full](statement:nl-sensitivity), its error is of order $u\,(\kappa(A) + \tan\theta\,\kappa(A)^2)$. That is the conditioning of the problem itself. For small-residual problems the method therefore loses about half as many digits as the normal equations.
+
+## Covariances from the factor
+
+The posterior covariance is $(A^\T A)^\inv = R_1^\inv R_1^\invT$. It should not be computed by inverting $A^\T A$, nor usually computed in full at all. A single variance or covariance block requires only a few columns of $R_1^\inv$, each found by back substitution. The marginal covariance of the *last* block of variables is especially cheap. By the last part of [%full](statement:nl-cholesky-conditionals), the trailing block $R_{\ge i}$ of $R_1$ is itself a square-root information matrix for $(\bfx_i, \dots, \bfx_n)$, so their covariance is $R_{\ge i}^\inv R_{\ge i}^\invT$. To compute the covariance of a block of interest, it suffices to order those variables last. Chapter 16 exploits this systematically.
+
+# Updating a factorisation
+
+In estimation, measurements arrive over time, and refactoring the whole system for every new one would be wasteful. Suppose the posterior given the measurements so far is held in square-root form, as $(R, c)$, so that the cost is $\tfrac{1}{2}\norm{R x - c}^2$ up to a constant. New whitened measurements contribute $\tfrac{1}{2}\norm{B x - \beta}^2$, and the updated posterior has cost
+
+$$
+	\tfrac{1}{2}\norm{R x - c}^2 + \tfrac{1}{2}\norm{B x - \beta}^2 = \tfrac{1}{2} \Big\lVert \begin{bmatrix} R \\ B \end{bmatrix} x - \begin{bmatrix} c \\ \beta \end{bmatrix} \Big\rVert^2 .
+$$
+
+The stacked matrix is already triangular except for its last $k$ rows. Restoring triangularity is a QR factorisation of a nearly triangular matrix, and Givens rotations do it cheaply.
+
+<Statement {...qrUpdate} />
+
+<Proof>
+
+The identity is orthogonal invariance of the norm, applied to the stacked system as in [%full](statement:nl-qr-ls). For the construction, process the entries of $B$ column by column. The entry in row $\ell$ of $B$ and column $j$ is zeroed by a Givens rotation between that row and row $j$ of the triangular part, which by then has zeros in columns $1, \dots, j - 1$. The rotation therefore creates no new nonzeros to the left of column $j$. There are $k n$ entries, and each rotation touches two rows of length at most $n + 1$.
+
+</Proof>
+
+The proposition is the basic step of every *square-root information filter* (Chapter 10) and of incremental smoothing (Chapter 16). It adds information without forming the information matrix and without loss of accuracy, at a cost quadratic, not cubic, in the state dimension. When $R$ and $B$ are sparse, the rotations touch only the rows that share nonzero columns, and the cost can be far smaller still.
+
+# Choosing a method
+
+The two routes compute the same square-root information matrix and differ in cost and accuracy.
+
+| | normal equations + Cholesky | Householder QR |
+| --- | --- | --- |
+| works on | $\Lambda = A^\T A$ ($n \times n$) | $A$ ($m \times n$) |
+| operations, dense | $m n^2 + \tfrac{1}{3} n^3$ | $2 m n^2 - \tfrac{2}{3} n^3$ |
+| relative error in $\hat x$ | $\approx \kappa(A)^2 u$ | $\approx (\kappa(A) + \tan\theta \, \kappa(A)^2) u$ |
+| fails when | $\kappa(A)^2 u \gtrsim 1$ | $\kappa(A) u \gtrsim 1$ |
+| adding measurements | add $B^\T B$ to $\Lambda$, refactor | Givens rotations on $R$ |
+
+For small, well-conditioned problems the choice hardly matters. For badly conditioned ones QR is the safe choice. For large sparse problems the comparison is subtler. Sparse Cholesky on $\Lambda$ and sparse QR on $A$ produce the same $R$ with the same pattern of nonzeros (Chapter 15), and both are in wide use; sparse QR costs more, and sparse Cholesky is preferred when the conditioning allows. A third route, the singular value decomposition, costs several times more than QR but reveals the rank. It is the subject of the next chapter, where it is needed because $A$ may not have full column rank at all.
+
+# Summary
+
+Rounding error is controlled by separating the conditioning of a problem from the stability of an algorithm. The least-squares problem has condition $\kappa(A)$ for small residuals, and up to $\kappa(A)^2$ when the residual is large ([%full](statement:nl-sensitivity)). Forming the information matrix squares the condition number ([%full](statement:nl-squares)), so the normal equations lose twice the necessary digits, and can fail outright ([%full](statement:nl-lauchli)).
+
+The Cholesky factorisation of an information matrix is a sequence of Schur complements, that is, of marginalisations. Its triangular factor is a chain of Gaussian conditionals, one per variable, and back substitution evaluates their means ([%full](statement:nl-cholesky-conditionals)). The QR factorisation computes the same triangular factor, the square-root information matrix, directly from the whitened system by orthogonal transformations, without squaring the condition number ([%full](statement:nl-qr), [%full](statement:nl-qr-ls)). The posterior is then held as $(R, c)$, with density proportional to $\exp(-\tfrac{1}{2}\norm{Rx - c}^2)$. New measurements are absorbed by Givens rotations at quadratic cost ([%full](statement:nl-qr-update)). All of this assumed that $A$ has full column rank. The next chapter removes that assumption.

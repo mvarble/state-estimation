@@ -3,7 +3,7 @@ title: State Estimation
 subtitle: Gaussian inference, least squares, filtering, factor graphs and Lie groups, with the numerical linear algebra underneath
 parts:
     - title: Inference with Gaussians
-      chapters: [estimation-problem, gaussian-vectors, linear-least-squares]
+      chapters: [estimation-problem, gaussian-vectors, linear-least-squares, numerical-least-squares]
 appendices: []
 ---
 
