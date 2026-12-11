@@ -1,0 +1,309 @@
+---
+title: Gaussian vectors
+---
+
+<script>
+	import Statement from '$lib/components/Statement.svelte';
+	import Proof from '$lib/components/Proof.svelte';
+	import GaussianSlice from './GaussianSlice.svelte';
+	import * as gaussian from './statements/gv-gaussian.md';
+	import * as affine from './statements/gv-affine.md';
+	import * as density from './statements/gv-density.md';
+	import * as uncorrelated from './statements/gv-uncorrelated.md';
+	import * as product from './statements/gv-product.md';
+	import * as schurFactor from './statements/gv-schur-factor.md';
+	import * as woodbury from './statements/gv-woodbury.md';
+	import * as conditional from './statements/gv-conditional.md';
+	import * as information from './statements/gv-information.md';
+	import * as sparsity from './statements/gv-sparsity.md';
+	import * as linearUpdate from './statements/gv-linear-update.md';
+	import * as orthogonality from './statements/gv-orthogonality.md';
+</script>
+
+Gaussian laws are to state estimation what linear maps are to analysis. They are the case in which everything can be computed exactly, and they are the local model to which everything else is reduced. This chapter develops the facts about multivariate Gaussian laws that the rest of the book uses constantly: their two parametrisations, by covariance and by information; how marginalisation and conditioning act on each; the linear-algebraic identities (Schur complements and the Woodbury identity) through which they act; and the update of a Gaussian prior by a linear measurement with Gaussian noise, which is the computation at the heart of every Kalman filter.
+
+The chapter uses the notation of [](chap:estimation-problem): uncertain quantities $\bfx$, laws $\mu_{\bfx}$, densities $p_{\bfx}$, and conditional densities $p_{\bfx \mid \bfy}$. Matrices are real, $A^\T$ is the transpose of $A$, $A \succ 0$ means that a symmetric $A$ is positive definite, and $A \succeq 0$ that it is positive semidefinite.
+
+# Gaussian laws
+
+There are several equivalent definitions of a Gaussian vector. The one through the characteristic function has the advantage of covering degenerate laws, which have no density, without special cases. Degenerate laws do arise in estimation: a quantity known exactly, a constraint, or a component that a model leaves undetermined.
+
+<Statement {...gaussian} />
+
+Such a law exists for every $m$ and every $\Sigma \succeq 0$. If $\bfz$ has independent standard normal components, its characteristic function is $\prod_i e^{-a_i^2/2} = e^{-\norm{a}^2/2}$, so $\bfz \sim \calN(0, I)$. Then $\Sigma^{1/2} \bfz + m \sim \calN(m, \Sigma)$ by the next proposition, where $\Sigma^{1/2}$ is the positive semidefinite square root. By the uniqueness theorem for Fourier transforms of finite measures, $\calN(m, \Sigma)$ is determined by $m$ and $\Sigma$. Differentiating the characteristic function at $a = 0$ shows that $m = \EE \bfx$ and $\Sigma = \Cov \bfx \defeq \EE[(\bfx - m)(\bfx - m)^\T]$, which justifies the names.
+
+<Statement {...affine} />
+
+<Proof>
+
+For $c \in \bbR^k$, $\EE \, e^{\im c^\T (A\bfx + b)} = e^{\im c^\T b} \, \EE \, e^{\im (A^\T c)^\T \bfx} = \exp\big(\im c^\T (Am + b) - \tfrac{1}{2} c^\T A \Sigma A^\T c\big)$. A subvector is the image under a coordinate projection.
+
+</Proof>
+
+<Statement {...density} />
+
+<Proof>
+
+Suppose $\Sigma \succ 0$ and let $L$ be invertible with $L L^\T = \Sigma$; the Cholesky factor (Chapter 4) or $\Sigma^{1/2}$ will do. With $\bfz \sim \calN(0, I)$, which has the density $(2\pi)^{-n/2} e^{-\norm{z}^2 / 2}$ as a product of standard normal densities, $L \bfz + m \sim \calN(m, \Sigma)$. By [%full](statement:ep-change-of-variables) applied to the affine diffeomorphism $g(z) = L z + m$, its density at $x$ is
+
+$$
+	(2\pi)^{-n/2} \exp\big( -\tfrac{1}{2} \norm{L^\inv (x - m)}^2 \big) \, \abs{\det L^\inv},
+$$
+
+and $\norm{L^\inv(x - m)}^2 = (x - m)^\T \Sigma^\inv (x - m)$, $\abs{\det L}^2 = \det \Sigma$. If instead $\Sigma$ is singular and $a \in \nullsp \Sigma$, then $a^\T \bfx$ has characteristic function $t \mapsto e^{\im t a^\T m}$, so $a^\T \bfx = a^\T m$ almost surely. Hence $\bfx - m \in (\nullsp \Sigma)^\perp = \range \Sigma$ almost surely, and $\range \Sigma$ is a proper subspace.
+
+</Proof>
+
+The function $\varphi(\cdot\,; m, \Sigma)$ is the *Gaussian density* with parameters $m$ and $\Sigma$. In the notation of [](chap:estimation-problem), $\calN(m, \Sigma)(\rmd x) = \varphi(x; m, \Sigma) \, \rmd x$. The quadratic form in its exponent has a name of its own: for $\Sigma \succ 0$,
+
+$$
+	\norm{x - m}_{\Sigma}^2 \defeq (x - m)^\T \Sigma^\inv (x - m) @tag(gv-mahalanobis)
+$$
+
+is the squared *Mahalanobis distance* of $x$ from $m$. It is the Euclidean distance after the change of variables $x \mapsto L^\inv(x - m)$ that turns $\calN(m, \Sigma)$ into $\calN(0, I)$. That change of variables is called *whitening*, and it reappears in Chapter 3 as the device that turns every Gaussian estimation problem into an ordinary least-squares problem. The level sets of $\varphi(\cdot\,; m, \Sigma)$ are the ellipsoids $\norm{x - m}_\Sigma = r$, with axes along the eigenvectors of $\Sigma$ and semi-axes $r$ times the square roots of its eigenvalues. Pictures of uncertainty in robotics are pictures of these ellipsoids.
+
+<Statement {...uncorrelated} />
+
+<Proof>
+
+With $\Sigma$ block diagonal, $a^\T \Sigma a = a_x^\T \Sigma_{xx} a_x + a_y^\T \Sigma_{yy} a_y$, so the characteristic function of $(\bfx, \bfy)$ factors into those of $\bfx$ and $\bfy$. By uniqueness of Fourier transforms, the joint law is the product of the marginals.
+
+</Proof>
+
+The hypothesis that $(\bfx, \bfy)$ is *jointly* Gaussian cannot be weakened to “$\bfx$ and $\bfy$ are each Gaussian”. This proposition is the reason the linear algebra of this chapter can stand in for probability. For jointly Gaussian quantities, independence is a statement about a block of a matrix.
+
+# Two parametrisations
+
+For $\Sigma \succ 0$, expanding the exponent of the Gaussian density gives
+
+$$
+	\varphi(x; m, \Sigma) \propto \exp\big( -\tfrac{1}{2} x^\T \Lambda x + \eta^\T x \big), \qquad \Lambda \defeq \Sigma^\inv, \quad \eta \defeq \Sigma^\inv m, @tag(gv-canonical)
+$$
+
+where the proportionality constant does not depend on $x$. The pair $(\Lambda, \eta)$ determines the law as well as $(m, \Sigma)$ does: $\Sigma = \Lambda^\inv$ and $m = \Lambda^\inv \eta$. In statistics, $(\eta, -\tfrac{1}{2}\Lambda)$ are the *natural parameters* of the Gaussian family, viewed as an exponential family. In estimation $\Lambda$ is called the *information matrix* (or *precision matrix*) and $\eta$ the *information vector*. A Gaussian described by $(m, \Sigma)$ is said to be in *covariance form* (or *moment form*), and one described by $(\Lambda, \eta)$ in *information form* (or *canonical form*).
+
+The word “information” is apt. For a Gaussian law, $\Lambda$ is exactly the Fisher information about the mean (Chapter 3). The next proposition shows its most useful property: combining independent pieces of evidence adds information.
+
+<Statement {...product} />
+
+<Proof>
+
+The product is $\exp(-\tfrac{1}{2} x^\T \Lambda x + \eta^\T x)$ with $\Lambda = \Lambda_1 + \Lambda_2 \succ 0$ and $\eta = \eta_1 + \eta_2$. Completing the square,
+
+$$
+	-\tfrac{1}{2} x^\T \Lambda x + \eta^\T x = -\tfrac{1}{2} (x - \Lambda^\inv \eta)^\T \Lambda (x - \Lambda^\inv \eta) + \tfrac{1}{2} \eta^\T \Lambda^\inv \eta,
+$$
+
+and the last term does not depend on $x$.
+
+</Proof>
+
+Note that neither factor need be integrable on its own: $\Lambda_1$ may be singular, as it is for the likelihood of a measurement that sees only some directions of the state. This is the first sign of a duality that runs through the subject. The information form represents “no information” about a direction naturally, by a zero eigenvalue of $\Lambda$, but it cannot represent “perfect knowledge”, which would need an infinite one. The covariance form is the reverse.
+
+# Block matrices and Schur complements
+
+Marginalising and conditioning a Gaussian both come down to one algebraic operation on a partitioned matrix. The operation is worth stating once, cleanly, together with its consequences.
+
+<Statement {...schurFactor} />
+
+<Proof>
+
+The factorisation is checked by multiplying out. The outer factors are unit triangular, hence have determinant one and are invertible, which gives part 1 and the first half of part 3. Writing $E$ for the right-hand factor, the left-hand factor is $E^\T$, so $M = E^\T D E$ with $D$ the block diagonal middle factor. Then $v^\T M v = (Ev)^\T D (Ev)$, and as $v$ ranges over $\bbR^{n+k} \setminus \{0\}$ so does $Ev$. Hence $M \succ 0$ if and only if $D \succ 0$, which is part 2. Inverting the three factors (the inverse of a unit block triangular matrix flips the sign of its off-diagonal block) and multiplying gives the formula in part 3.
+
+</Proof>
+
+Two features of the inverse formula are used repeatedly. Its lower right block is the inverse of the Schur complement:
+
+$$
+	(M^\inv)_{22} = (M / A)^\inv. @tag(gv-inverse-block)
+$$
+
+And by exchanging the roles of the blocks (permuting rows and columns), when $C$ is invertible, $(M^\inv)_{11} = (M / C)^\inv$ with $M / C = A - B C^\inv B^\T$. So *a diagonal block of an inverse is the inverse of a Schur complement*. Applied to a covariance matrix and its inverse, this single fact is the duality between marginalisation and conditioning developed below.
+
+Comparing the two block formulas for $M^\inv$ (one from eliminating $A$ first, one from eliminating $C$ first) gives an identity between inverses of different sizes. It is used throughout the subject to move between covariance and information forms.
+
+<Statement {...woodbury} />
+
+<Proof>
+
+Put $T \defeq D^\inv + V A^\inv U$. Multiplying out,
+
+$$
+	(A + UDV)\big(A^\inv - A^\inv U T^\inv V A^\inv\big) = I + UDVA^\inv - U \big(I + DVA^\inv U\big) T^\inv V A^\inv = I + UDVA^\inv - UD T T^\inv V A^\inv = I.
+$$
+
+A square matrix with a right inverse is invertible, with that inverse.
+
+</Proof>
+
+The identity trades the inversion of the $n \times n$ matrix $A + UDV$ for that of the $k \times k$ matrix $D^\inv + V A^\inv U$, which is the cheaper one when $k \ll n$ and $A^\inv$ is known. In estimation, $A$ is typically a prior information matrix, $UDV$ the information contributed by $k$ new scalar measurements, and the identity says that adding a few measurements can be done in covariance form by inverting a $k \times k$ matrix.
+
+# Conditioning and marginalisation
+
+The central theorem of Gaussian inference is the following. Its proof uses no densities at all, so it holds even when $\Sigma_{xx}$ is singular.
+
+<Statement {...conditional} />
+
+<Proof>
+
+The marginal is [%full](statement:gv-affine). Put $G \defeq \Sigma_{xy} \Sigma_{yy}^\inv$ and $\bfw \defeq \bfx - G \bfy$. The pair $(\bfw, \bfy)$ is an affine image of $(\bfx, \bfy)$, so it is Gaussian, and $\Cov(\bfw, \bfy) = \Sigma_{xy} - G \Sigma_{yy} = 0$. By [%full](statement:gv-uncorrelated), $\bfw$ and $\bfy$ are independent, and
+
+$$
+	\bfw \sim \calN\big(a - G b, \; \Sigma_{xx} - G \Sigma_{yx} - \Sigma_{xy} G^\T + G \Sigma_{yy} G^\T\big) = \calN\big(a - G b, \; \Sigma_{xx} - \Sigma_{xy} \Sigma_{yy}^\inv \Sigma_{yx}\big).
+$$
+
+Now $\bfx = \bfw + G \bfy$ with $\bfw$ independent of $\bfy$. For Borel sets $A$ and $B$, Fubini's theorem applied to the product law of $(\bfw, \bfy)$ gives
+
+$$
+	\rmP(\bfx \in A, \bfy \in B) = \int_B \rmP(\bfw + G y \in A) \, \mu_{\bfy}(\rmd y),
+$$
+
+which is [](eq:ep-rcd) for the kernel $y \mapsto \text{law of } \bfw + G y = \calN(a + G(y - b), \Sigma / \Sigma_{yy})$.
+
+</Proof>
+
+The proof is worth reading as a statement about geometry. The map $y \mapsto a + G(y - b)$ is the best affine predictor of $\bfx$ from $\bfy$, and its graph is the *regression* hyperplane. The residual $\bfw$ is what of $\bfx$ cannot be predicted from $\bfy$, and for jointly Gaussian quantities it is not merely uncorrelated with $\bfy$ but independent of it. Conditioning on $\bfy = y$ moves the mean along the regression hyperplane and leaves the spread about it unchanged. The conditional covariance $\Sigma / \Sigma_{yy}$ does not depend on the observed value, and in the Loewner order it is no larger than the marginal covariance $\Sigma_{xx}$: conditioning never increases uncertainty about a Gaussian, whatever value is observed.
+
+<GaussianSlice>
+
+The two operations for a centred Gaussian in the plane. The marginal of $x_1$ is the shadow of the joint law on the horizontal axis: its variance is the block $\Sigma_{11}$. The conditional of $x_1$ given $x_2 = y$ is the slice of the joint law along the line $x_2 = y$: its mean lies on the regression line $x_1 = (\Sigma_{12}/\Sigma_{22}) \, x_2$, and its variance is the Schur complement $\Sigma_{11} - \Sigma_{12}^2/\Sigma_{22}$, which does not change as the slice moves.
+
+</GaussianSlice>
+
+In covariance form, then, *marginalisation is free*: drop the rows and columns of the variables integrated out. *Conditioning is a Schur complement*. In information form the roles are exactly reversed.
+
+<Statement {...information} />
+
+<Proof>
+
+By [%full](statement:ep-conditional-density), for each $y$ the conditional density $p_{\bfx \mid \bfy}(x \mid y)$ is proportional, as a function of $x$, to the joint density $p_{\bfx, \bfy}(x, y)$. By [](eq:gv-canonical), the logarithm of the joint density is, up to a constant,
+
+$$
+	-\tfrac{1}{2} x^\T \Lambda_{xx} x - x^\T \Lambda_{xy} y - \tfrac{1}{2} y^\T \Lambda_{yy} y + \eta_x^\T x + \eta_y^\T y.
+$$
+
+As a function of $x$ this is $-\tfrac{1}{2} x^\T \Lambda_{xx} x + (\eta_x - \Lambda_{xy} y)^\T x$ plus a term not involving $x$. Here $\Lambda_{xx} \succ 0$ as a principal block of $\Lambda \succ 0$. By [%full](statement:gv-product), with one factor, this is part 1.
+
+For part 2, the marginal density is $p_{\bfy}(y) = \int p_{\bfx, \bfy}(x, y) \, \rmd x$ by the Fubini–Tonelli theorem. Put $c(y) \defeq \eta_x - \Lambda_{xy} y$. Completing the square in $x$, the exponent above equals
+
+$$
+	-\tfrac{1}{2} \big(x - \Lambda_{xx}^\inv c(y)\big)^\T \Lambda_{xx} \big(x - \Lambda_{xx}^\inv c(y)\big) + \tfrac{1}{2} c(y)^\T \Lambda_{xx}^\inv c(y) - \tfrac{1}{2} y^\T \Lambda_{yy} y + \eta_y^\T y.
+$$
+
+The integral over $x$ of the exponential of the first term is $\det(2\pi \Lambda_{xx}^\inv)^{1/2}$, which does not depend on $y$. Expanding the remaining terms, $\log p_{\bfy}(y)$ is, up to a constant,
+
+$$
+	-\tfrac{1}{2} y^\T \big(\Lambda_{yy} - \Lambda_{yx} \Lambda_{xx}^\inv \Lambda_{xy}\big) y + \big(\eta_y - \Lambda_{yx} \Lambda_{xx}^\inv \eta_x\big)^\T y.
+$$
+
+</Proof>
+
+As a check, [](eq:gv-inverse-block) applied to $\Lambda$ says $(\Lambda / \Lambda_{xx})^\inv = (\Lambda^\inv)_{yy} = \Sigma_{yy}$, the covariance-form marginal. Applied with the blocks exchanged, it says $\Lambda_{xx}^\inv = (\Sigma^\inv)_{xx}^{\,\inv} = \Sigma / \Sigma_{yy}$, the covariance-form conditional. The two theorems are one theorem, read through the two halves of the inverse formula. The duality is worth recording as a table, since it decides which form an algorithm should keep.
+
+| operation on a Gaussian | covariance form $(m, \Sigma)$ | information form $(\eta, \Lambda)$ |
+| --- | --- | --- |
+| marginalise out $\bfx$ (keep $\bfy$) | take blocks: $(m_y, \Sigma_{yy})$ | Schur complement: $\Lambda / \Lambda_{xx}$ |
+| condition on $\bfy = y$ (keep $\bfx$) | Schur complement: $\Sigma / \Sigma_{yy}$ | take a block: $\Lambda_{xx}$, $\eta_x - \Lambda_{xy} y$ |
+| multiply densities (fuse evidence) | Woodbury | add: $\Lambda_1 + \Lambda_2$, $\eta_1 + \eta_2$ |
+
+In the estimation literature, computing the marginal law of some components is called *marginalising out* the others. When the posterior is kept in information form, that is a Schur complement, and much of Parts II and IV is about the cost of these Schur complements.
+
+## Sparsity and conditional independence
+
+The information matrix has a property with no counterpart for the covariance. Its zeros are statements of conditional independence, and they are local.
+
+<Statement {...sparsity} />
+
+<Proof>
+
+Write $\bfr$ for the remaining blocks. By part 1 of [%full](statement:gv-information), applied with $(\bfx_i, \bfx_j)$ in the role of $\bfx$ and $\bfr$ in the role of $\bfy$, the conditional law of $(\bfx_i, \bfx_j)$ given $\bfr = r$ is Gaussian with information matrix
+
+$$
+	\begin{bmatrix} \Lambda_{ii} & \Lambda_{ij} \\ \Lambda_{ji} & \Lambda_{jj} \end{bmatrix},
+$$
+
+which does not depend on $r$. By [%full](statement:gv-uncorrelated) and the block inverse formula, this Gaussian has independent blocks exactly when its covariance, the inverse of this matrix, is block diagonal, and that happens exactly when $\Lambda_{ij} = 0$.
+
+</Proof>
+
+The covariance, by contrast, records *marginal* dependence. In a long chain of quantities each correlated with the next (positions of a vehicle along its path, say), every pair is marginally correlated, and the covariance is dense. Yet each is conditionally independent of all but its neighbours given those neighbours, and the information matrix is block tridiagonal. This is why large estimation problems are solved in information form. It is also why marginalisation, the Schur complement of the table above, is the expensive operation. The Schur complement $\Lambda / \Lambda_{xx}$ connects every pair of variables that were both connected to $\bfx$. For instance, if a single block $\bfx$ is coupled to each of $\bfy_1, \dots, \bfy_k$ and these are not coupled to one another, then $\Lambda_{yy}$ is block diagonal. But $\Lambda_{yx} \Lambda_{xx}^\inv \Lambda_{xy}$ has a generally nonzero $(i, j)$ block $\Lambda_{y_i x} \Lambda_{xx}^\inv \Lambda_{x y_j}$ for every pair, so the marginal information matrix of $\bfy$ is dense. Integrating out a variable makes its neighbours conditionally dependent. In sparse-matrix language this is *fill-in*, studied in Chapters 9 and 15.
+
+# The linear-Gaussian measurement update
+
+Now the estimation problem of [](chap:estimation-problem) can be solved in the linear-Gaussian case. A Gaussian prior on the state is updated by a measurement that is a linear function of the state plus independent Gaussian noise.
+
+<Statement {...linearUpdate} />
+
+<Proof>
+
+The pair $(\bfx, \bfv)$ is Gaussian, since its characteristic function is the product of theirs, and $(\bfx, \bfy)$ is an affine image of it. So $(\bfx, \bfy)$ is Gaussian with
+
+$$
+	\EE \begin{bmatrix} \bfx \\ \bfy \end{bmatrix} = \begin{bmatrix} m_0 \\ H m_0 \end{bmatrix}, \qquad \Cov \begin{bmatrix} \bfx \\ \bfy \end{bmatrix} = \begin{bmatrix} P_0 & P_0 H^\T \\ H P_0 & S \end{bmatrix},
+$$
+
+and $S \succeq R \succ 0$. [%full](statement:gv-conditional) gives the mean $m_0 + K (y - H m_0)$ and the covariance $P_0 - P_0 H^\T S^\inv H P_0$. Since $K S K^\T = P_0 H^\T S^\inv H P_0 = K H P_0$, this equals $P_0 - K S K^\T = (I - K H) P_0$.
+
+Now let $P_0 \succ 0$. The Woodbury identity with $A = P_0^\inv$, $U = H^\T$, $D = R^\inv$ and $V = H$ gives
+
+$$
+	\big(P_0^\inv + H^\T R^\inv H\big)^\inv = P_0 - P_0 H^\T (R + H P_0 H^\T)^\inv H P_0 = P,
+$$
+
+so $P \succ 0$ and $P^\inv = P_0^\inv + H^\T R^\inv H$. For the information vector, note first that
+
+$$
+	P^\inv K = \big(P_0^\inv + H^\T R^\inv H\big) P_0 H^\T S^\inv = H^\T R^\inv \big(R + H P_0 H^\T\big) S^\inv = H^\T R^\inv. @tag(gv-gain-identity)
+$$
+
+Hence $P^\inv m(y) = P^\inv m_0 + H^\T R^\inv (y - H m_0) = P_0^\inv m_0 + H^\T R^\inv y$.
+
+</Proof>
+
+The theorem is the multivariate form of [%full](statement:ep-gauss-scalar), and every remark made there carries over. The matrix $K$ is the *gain*. The vector $y - H m_0$, the difference between the observed and the predicted measurement, is the *innovation*. The matrix $S$ is the *innovation covariance*. The mean is updated by the gain times the innovation, and the covariance is reduced by $K S K^\T$, which does not depend on the observed $y$. In information form, the update is the addition of [%full](statement:gv-product). The measurement contributes the information matrix $H^\T R^\inv H$ and the information vector $H^\T R^\inv y$. Multiplied by $P$, [](eq:gv-gain-identity) gives a second formula for the gain, $K = P H^\T R^\inv$.
+
+The two forms have complementary costs and complementary domains. The covariance form inverts the $k \times k$ matrix $S$, which is cheap when there are few measurements. The information form inverts (or factorises) the $n \times n$ matrix $P^\inv$, which is cheap when the state is small or $P^\inv$ is sparse. The covariance form allows a singular prior covariance, as when some components of the state are known exactly. The information form allows a singular prior information, $P_0^\inv \succeq 0$ not invertible, including $P_0^\inv = 0$. Then the formula $P^\inv = P_0^\inv + H^\T R^\inv H$ still makes sense, and if $P^\inv$ is invertible it describes the posterior under the corresponding improper prior. With $P_0^\inv = 0$ it is the maximum likelihood estimate of [](sec:the-posterior-mode), and it exists exactly when $H^\T R^\inv H$ is invertible, that is, when $H$ has full column rank. Chapter 5 studies what happens when it does not.
+
+## The error is independent of the data
+
+The proof of [%full](statement:gv-conditional) gives a reading of the posterior covariance that does not mention conditioning at all.
+
+<Statement {...orthogonality} />
+
+<Proof>
+
+The pair $(\bfe, \bfy)$ is an affine image of $(\bfx, \bfy)$, hence Gaussian, and $\EE \bfe = 0$. Its cross-covariance is $\Cov(\bfe, \bfy) = \Cov(\bfx, \bfy) - K \Cov(\bfy) = P_0 H^\T - K S = 0$, so $\bfe$ and $\bfy$ are independent. Expanding, $\Cov \bfe = P_0 - K H P_0 - P_0 H^\T K^\T + K S K^\T = P_0 - K S K^\T = P$, using $K H P_0 = P_0 H^\T K^\T = K S K^\T$. Finally $\bfy - H m_0 = H(\bfx - m_0) + \bfv$ has covariance $H P_0 H^\T + R = S$.
+
+</Proof>
+
+So $P$ is not only the covariance of the posterior for each observed $y$. It is also the covariance of the error made by the estimator over repeated draws of state and measurement from the model. This second reading is the one that can be tested. If an estimator is run many times on simulated data, its actual errors should have covariance matching what it reports. Chapter 13 makes this into a test of *consistency*, and shows how nonlinear estimators fail it. The proposition also explains the name *orthogonality principle* sometimes given to the conditional mean. In the Hilbert space $L^2(\rmP)$, the error of the conditional mean is orthogonal to every square-integrable function of the data, and for Gaussians it is even independent of the data.
+
+# A worked example: fusing two position measurements
+
+Let the state be a position $\bfx \in \bbR^2$ with prior $\calN(0, P_0)$, $P_0 = \diag(4, 4)$. Two sensors measure it. The first measures only the first coordinate, with variance $1$. The second measures both coordinates, with independent errors of variance $1/2$ in the first coordinate and $2$ in the second. In the form of the theorem, the stacked measurement is $\bfy = H \bfx + \bfv$ with
+
+$$
+	H = \begin{bmatrix} 1 & 0 \\ 1 & 0 \\ 0 & 1 \end{bmatrix}, \qquad R = \diag\big(1, \tfrac{1}{2}, 2\big).
+$$
+
+The information form makes the computation transparent. The prior contributes $P_0^\inv = \diag(1/4, 1/4)$. The measurements contribute
+
+$$
+	H^\T R^\inv H = \begin{bmatrix} 1 + 2 & 0 \\ 0 & 1/2 \end{bmatrix},
+$$
+
+the first coordinate collecting the information $1$ and $2$ of the two sensors that see it. So $P^\inv = \diag(13/4, 3/4)$ and $P = \diag(4/13, 4/3)$. The information vector is $H^\T R^\inv y = (y_1 + 2 y_2, \; y_3/2)$, and the posterior mean is
+
+$$
+	m(y) = \Big( \tfrac{4}{13} (y_1 + 2 y_2), \; \tfrac{2}{3} y_3 \Big).
+$$
+
+The first coordinate is a precision-weighted average of the two readings, shrunk slightly towards the prior mean $0$ by the prior's own precision $1/4$. The covariance form gives the same answer after inverting the $3 \times 3$ innovation covariance $S = H P_0 H^\T + R$. That is more work here, with three measurements of two unknowns. It would be less work if there were thousands of unknowns and one measurement.
+
+# Summary
+
+A Gaussian law $\calN(m, \Sigma)$ is determined by its mean and covariance, is preserved by affine maps, and has a density exactly when $\Sigma \succ 0$. For jointly Gaussian quantities, uncorrelated means independent. Every Gaussian with $\Sigma \succ 0$ can also be described in information form, by $\Lambda = \Sigma^\inv$ and $\eta = \Lambda m$. Multiplying Gaussian densities adds information.
+
+All marginalisation and conditioning of Gaussians is the Schur complement of [%full](statement:gv-schur-factor). In covariance form, marginalising takes a block and conditioning takes a Schur complement. In information form, the reverse ([%full](statement:gv-conditional), [%full](statement:gv-information)). The zeros of the information matrix are conditional independences ([%full](statement:gv-sparsity)). Marginalising in information form destroys them by fill-in.
+
+A Gaussian prior updated by a linear measurement with independent Gaussian noise gives a Gaussian posterior ([%full](statement:gv-linear-update)). In covariance form the mean moves by the gain times the innovation, and the covariance shrinks by a data-independent amount. In information form, the prior and measurement informations add. The posterior covariance is also the covariance of the estimation error, which is independent of the data ([%full](statement:gv-orthogonality)). The next chapter shows that the same update is the solution of a weighted linear least-squares problem, which is how it is computed in practice.
