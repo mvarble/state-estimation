@@ -29,6 +29,7 @@ content/references.bib                   the bibliography
 - A chapter's number is its position in `book.md`, and an appendix gets a letter. It is never typed by hand.
 - Each top-level `#` heading of a chapter is a **section**, numbered `c.s` automatically. `##` and `###` are unnumbered subsections.
 - Inside a section, numbered equations (`@tag(slug)`) and statements (`<Statement {...x} />`) share one counter: `c.s.1`, `c.s.2`, … That counter starts afresh at each section.
+- An equation inside a statement file cannot carry `@tag`: the tag is not registered. Tag the equation in the chapter instead, or refer to it in words.
 - A chapter may open with unnumbered prose before its first `#`, but nothing numbered may come before the first `#`: the build reports it.
 - The whole book is one scope, so every equation slug and statement slug must be unique across the book; the build reports clashes. Prefix them with a short chapter tag, as in `kf-predict` or `gauss-schur`. Section names may repeat between chapters (every chapter ends with `# Summary`). A repeated one is referred to as `sec:<chapter-slug>/<anchor>`.
 

@@ -1,0 +1,175 @@
+---
+title: State-space models
+---
+
+<script>
+	import Statement from '$lib/components/Statement.svelte';
+	import Proof from '$lib/components/Proof.svelte';
+	import * as model from './statements/ss-model.md';
+	import * as joint from './statements/ss-joint.md';
+	import * as ciLemma from './statements/ss-ci-lemma.md';
+	import * as markov from './statements/ss-markov.md';
+	import * as lg from './statements/ss-lg.md';
+	import * as lgMoments from './statements/ss-lg-moments.md';
+	import * as sde from './statements/ss-sde.md';
+	import * as vanLoan from './statements/ss-van-loan.md';
+	import * as cv from './statements/ss-cv.md';
+	import * as problems from './statements/ss-problems.md';
+</script>
+
+Part I estimated a single state from one batch of measurements. In most applications the state changes over time: a vehicle moves, a temperature drifts, a satellite follows its orbit. Measurements arrive at a sequence of times, each relating to the state at its own time. The state is then a sequence of uncertain quantities, one per time, and a model is needed for how each depends on the last. This chapter sets up that model. It is a Markov chain observed through noise, and its joint law factorises into one term per time step and one per measurement. That factorisation is responsible for everything efficient in Parts II–IV.
+
+The chapter first defines the model in terms of probability kernels and derives its joint density and the conditional independences it implies. It then specialises to the linear-Gaussian case and shows how such models arise by sampling a linear stochastic differential equation, with Van Loan's method for computing the result. Finally, it names the estimation problems that the following chapters solve. The material uses [](chap:estimation-problem) and [](chap:gaussian-vectors), and the standard properties of Brownian motion and Wiener integrals. Barfoot [Chapter 3](cite:barfoot2024) and Bar-Shalom, Li and Kirubarajan [](cite:barshalom2001) treat the same models from the engineering side.
+
+# Markov models observed through noise
+
+A probability kernel $\kappa$ from $\bbX$ to $\bbX'$ assigns to each $x \in \bbX$ a probability measure $\kappa(x, \cdot)$ on $\bbX'$, measurably in $x$. It is the natural description of a random mechanism whose output depends on an input: given $x$, the output has law $\kappa(x, \cdot)$. A regular conditional distribution ([](eq:ep-rcd)) is a kernel, and conversely a kernel and a law of its input define a joint law, as below.
+
+<Statement {...model} />
+
+Write $\mu$ for this joint law of the trajectory and the measurements:
+
+$$
+	\mu(\rmd x_{0:K}, \rmd y_{1:K}) = \mu_0(\rmd x_0) \prod_{k=1}^K \kappa_k(x_{k-1}, \rmd x_k) \, \gamma_k(x_k, \rmd y_k). @tag(ss-joint-law)
+$$
+
+The joint law is defined by iterated integration. For a measurable set of trajectories, integrate its indicator first against $\gamma_K(x_K, \rmd y_K)$, then against $\kappa_K(x_{K-1}, \rmd x_K)$, and so on down to $\mu_0(\rmd x_0)$. The Ionescu-Tulcea theorem extends the construction to infinitely many times. Read sequentially, the definition says that the initial state is drawn from $\mu_0$, and at each time $k$ the new state is drawn from $\kappa_k(x_{k-1}, \cdot)$ and then the measurement from $\gamma_k(x_k, \cdot)$, each draw depending only on the current inputs. In statistics such a model is a *hidden Markov model*. The process model is the transition kernel of the hidden chain and the measurement model is its observation kernel. Measurement spaces may differ from time to time, and a time without a measurement is modelled by a one-point space $\bbY_k$.
+
+<Statement {...joint} />
+
+<Proof>
+
+For a product of measurable sets, write the joint law [](eq:ss-joint-law) as an iterated integral and substitute the densities. By the Tonelli theorem the iterated integral of the nonnegative product equals the integral of the product against Lebesgue measure on $\bbR^{n(K+1)} \times \bbR^{m_1 + \dots + m_K}$. The two measures agree on products of sets, hence everywhere by the π–λ theorem. The conditional density of $\bfx_k$ given $\bfx_{k-1}$ is obtained from [%full](statement:ep-conditional-density). Integrate out all variables except $x_{k-1}$ and $x_k$. The factors for later times integrate to $1$ in reverse order, being probability densities in their last argument. The factors for earlier times integrate to $p_{\bfx_{k-1}}(x_{k-1})$. What remains is $p_{\bfx_{k-1}}(x_{k-1}) f_k(x_{k-1}, x_k)$. The same argument applies to $g_k$.
+
+</Proof>
+
+The kernel densities $f_k$ and $g_k$ are named as functions of two arguments rather than written as conditional densities, because they are given by the model, whereas $p_{\bfx_k \mid \bfx_{k-1}}$ is a property of the joint law, defined only up to null sets. The proposition says that the former is a version of the latter.
+
+The product form of the density has strong consequences, all following from one lemma.
+
+<Statement {...ciLemma} />
+
+<Proof>
+
+Put $\bar a(z) \defeq \int a(u, z) \, \rmd u$ and $\bar b(z) \defeq \int b(z, w) \, \rmd w$. By the Tonelli theorem $p_{\bfz}(z) = \bar a(z) \bar b(z)$. Where this is positive, [%full](statement:ep-conditional-density) gives the conditional density of $(\bfu, \bfw)$ given $\bfz = z$ as
+
+$$
+	\frac{a(u, z) \, b(z, w)}{\bar a(z) \bar b(z)} = \frac{a(u, z)}{\bar a(z)} \cdot \frac{b(z, w)}{\bar b(z)},
+$$
+
+a product of a density in $u$ and a density in $w$. These factors are the conditional densities of $\bfu$ and of $\bfw$ given $\bfz = z$, as integrating out the other variable shows.
+
+</Proof>
+
+<Statement {...markov} />
+
+<Proof>
+
+Group the factors of the joint density in [%full](statement:ss-joint). The factors $p_0(x_0)$, $f_j(x_{j-1}, x_j)$ for $j \le k$ and $g_j(x_j, y_j)$ for $j \le k$ involve only the past and $x_k$. The others, $f_j$ for $j > k$ and $g_j$ for $j > k$, involve only the future and $x_k$. The lemma gives part 1. For part 2, the factor $g_k(x_k, y_k)$ is the only one containing $y_k$, so the density has the form $a(y_k, x_k) \, b(x_k, \text{rest})$. The Markov property is part 1 applied with the measurements integrated out. The last statement holds because, for fixed $x_{0:K}$, the conditional density of $\bfy_{1:K}$ is proportional to $\prod_k g_k(x_k, y_k)$.
+
+</Proof>
+
+Part 1 says that the current state is a *sufficient summary* of the past for the purpose of predicting the future. It is the probabilistic content of the word “state”. Part 2 says that each measurement depends on the rest of the world only through the state at its own time. These two facts make the recursive algorithms of Chapters 8 and 9 possible, and, in the language of Part IV, they say that the model's *factor graph* is a chain. The same results hold without densities, by the same arguments applied to the iterated integral, but densities are the case used in this book.
+
+# Linear-Gaussian models
+
+The workhorse of the subject is the case in which every kernel is Gaussian with a mean affine in its input.
+
+<Statement {...lg} />
+
+<Statement {...lgMoments} />
+
+<Proof>
+
+The vector $(\bfx_{0:K}, \bfy_{1:K})$ is an affine function of the independent Gaussian vectors $\bfx_0, \bfw_{1:K}, \bfv_{1:K}$, so it is Gaussian by [%full](statement:gv-affine). Since $\bfw_k$ is independent of $(\bfx_{0:k-1}, \bfw_{1:k-1}, \bfv_{1:K})$, which determine $\bfx_{0:k-1}$ and $\bfy_{1:k-1}$, the conditional law of $\bfx_k$ given all of them is $\calN(F_k x_{k-1} + u_k, Q_k)$. This identifies $\kappa_k$, and $\gamma_k$ likewise. The recursions for $m_k$ and $P_k$ follow by taking the mean and covariance of $\bfx_k = F_k \bfx_{k-1} + u_k + \bfw_k$, using the independence of $\bfw_k$ and $\bfx_{k-1}$. For $j > k$, $\bfx_j - \EE \bfx_j = F_{j \leftarrow k} (\bfx_k - m_k) + (\text{a combination of } \bfw_{k+1}, \dots, \bfw_j)$, and the second term is independent of $\bfx_k$. The statements about $\bfy$ follow in the same way.
+
+</Proof>
+
+The first recursion in the proposition is the propagation of the mean through the deterministic part of the dynamics. The second, propagation of the covariance, is a discrete *Lyapunov recursion*: the covariance is transported by $F_k$ and then increased by $Q_k$. It already contains the prediction step of the Kalman filter of Chapter 8, which is this recursion applied to a conditional law instead of the prior.
+
+When $Q_k \succ 0$, the transition kernel has the density $f_k(x, x') = \varphi(x'; F_k x + u_k, Q_k)$ by [%full](statement:ep-additive-noise), and similarly $g_k(x, y) = \varphi(y; H_k x, R_k)$. The negative logarithm of the joint density is then, up to a constant, a sum of squared Mahalanobis norms ([](eq:gv-mahalanobis)), one for the prior, one for each transition and one for each measurement:
+
+$$
+	\tfrac{1}{2} \norm{x_0 - m_0}_{P_0^\inv}^2 + \sum_{k=1}^K \Big( \tfrac{1}{2} \norm{x_k - F_k x_{k-1} - u_k}_{Q_k^\inv}^2 + \tfrac{1}{2} \norm{y_k - H_k x_k}_{R_k^\inv}^2 \Big). @tag(ss-cost)
+$$
+
+This is a least-squares cost in the whole trajectory, and Chapter 7 minimises it. The transitions enter exactly like measurements: each says that a certain linear function of two consecutive states, $x_k - F_k x_{k-1}$, was observed to be $u_k$ with noise covariance $Q_k$. When $Q_k$ is singular, as for a component of the state known to be constant, the kernel has no density. The constraint then holds exactly, and must be imposed rather than penalised, or approximated by a small positive definite $Q_k$.
+
+Nonlinear models are written in the same way with functions in place of matrices: $\bfx_k = f_k(\bfx_{k-1}) + \bfw_k$ and $\bfy_k = h_k(\bfx_k) + \bfv_k$, with the same independence assumptions. By [%full](statement:ep-additive-noise) the kernel densities are then $\varphi(x'; f_k(x), Q_k)$ and $\varphi(y; h_k(x), R_k)$, and the cost [](eq:ss-cost) has $f_k(x_{k-1})$ and $h_k(x_k)$ in place of the affine functions. Part III treats these. (The letters $f_k$ and $g_k$ for kernel densities are used only in this chapter's general discussion, so this reuse of $f_k$ for the mean map causes no conflict.)
+
+# Continuous-time models
+
+Physical models are usually differential equations in continuous time, and measurements are taken at discrete times, not necessarily evenly spaced. The discrete-time process model is then obtained by solving the differential equation between measurement times. When the equation is linear and driven by Brownian motion, this can be done exactly.
+
+In the estimation literature, a differential equation driven by noise is often written $\dot{\bfx} = A \bfx + L \bfw(t)$ with $\bfw$ “white noise of power spectral density $Q_c$”. This is a formal notation for the stochastic differential equation $\rmd \bfx = A \bfx \, \rmd t + L \, \rmd \boldsymbol\beta$, in which $\boldsymbol\beta$ is a Brownian motion with $\Cov(\boldsymbol\beta(t) - \boldsymbol\beta(s)) = (t - s) Q_c$. White noise is its formal derivative, which does not exist as a function. Because the noise enters additively with a constant coefficient, the equation has an explicit solution as a Wiener integral, and no stochastic calculus beyond the Itô isometry is needed.
+
+<Statement {...sde} />
+
+<Proof>
+
+The solution formula with $s = t_{k-1}$ and $t = t_k$ gives $\bfx_k = e^{A \Delta_k} \bfx_{k-1} + \bfw_k$ with $\bfw_k = \int_{t_{k-1}}^{t_k} e^{A (t_k - r)} L \, \rmd \boldsymbol\beta(r)$. A Wiener integral of a deterministic integrand is a centred Gaussian vector, and by the Itô isometry its covariance is $\int_{t_{k-1}}^{t_k} e^{A (t_k - r)} L Q_c L^\T e^{A^\T (t_k - r)} \, \rmd r$. The substitution $r \mapsto t_k - r$ turns this into [](eq:ss-q-integral). The integrals over disjoint intervals are measurable functions of the increments of $\boldsymbol\beta$ on those intervals, which are independent of one another and of $\bfx(0)$.
+
+</Proof>
+
+The sampled process is thus a linear-Gaussian state-space model with $F_k = \Phi_k$, often called the *state transition matrix*. It is exact, whatever the spacing of the times, and the process noise covariance depends on the time step through the integral
+
+$$
+	Q_k = \int_0^{\Delta_k} e^{A r} L Q_c L^\T e^{A^\T r} \, \rmd r. @tag(ss-q-integral)
+$$
+
+A known input $B u(t)$ added to the drift contributes the deterministic term $\int_{t_{k-1}}^{t_k} e^{A (t_k - r)} B u(r) \, \rmd r$ to $u_k$. For small $\Delta$, $Q_k = L Q_c L^\T \Delta + O(\Delta^2)$. This first-order approximation is common, but it can fail to be positive definite where the exact $Q_k$ is, as in the example below, where $L Q_c L^\T$ is singular. The exact integral is computed by a matrix exponential of twice the size.
+
+<Statement {...vanLoan} />
+
+<Proof>
+
+For square $X$, $Y$ and a conformable $G$, the matrix $E(t) \defeq \exp\big(t \begin{bmatrix} X & G \\ 0 & Y \end{bmatrix}\big)$ is block upper triangular with diagonal blocks $e^{X t}$ and $e^{Y t}$, and its upper right block $Z(t)$ satisfies $Z' = X Z + G e^{Y t}$, $Z(0) = 0$, by differentiating $E$. Variation of constants gives $Z(t) = \int_0^t e^{X (t - s)} G e^{Y s} \, \rmd s$. With $X = -A$, $Y = A^\T$ and $t = \Delta$, $M_{22} = e^{A^\T \Delta}$, and
+
+$$
+	M_{22}^\T M_{12} = e^{A \Delta} \int_0^\Delta e^{-A (\Delta - s)} G e^{A^\T s} \, \rmd s = \int_0^\Delta e^{A s} G e^{A^\T s} \, \rmd s.
+$$
+
+</Proof>
+
+The formula is due to Van Loan [](cite:vanloan1978), who gives similar block exponentials for other integrals of the same kind, such as those needed for inputs held constant between samples. The matrix exponential is computed by scaling and squaring with a Padé approximant [§9.3](cite:golub2013). For the small structured matrices typical of motion models, the integral can also be evaluated in closed form.
+
+<Statement {...cv} />
+
+<Proof>
+
+$A^2 = 0$, so $e^{A r} = I + A r$ and $e^{A r} L = (r, 1)$. The integrand in [](eq:ss-q-integral) is $q \begin{bmatrix} r^2 & r \\ r & 1 \end{bmatrix}$, and integrating from $0$ to $\Delta$ gives $Q$.
+
+</Proof>
+
+The constant-velocity model (in the tracking literature, the *continuous white-noise acceleration* model [](cite:barshalom2001)) is the simplest useful motion model and is used repeatedly in later chapters. Two features of $Q$ deserve notice. It is positive definite, with determinant $q^2 \Delta^4 / 12$, although the noise drives only the velocity, because over a time step random accelerations also displace the position. And its entries scale with different powers of $\Delta$. A model with step $\Delta$ followed by another with step $\Delta$ is exactly the model with step $2 \Delta$, since the sampled chain is a sampling of one continuous process, and a correctly computed $Q$ respects this. The first-order approximation $\diag(0, q \Delta)$ does not.
+
+# Estimation problems in time
+
+The model specifies the joint law of states and measurements. Estimation conditions it on the measurements actually received. With time, there is a choice of what to condition on, and which state to estimate.
+
+<Statement {...problems} />
+
+The terms are standard. Filtering is what is needed in real time: the best description of the present given everything received so far. Prediction is needed to plan or to schedule. Smoothing revisits past states in the light of later measurements, which is what a map-builder or a post-processing step wants. Several variants of smoothing are distinguished by what grows as measurements arrive. *Fixed-interval* smoothing computes the smoothing laws of all $\bfx_j$, $j \le K$, for a fixed final time $K$. *Fixed-lag* smoothing computes the law of $\bfx_{k - \ell}$ given $\bfy_{1:k}$ for a fixed lag $\ell$, as $k$ grows. *Fixed-point* smoothing tracks the law of one $\bfx_j$ given $\bfy_{1:k}$ as $k$ grows.
+
+All of these laws are marginals of a single object, the joint smoothing law at the latest time. In the linear-Gaussian case they are Gaussian, by [%full](statement:gv-conditional) applied to the Gaussian vector of [%full](statement:ss-lg-moments), and their means and covariances are blocks of one mean and one covariance. Gaussian marginals of a Gaussian have as means the corresponding blocks of the joint mean. So the mean of each smoothing law is also the corresponding block of the *mode* of the joint smoothing law, the trajectory minimising [](eq:ss-cost). For nonlinear models these coincide no longer, and the distinction between the most probable trajectory and the sequence of most probable states matters.
+
+Since the answers are determined by the joint law, the differences between the methods of the next chapters are purely computational. They concern which quantities are computed, in what order, at what cost, and how they are updated when a new measurement arrives. The dictionary below collects the vocabulary.
+
+| estimation term | probability or optimisation term |
+| --- | --- |
+| state-space model | hidden Markov model; chain of kernels |
+| process (motion, dynamics) model | transition kernel $\kappa_k$ |
+| process noise $\bfw_k$ | the noise of the transition; its covariance $Q_k$ is the conditional covariance of $\bfx_k$ given $\bfx_{k-1}$ |
+| measurement (observation, sensor) model | observation kernel $\gamma_k$, the likelihood of $x_k$ |
+| belief, filtered estimate | filtering law, the conditional law of $\bfx_k$ given $\bfy_{1:k}$ |
+| smoothed estimate | smoothing law, the conditional law of $\bfx_j$ given $\bfy_{1:K}$ |
+| batch / full smoothing | joint smoothing law, or its mode, the minimiser of [](eq:ss-cost) |
+| white noise of spectral density $Q_c$ | formal derivative of a Brownian motion with diffusion matrix $Q_c$ |
+
+# Summary
+
+A state-space model is a Markov chain of states, specified by an initial law and transition kernels, observed through measurement kernels ([%full](statement:ss-model)). With densities, the joint density is a product of one factor per transition and one per measurement ([%full](statement:ss-joint)). By [%full](statement:ss-ci-lemma), the current state separates past from future, and each measurement depends on the rest only through its own state ([%full](statement:ss-markov)).
+
+In the linear-Gaussian model, states and measurements are jointly Gaussian. Mean and covariance propagate by $m_k = F_k m_{k-1} + u_k$ and $P_k = F_k P_{k-1} F_k^\T + Q_k$ ([%full](statement:ss-lg-moments)), and the negative log-density of the trajectory and measurements is the least-squares cost [](eq:ss-cost), in which transitions act as measurements of differences of consecutive states. Sampling a linear stochastic differential equation gives such a model exactly, with transition matrix $e^{A \Delta}$ and process noise covariance given by an integral ([%full](statement:ss-sde)) that Van Loan's formula evaluates by one matrix exponential ([%full](statement:ss-van-loan)). The constant-velocity model is the standard example ([%full](statement:ss-cv)).
+
+The estimation problems (filtering, prediction and the several kinds of smoothing) all ask for marginals of one conditional law ([%full](statement:ss-problems)). The next chapter computes that law directly, as a batch least-squares problem over the whole trajectory, and finds that its structure already contains the filter and the smoother.

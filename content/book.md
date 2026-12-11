@@ -4,6 +4,8 @@ subtitle: Gaussian inference, least squares, filtering, factor graphs and Lie gr
 parts:
     - title: Inference with Gaussians
       chapters: [estimation-problem, gaussian-vectors, linear-least-squares, numerical-least-squares, rank-deficiency]
+    - title: Time
+      chapters: [state-space-models]
 appendices: []
 ---
 
