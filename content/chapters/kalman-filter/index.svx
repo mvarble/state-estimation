@@ -163,7 +163,7 @@ A Kalman filter on simulated constant-velocity data. The upper panel shows posit
 
 </KalmanPlot>
 
-The second experiment in the figure is the more instructive. A filter computes a covariance from its *model*, not from the data, so a wrong model yields a wrong covariance that nothing inside the filter detects. Only a comparison of the innovations with their predicted covariance reveals the error. This is the beginning of the topic of *consistency*, Chapter 13.
+The second experiment in the figure is the more instructive. A filter computes a covariance from its *model*, not from the data, so a wrong model yields a wrong covariance that nothing inside the filter detects. Only a comparison of the innovations with their predicted covariance reveals the error. This is the beginning of the topic of *consistency*, [](chap:consistency).
 
 # Summary
 

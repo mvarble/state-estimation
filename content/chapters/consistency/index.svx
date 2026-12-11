@@ -1,0 +1,156 @@
+---
+title: Consistency and observability
+---
+
+<script>
+	import Statement from '$lib/components/Statement.svelte';
+	import Proof from '$lib/components/Proof.svelte';
+	import NeesPlot from './NeesPlot.svelte';
+	import * as consistent from './statements/cs-consistent.md';
+	import * as nees from './statements/cs-nees.md';
+	import * as anees from './statements/cs-anees.md';
+	import * as observable from './statements/cs-observable.md';
+	import * as obsInfo from './statements/cs-obs-info.md';
+	import * as invariance from './statements/cs-invariance.md';
+	import * as planarSlam from './statements/cs-planar-slam.md';
+	import * as fej from './statements/cs-fej.md';
+</script>
+
+A filter reports two things at every step: an estimate and a covariance. The covariance is the filter's claim about the size of its own error, and every later use of the estimate relies on that claim. Fusing two estimates weights them by their covariances, and deciding whether a new measurement belongs to a known landmark compares a discrepancy with a covariance. A filter whose covariance is too small is therefore worse than one whose estimate is merely less accurate: it is wrong *and* certain, and the error propagates into everything downstream. This chapter makes the claim precise, under the name *consistency*, and shows how to test it.
+
+The second half of the chapter explains a well-known and instructive way in which the extended Kalman filter of [](chap:nonlinear-filters) fails to be consistent. Some directions in the state space are invisible to the data. In a robot that maps its surroundings using only relative measurements, the global position and heading of the whole scene are such directions, because translating and rotating everything changes no measurement. The linear algebra of these directions is that of *observability*, which turns out to be the identifiability of [](chap:rank-deficiency) in a dynamic setting. The extended Kalman filter, by evaluating its Jacobians at estimates that change over time, makes one of the invisible directions appear visible. It then gains information that the data do not contain, and its covariance becomes too small. The remedy is to choose the linearisation points so that the invisible directions stay invisible. The analysis and the remedy are due to Huang, Mourikis and Roumeliotis [](cite:huang2008), [](cite:huang2009), [](cite:huang2010).
+
+The chapter uses [](chap:kalman-filter), [](chap:batch-estimation) and [](chap:nonlinear-filters).
+
+# Consistency
+
+A filter is a rule that turns the measurements so far into an estimate and a covariance. The natural requirement on the pair is that it summarise the conditional law of the state correctly, at least to second order.
+
+<Statement {...consistent} />
+
+The word has two meanings in the literature, and they must not be confused. In statistics, an estimator is *consistent* if it converges in probability to the true parameter as the amount of data grows. The filtering sense defined above concerns no limit. It says that the filter's reported uncertainty is calibrated, that is, that it reports the right covariance for the error it actually makes. A filter can be consistent in one sense and not the other. The Kalman filter is consistent in the filtering sense for a linear-Gaussian model by [%full](statement:kf-kalman). Its estimate of a state that is never measured does not converge to anything.
+
+The conditions in the definition involve the unknown state, so they cannot be checked on data from a real system. They can be checked in simulation, where the state is known, and some consequences of them can be checked on real data through the innovations. The next section makes both checks quantitative.
+
+# Testing consistency
+
+The tests use a family of laws from statistics. For a positive integer $n$, the *chi-squared law with $n$ degrees of freedom*, written $\chi^2_n$, is the law of $\norm{\bfz}^2$ for $\bfz \sim \calN(0, I_n)$. Its mean is $n$ and its variance is $2n$. The sum of independent $\chi^2_{n_1}$ and $\chi^2_{n_2}$ quantities has law $\chi^2_{n_1 + n_2}$, since it is the squared norm of the concatenation of two independent standard Gaussian vectors. If $\bfz \sim \calN(0, P)$ with $P \succ 0$, then $\bfz^\T P^\inv \bfz \sim \chi^2_n$, since $P^{-1/2} \bfz \sim \calN(0, I_n)$ for the symmetric square root.
+
+<Statement {...nees} />
+
+<Proof>
+
+By [%full](statement:kf-kalman), the conditional law of $\bfx_k$ given $\bfy_{1:k} = y_{1:k}$ is $\calN(\hat x_{k \mid k}(y_{1:k}), P_{k \mid k})$, so the conditional law of $\tilde\bfx_k$ given $\bfy_{1:k} = y_{1:k}$ is $\calN(0, P_{k \mid k})$. The matrix $P_{k \mid k}$ does not depend on $y_{1:k}$, since the covariance recursion of the Kalman filter involves only the model's matrices. Hence the conditional law of $\bfa_k$ given $\bfy_{1:k}$ is $\chi^2_n$ for almost every value of $\bfy_{1:k}$. Integrating over the law of $\bfy_{1:k}$ (the disintegration of the joint law) gives $\bfa_k \sim \chi^2_n$. By [%full](statement:kf-innovations), the innovations are independent with $\boldsymbol\epsilon_k \sim \calN(0, S_k)$, so $\bfb_k \sim \chi^2_{m_k}$, and functions of independent quantities are independent.
+
+</Proof>
+
+The two quantities are known by their acronyms, NEES and NIS. Each compresses a vector error into one number by measuring it in the metric that the filter itself reports, so that a calibrated filter produces numbers of a known law whatever the model. NEES needs the true state, and is available only in simulation. NIS needs only the measurements and the filter's own predictions, and is available on real data. A single value of either is too variable to test anything, since a $\chi^2_n$ quantity has standard deviation $\sqrt{2n}$, comparable to its mean. Averages are used instead.
+
+<Statement {...anees} />
+
+<Proof>
+
+Each $\bfa_k^i$ has law $\chi^2_n$ by [%full](statement:cs-nees), and they are independent across the simulations, so the sum has law $\chi^2_{Mn}$ by the additivity above. The NIS are independent across time by the same theorem, and the same additivity applies. The last assertion is the definition of the quantiles.
+
+</Proof>
+
+The rule in the proposition is a *hypothesis test*. This is a rule that declares a hypothesis (here, that the filter is consistent) rejected when a statistic falls outside a set to which the hypothesis assigns probability $1 - \alpha$. The number $\alpha$ is the *level* of the test, the probability of rejecting the hypothesis when it is true. The interval $[c_- / M, c_+ / M]$ for $\bar a_k$ is called the *acceptance region*. Because the quantity has mean $n$ and variance $2n / M$, the region narrows around $n$ as $M$ grows, and the test becomes sensitive to smaller miscalibrations. A Monte Carlo average of NEES persistently above the region indicates an overconfident filter, and one persistently below it a conservative filter. For a nonlinear model, no filter is exactly consistent, and the tests measure how far the reported covariances are from calibrated. The same tests are then the standard tool for *tuning*, the estimation literature's word for choosing the noise covariances of a model so that a filter's reported covariances match its actual errors [Chapter 5](cite:barshalom2001).
+
+The innovations admit further tests on one realisation. By [%full](statement:kf-innovations), the whitened innovations $S_k^{-1/2} \boldsymbol\epsilon_k$ of a correctly specified model are independent standard Gaussian vectors. A model error therefore shows up as a time average of NIS outside its acceptance region, or as correlation between innovations at different times. In the example of [](sec:kalman-filter/an-example), a filter told that the process noise was much smaller than it was produced an average NIS far above its expected value: its predictions were consistently more confident than the measurements justified.
+
+# Observability
+
+Before turning to the mechanism by which a nonlinear filter becomes inconsistent, it is necessary to identify the directions of the state space about which the measurements say nothing. For a linear model, they are found by asking which initial states produce the same noise-free measurements. If $\bfx_k = F_k \bfx_{k-1}$ and $\bfy_k = H_k \bfx_k$, then $\bfy_k = H_k F_{k \leftarrow 0} \bfx_0$, and two initial states give the same measurements exactly when their difference lies in the kernel of the following matrix.
+
+<Statement {...observable} />
+
+The Gramian has the same kernel as $O_N$ because $v^\T G_N v = \norm{\bar R^{-1/2} O_N v}^2$. Observability is identifiability in the sense of [%full](statement:rd-identifiable). Consider a model without process noise, and regard $x_0$ as an unknown parameter. The law of the measurements is then $\calN(O_N x_0, \bar R)$ (with the known inputs subtracted), which depends on $x_0$ only through $O_N x_0$. The initial state is identifiable exactly when $O_N$ is injective, and a linear function $c^\T x_0$ is identifiable exactly when $c \perp \ker O_N$. The estimation literature's *observable* is the statistician's *identifiable*, applied to the initial state of a dynamic model.
+
+With process noise, the trajectory has more freedom than its initial state, and the right object is the information matrix of the whole trajectory from [%full](statement:bt-lifted). The next theorem shows that the unobservable subspace still describes exactly what the data cannot see.
+
+<Statement {...obsInfo} />
+
+<Proof>
+
+In the notation of [%full](statement:bt-lifted), $\Lambda_{\mathrm{d}} = D_1^\T \tilde Q^\inv D_1 + \bar H^\T \bar R^\inv \bar H$, where $D_1$ is $D$ without its first block row and $\tilde Q \defeq \diag(Q_1, \dots, Q_N)$. Both terms are positive semidefinite, so $z \in \ker \Lambda_{\mathrm{d}}$ exactly when $z^\T \Lambda_{\mathrm{d}} z = \norm{\tilde Q^{-1/2} D_1 z}^2 + \norm{\bar R^{-1/2} \bar H z}^2 = 0$. That is, $D_1 z = 0$ and $\bar H z = 0$. The first says $z_k = F_k z_{k-1}$ for all $k$, so $z_k = F_{k \leftarrow 0} z_0$. The second then says $H_k F_{k \leftarrow 0} z_0 = 0$ for all $k$, so $z_0 \in \ker O_N$. The converse is the same computation read backwards. For the last assertion, $z^\T \Lambda z = z^\T \Lambda_0 z + 0 = z_0^\T P_0^\inv z_0$.
+
+</Proof>
+
+The matrix $\Lambda_{\mathrm{d}}$ is the Hessian of the negative logarithm of everything in the joint density except the prior, that is, of the factors that come from the dynamics and the measurements. The theorem says that along the directions $z$ these factors are constant. Moving the whole trajectory along $z$ changes neither how well it fits the dynamics nor how well it fits the measurements. A Bayesian estimator therefore leaves the precision along $z$ exactly where the prior put it. Any estimator that reports more precision along such a direction has invented information.
+
+For a nonlinear model, observability is usually studied through linearisation. The model $\bfx_k = f_k(\bfx_{k-1}) + \bfw_k$, $\bfy_k = h_k(\bfx_k) + \bfv_k$ is linearised along a sequence of points $\bar x_0, \dots, \bar x_N$ by setting $F_k \defeq D f_k(\bar x_{k-1})$ and $H_k \defeq D h_k(\bar x_k)$, and the observability matrix of the result describes the directions in which the linearised data are blind. The most important unobservable directions of nonlinear models come from symmetries.
+
+# Symmetry and unobservable directions
+
+In many problems, nothing in the measurements fixes a frame of reference. A camera network that measures only relative positions cannot tell where the whole scene is. A robot that measures landmarks only relative to itself cannot tell which way north points. Such a model is invariant under a group of transformations of the state, and every such invariance gives an unobservable direction of the linearised model.
+
+<Statement {...invariance} />
+
+<Proof>
+
+Differentiate $h_k(\phi_t(x)) = h_k(x)$ at $t = 0$ by the chain rule to get $D h_k(x) \nu(x) = 0$. Differentiate $f_k(\phi_t(x)) = \phi_t(f_k(x))$ at $t = 0$ to get $D f_k(x) \nu(x) = \nu(f_k(x))$. For the last assertion, $H_k F_{k \leftarrow 0} u_0 = H_k u_k = 0$ for all $k$, so $O_N u_0 = 0$. If $\bar x_k = f_k(\bar x_{k-1})$, then $u_k \defeq \nu(\bar x_k)$ satisfies $F_k u_{k-1} = D f_k(\bar x_{k-1}) \nu(\bar x_{k-1}) = \nu(f_k(\bar x_{k-1})) = u_k$ and $H_k u_k = D h_k(\bar x_k) \nu(\bar x_k) = 0$.
+
+</Proof>
+
+The last assertion of the proposition is the form that matters for filters. An unobservable direction of a linearised model is a sequence of vectors that is carried forward by the transition matrices and annihilated by every measurement matrix. When the Jacobians are all evaluated along one trajectory, the generator of a symmetry supplies such a sequence. When they are evaluated at points that do not fit together, the sequence can break, and the direction can become spuriously observable. The standard example is the following.
+
+<Statement {...planarSlam} />
+
+The acronym SLAM stands for *simultaneous localisation and mapping*: the landmarks are unknown, and the robot estimates them together with its own pose. The model's derivatives are routine. The one fact used repeatedly is $\frac{\rmd}{\rmd \theta} C(\theta) = J C(\theta) = C(\theta) J$, so that $\frac{\rmd}{\rmd \theta} C(\theta)^\T = -C(\theta)^\T J$. The invariances are also direct. Translating $p$ and every $\ell_j$ by the same vector changes neither $\ell_j - p$ nor the dynamics' form. Rotating $p$ and every $\ell_j$ by $C(t)$ while adding $t$ to the heading replaces $C(\theta)^\T (\ell_j - p)$ by $C(\theta + t)^\T C(t) (\ell_j - p)$, which is the same vector. The model thus has a three-dimensional group of symmetries, the rigid motions of the plane, and its linearisation along any noise-free trajectory has an unobservable subspace of dimension at least three.
+
+# Inconsistency of the extended Kalman filter
+
+The extended Kalman filter of [](eq:nf-ekf) linearises at its latest estimates. At step $k$, the transition matrix is evaluated at $\hat x_{k-1 \mid k-1}$, and the measurement matrix at $\hat x_{k \mid k-1}$. Thus the state at time $k - 1$ enters the measurement matrix of step $k - 1$ through its prediction $\hat x_{k-1 \mid k-2}$, and the transition matrix of step $k$ through its update $\hat x_{k-1 \mid k-1}$. A landmark, which is the same state at every step, enters each measurement matrix at whatever its estimate is at that time. These points differ whenever an update moves the estimate, which is always.
+
+In the planar SLAM model this matters for one of the three symmetries. The translation generators $\nu_a$ do not depend on the point at which they are evaluated, so the chain of vectors in [%full](statement:cs-invariance) survives any choice of linearisation points. The rotation generator $\nu_{\mathrm{rot}}(x) = (J p, 1, J \ell_1, \dots, J \ell_L)$ depends on the point. The transition matrix of the extended Kalman filter maps $\nu_{\mathrm{rot}}$ at $\hat x_{k-1 \mid k-1}$ to $\nu_{\mathrm{rot}}$ at $\hat x_{k \mid k-1}$. But the next transition matrix needs it at $\hat x_{k \mid k}$, and the measurement matrices need it with each landmark at its current estimate. The chain breaks, and generically the rotation is no longer unobservable. Huang, Mourikis and Roumeliotis prove that the linearised model used by the standard extended Kalman filter for SLAM has an unobservable subspace of dimension two, not three [](cite:huang2010). The global heading becomes spuriously observable [](cite:huang2008).
+
+The consequence follows from [%full](statement:cs-obs-info). The filter behaves as if its measurements carried information about the global heading, and adds that information to its precision. Its covariance along the rotation direction then shrinks without any justification in the data, while its actual heading error does not. The filter becomes overconfident, and a Monte Carlo average of its NEES drifts above the acceptance region. The effect is gradual and grows with the size of the corrections made by the updates, which is why it is most visible in long runs with substantial odometry noise. The overconfidence also feeds back into the estimate. The filter weights later measurements too lightly against a heading it wrongly believes precise, so its errors are larger as well as misreported.
+
+# First-estimates Jacobians
+
+The analysis points to its own remedy. It is not the inaccuracy of the linearisation that produces the spurious information, but its inconsistency across time: the same state is linearised at different points in different Jacobians. The following theorem shows that any choice of a single point per state restores the symmetry.
+
+<Statement {...fej} />
+
+<Proof>
+
+By [%full](statement:cs-invariance), it suffices to find vectors $u_k$ with $F_k u_{k-1} = u_k$ and $H_k u_k = 0$, and $u_0$ equal to the generator. For a translation, take $u_k = \nu_a(\bar x_k) = (a, 0, a, \dots, a)$, which does not depend on $k$. The pose block of $F_k$ maps $(a, 0)$ to $(a + J (\bar p_k - \bar p_{k-1}) \cdot 0, 0) = (a, 0)$, and the landmark blocks are the identity. The measurement of landmark $j$ gives $-C^\T a + 0 + C^\T a = 0$, with $C = C(\bar\theta_k)$. For the rotation, take $u_k = \nu_{\mathrm{rot}}(\bar x_k) = (J \bar p_k, 1, J \bar\ell_1, \dots, J \bar\ell_L)$. The pose block of $F_k$ maps $(J \bar p_{k-1}, 1)$ to $(J \bar p_{k-1} + J (\bar p_k - \bar p_{k-1}), 1) = (J \bar p_k, 1)$, and the landmark blocks fix $J \bar\ell_j$. The measurement of landmark $j$ gives
+
+$$
+	-C^\T J \bar p_k - C^\T J (\bar\ell_j - \bar p_k) + C^\T J \bar\ell_j = 0 .
+$$
+
+The two translations and the rotation are linearly independent, since the rotation generator has heading component $1$ and the translations have $0$, so the kernel has dimension at least three.
+
+</Proof>
+
+The *first-estimates Jacobian* (FEJ) extended Kalman filter takes as the single point of each state the first estimate the filter ever makes of it [](cite:huang2009). For the robot's pose at time $k$, the first estimate is the prediction $\hat x_{k \mid k-1}$. For a landmark, it is the estimate at the time the landmark is first seen and added to the state. Every Jacobian involving a state is then evaluated at that state's first estimate, and the transition matrix of the pose is written as $\Phi(\bar p_{k-1}, \bar p_k)$ in terms of the first estimates of the two positions. Its form uses the identity $p_k - p_{k-1} = C(\theta_{k-1}) d_k$, valid along a noise-free step, to express the Jacobian through the positions it connects. The first estimates are known when they are needed, since each is formed before the state is first updated, so the method costs nothing extra. Only the Jacobians change. The residuals and the propagation of the mean still use the latest estimates.
+
+The price is accuracy of linearisation. A first estimate can be far from later, better estimates, and a Jacobian evaluated there is a worse approximation of the model near the current estimate. Huang, Mourikis and Roumeliotis report that the gain in consistency outweighs this loss in their experiments [](cite:huang2009). They also propose the *observability-constrained* extended Kalman filter, which chooses linearisation points as close as possible to the latest estimates subject to the requirement that the unobservable subspace keep its dimension [](cite:huang2010). Two further remedies appear later in the book. Batch estimators of [](chap:nonlinear-least-squares) evaluate all Jacobians at one point of the trajectory space at each iteration, so a symmetric cost keeps its symmetries in every linearised problem. Filters formulated on Lie groups, Chapter 19, choose error coordinates in which the symmetry acts trivially.
+
+# A simulation
+
+The figure runs the three filters on simulated planar SLAM. The robot drives three laps of a circle of radius $5$ among sixteen landmarks, sees landmarks within a distance of $3.5$, and starts at a known pose. Each landmark is added to the state when first seen, from its first measurement and the current pose estimate. The *ideal* filter evaluates its Jacobians at the true states, which is impossible in practice but respects the symmetries exactly. The FEJ filter evaluates them at first estimates, and the standard filter at the latest estimates. Otherwise the three are identical, and they process the same data in each run.
+
+<NeesPlot>
+
+Average NEES of the robot's pose ($n = 3$) over independent simulations of planar SLAM, for three extended Kalman filters that differ only in where they evaluate their Jacobians, with the 95% acceptance region of [%full](statement:cs-anees) shaded; the region is computed by the Wilson–Hilferty cube-root approximation to the quantiles of $\chi^2_{3M}$. The lower panel compares, for the heading, the root mean squared error with the root mean reported variance. The standard filter reports the smallest heading uncertainty of the three while making the largest heading errors. This is the overconfidence predicted by the spurious observability of the global rotation, and its NEES leaves the acceptance region. The FEJ filter's NEES stays near $3$. The ideal filter is not exactly consistent either, since every extended Kalman filter neglects curvature, as [%full](statement:nf-bias) quantifies. Raising the turn noise increases the corrections the updates make, and with them the inconsistency.
+
+</NeesPlot>
+
+# Summary
+
+A filter is consistent when its estimate and covariance are the conditional mean and covariance of the state. In a linear-Gaussian model this makes the normalised estimation error squared (NEES) and the normalised innovation squared (NIS) chi-squared with known degrees of freedom, and averages over simulations or over time give tests of known level. NEES requires the true state and is a tool for simulation. NIS requires only the data and checks a model against real measurements.
+
+The directions that the data cannot see form the unobservable subspace, the kernel of the observability matrix. Observability is the identifiability of the initial state. Along unobservable directions, the dynamics and measurements contribute no information, and a correct estimator keeps the prior's precision there. Symmetries of a nonlinear model produce such directions in its linearisation, but only when every state is linearised at one point. The extended Kalman filter linearises each state at changing estimates, makes the global heading in SLAM spuriously observable, and becomes overconfident. Evaluating each Jacobian at the first estimate of its state restores the symmetry at a small cost in linearisation accuracy.
+
+| term | meaning |
+| --- | --- |
+| consistent filter | estimate and covariance are the conditional mean and covariance; not the statistical sense of convergence |
+| overconfident, optimistic | reported covariance smaller than the actual error covariance |
+| NEES | the error squared in the metric of the reported covariance; $\chi^2_n$ when consistent |
+| NIS | the innovation squared in the metric of its predicted covariance; $\chi^2_m$ when consistent |
+| tuning | choosing noise covariances so that reported covariances match actual errors |
+| observable | the initial state is identifiable from noise-free measurements |
+| unobservable subspace | $\ker O_N$; directions along which the likelihood is constant |
+| first-estimates Jacobian | every Jacobian of a state evaluated at its first estimate |
