@@ -7,7 +7,7 @@ parts:
     - title: Time
       chapters: [state-space-models, batch-estimation, kalman-filter, smoothing, square-root-estimation]
     - title: Nonlinear models
-      chapters: [nonlinear-least-squares]
+      chapters: [nonlinear-least-squares, nonlinear-filters]
 appendices: []
 ---
 
