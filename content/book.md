@@ -8,6 +8,8 @@ parts:
       chapters: [state-space-models, batch-estimation, kalman-filter, smoothing, square-root-estimation]
     - title: Nonlinear models
       chapters: [nonlinear-least-squares, nonlinear-filters, consistency]
+    - title: Sparsity
+      chapters: [factor-graphs]
 appendices: []
 ---
 
