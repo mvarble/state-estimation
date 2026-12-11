@@ -30,16 +30,16 @@ A probability kernel $\kappa$ from $\bbX$ to $\bbX'$ assigns to each $x \in \bbX
 Write $\mu$ for this joint law of the trajectory and the measurements:
 
 $$
-	\mu(\rmd x_{0:K}, \rmd y_{1:K}) = \mu_0(\rmd x_0) \prod_{k=1}^K \kappa_k(x_{k-1}, \rmd x_k) \, \gamma_k(x_k, \rmd y_k). @tag(ss-joint-law)
+	\mu(\rmd x_{0:N}, \rmd y_{1:N}) = \mu_0(\rmd x_0) \prod_{k=1}^N \kappa_k(x_{k-1}, \rmd x_k) \, \gamma_k(x_k, \rmd y_k). @tag(ss-joint-law)
 $$
 
-The joint law is defined by iterated integration. For a measurable set of trajectories, integrate its indicator first against $\gamma_K(x_K, \rmd y_K)$, then against $\kappa_K(x_{K-1}, \rmd x_K)$, and so on down to $\mu_0(\rmd x_0)$. The Ionescu-Tulcea theorem extends the construction to infinitely many times. Read sequentially, the definition says that the initial state is drawn from $\mu_0$, and at each time $k$ the new state is drawn from $\kappa_k(x_{k-1}, \cdot)$ and then the measurement from $\gamma_k(x_k, \cdot)$, each draw depending only on the current inputs. In statistics such a model is a *hidden Markov model*. The process model is the transition kernel of the hidden chain and the measurement model is its observation kernel. Measurement spaces may differ from time to time, and a time without a measurement is modelled by a one-point space $\bbY_k$.
+The joint law is defined by iterated integration. For a measurable set of trajectories, integrate its indicator first against $\gamma_N(x_N, \rmd y_N)$, then against $\kappa_N(x_{N-1}, \rmd x_N)$, and so on down to $\mu_0(\rmd x_0)$. The Ionescu-Tulcea theorem extends the construction to infinitely many times. Read sequentially, the definition says that the initial state is drawn from $\mu_0$, and at each time $k$ the new state is drawn from $\kappa_k(x_{k-1}, \cdot)$ and then the measurement from $\gamma_k(x_k, \cdot)$, each draw depending only on the current inputs. In statistics such a model is a *hidden Markov model*. The process model is the transition kernel of the hidden chain and the measurement model is its observation kernel. Measurement spaces may differ from time to time, and a time without a measurement is modelled by a one-point space $\bbY_k$.
 
 <Statement {...joint} />
 
 <Proof>
 
-For a product of measurable sets, write the joint law [](eq:ss-joint-law) as an iterated integral and substitute the densities. By the Tonelli theorem the iterated integral of the nonnegative product equals the integral of the product against Lebesgue measure on $\bbR^{n(K+1)} \times \bbR^{m_1 + \dots + m_K}$. The two measures agree on products of sets, hence everywhere by the π–λ theorem. The conditional density of $\bfx_k$ given $\bfx_{k-1}$ is obtained from [%full](statement:ep-conditional-density). Integrate out all variables except $x_{k-1}$ and $x_k$. The factors for later times integrate to $1$ in reverse order, being probability densities in their last argument. The factors for earlier times integrate to $p_{\bfx_{k-1}}(x_{k-1})$. What remains is $p_{\bfx_{k-1}}(x_{k-1}) f_k(x_{k-1}, x_k)$. The same argument applies to $g_k$.
+For a product of measurable sets, write the joint law [](eq:ss-joint-law) as an iterated integral and substitute the densities. By the Tonelli theorem the iterated integral of the nonnegative product equals the integral of the product against Lebesgue measure on $\bbR^{n(N+1)} \times \bbR^{m_1 + \dots + m_N}$. The two measures agree on products of sets, hence everywhere by the π–λ theorem. The conditional density of $\bfx_k$ given $\bfx_{k-1}$ is obtained from [%full](statement:ep-conditional-density). Integrate out all variables except $x_{k-1}$ and $x_k$. The factors for later times integrate to $1$ in reverse order, being probability densities in their last argument. The factors for earlier times integrate to $p_{\bfx_{k-1}}(x_{k-1})$. What remains is $p_{\bfx_{k-1}}(x_{k-1}) f_k(x_{k-1}, x_k)$. The same argument applies to $g_k$.
 
 </Proof>
 
@@ -65,7 +65,7 @@ a product of a density in $u$ and a density in $w$. These factors are the condit
 
 <Proof>
 
-Group the factors of the joint density in [%full](statement:ss-joint). The factors $p_0(x_0)$, $f_j(x_{j-1}, x_j)$ for $j \le k$ and $g_j(x_j, y_j)$ for $j \le k$ involve only the past and $x_k$. The others, $f_j$ for $j > k$ and $g_j$ for $j > k$, involve only the future and $x_k$. The lemma gives part 1. For part 2, the factor $g_k(x_k, y_k)$ is the only one containing $y_k$, so the density has the form $a(y_k, x_k) \, b(x_k, \text{rest})$. The Markov property is part 1 applied with the measurements integrated out. The last statement holds because, for fixed $x_{0:K}$, the conditional density of $\bfy_{1:K}$ is proportional to $\prod_k g_k(x_k, y_k)$.
+Group the factors of the joint density in [%full](statement:ss-joint). The factors $p_0(x_0)$, $f_j(x_{j-1}, x_j)$ for $j \le k$ and $g_j(x_j, y_j)$ for $j \le k$ involve only the past and $x_k$. The others, $f_j$ for $j > k$ and $g_j$ for $j > k$, involve only the future and $x_k$. The lemma gives part 1. For part 2, the factor $g_k(x_k, y_k)$ is the only one containing $y_k$, so the density has the form $a(y_k, x_k) \, b(x_k, \text{rest})$. The Markov property is part 1 applied with the measurements integrated out. The last statement holds because, for fixed $x_{0:N}$, the conditional density of $\bfy_{1:N}$ is proportional to $\prod_k g_k(x_k, y_k)$.
 
 </Proof>
 
@@ -81,7 +81,7 @@ The workhorse of the subject is the case in which every kernel is Gaussian with 
 
 <Proof>
 
-The vector $(\bfx_{0:K}, \bfy_{1:K})$ is an affine function of the independent Gaussian vectors $\bfx_0, \bfw_{1:K}, \bfv_{1:K}$, so it is Gaussian by [%full](statement:gv-affine). Since $\bfw_k$ is independent of $(\bfx_{0:k-1}, \bfw_{1:k-1}, \bfv_{1:K})$, which determine $\bfx_{0:k-1}$ and $\bfy_{1:k-1}$, the conditional law of $\bfx_k$ given all of them is $\calN(F_k x_{k-1} + u_k, Q_k)$. This identifies $\kappa_k$, and $\gamma_k$ likewise. The recursions for $m_k$ and $P_k$ follow by taking the mean and covariance of $\bfx_k = F_k \bfx_{k-1} + u_k + \bfw_k$, using the independence of $\bfw_k$ and $\bfx_{k-1}$. For $j > k$, $\bfx_j - \EE \bfx_j = F_{j \leftarrow k} (\bfx_k - m_k) + (\text{a combination of } \bfw_{k+1}, \dots, \bfw_j)$, and the second term is independent of $\bfx_k$. The statements about $\bfy$ follow in the same way.
+The vector $(\bfx_{0:N}, \bfy_{1:N})$ is an affine function of the independent Gaussian vectors $\bfx_0, \bfw_{1:N}, \bfv_{1:N}$, so it is Gaussian by [%full](statement:gv-affine). Since $\bfw_k$ is independent of $(\bfx_{0:k-1}, \bfw_{1:k-1}, \bfv_{1:N})$, which determine $\bfx_{0:k-1}$ and $\bfy_{1:k-1}$, the conditional law of $\bfx_k$ given all of them is $\calN(F_k x_{k-1} + u_k, Q_k)$. This identifies $\kappa_k$, and $\gamma_k$ likewise. The recursions for $m_k$ and $P_k$ follow by taking the mean and covariance of $\bfx_k = F_k \bfx_{k-1} + u_k + \bfw_k$, using the independence of $\bfw_k$ and $\bfx_{k-1}$. For $j > k$, $\bfx_j - \EE \bfx_j = F_{j \leftarrow k} (\bfx_k - m_k) + (\text{a combination of } \bfw_{k+1}, \dots, \bfw_j)$, and the second term is independent of $\bfx_k$. The statements about $\bfy$ follow in the same way.
 
 </Proof>
 
@@ -90,10 +90,10 @@ The first recursion in the proposition is the propagation of the mean through th
 When $Q_k \succ 0$, the transition kernel has the density $f_k(x, x') = \varphi(x'; F_k x + u_k, Q_k)$ by [%full](statement:ep-additive-noise), and similarly $g_k(x, y) = \varphi(y; H_k x, R_k)$. The negative logarithm of the joint density is then, up to a constant, a sum of squared Mahalanobis norms ([](eq:gv-mahalanobis)), one for the prior, one for each transition and one for each measurement:
 
 $$
-	\tfrac{1}{2} \norm{x_0 - m_0}_{P_0^\inv}^2 + \sum_{k=1}^K \Big( \tfrac{1}{2} \norm{x_k - F_k x_{k-1} - u_k}_{Q_k^\inv}^2 + \tfrac{1}{2} \norm{y_k - H_k x_k}_{R_k^\inv}^2 \Big). @tag(ss-cost)
+	\tfrac{1}{2} \norm{x_0 - m_0}_{P_0^\inv}^2 + \sum_{k=1}^N \Big( \tfrac{1}{2} \norm{x_k - F_k x_{k-1} - u_k}_{Q_k^\inv}^2 + \tfrac{1}{2} \norm{y_k - H_k x_k}_{R_k^\inv}^2 \Big). @tag(ss-cost)
 $$
 
-This is a least-squares cost in the whole trajectory, and Chapter 7 minimises it. The transitions enter exactly like measurements: each says that a certain linear function of two consecutive states, $x_k - F_k x_{k-1}$, was observed to be $u_k$ with noise covariance $Q_k$. When $Q_k$ is singular, as for a component of the state known to be constant, the kernel has no density. The constraint then holds exactly, and must be imposed rather than penalised, or approximated by a small positive definite $Q_k$.
+This is a least-squares cost in the whole trajectory, and [](chap:batch-estimation) minimises it. The transitions enter exactly like measurements: each says that a certain linear function of two consecutive states, $x_k - F_k x_{k-1}$, was observed to be $u_k$ with noise covariance $Q_k$. When $Q_k$ is singular, as for a component of the state known to be constant, the kernel has no density. The constraint then holds exactly, and must be imposed rather than penalised, or approximated by a small positive definite $Q_k$.
 
 Nonlinear models are written in the same way with functions in place of matrices: $\bfx_k = f_k(\bfx_{k-1}) + \bfw_k$ and $\bfy_k = h_k(\bfx_k) + \bfv_k$, with the same independence assumptions. By [%full](statement:ep-additive-noise) the kernel densities are then $\varphi(x'; f_k(x), Q_k)$ and $\varphi(y; h_k(x), R_k)$, and the cost [](eq:ss-cost) has $f_k(x_{k-1})$ and $h_k(x_k)$ in place of the affine functions. Part III treats these. (The letters $f_k$ and $g_k$ for kernel densities are used only in this chapter's general discussion, so this reuse of $f_k$ for the mean map causes no conflict.)
 
@@ -149,7 +149,7 @@ The model specifies the joint law of states and measurements. Estimation conditi
 
 <Statement {...problems} />
 
-The terms are standard. Filtering is what is needed in real time: the best description of the present given everything received so far. Prediction is needed to plan or to schedule. Smoothing revisits past states in the light of later measurements, which is what a map-builder or a post-processing step wants. Several variants of smoothing are distinguished by what grows as measurements arrive. *Fixed-interval* smoothing computes the smoothing laws of all $\bfx_j$, $j \le K$, for a fixed final time $K$. *Fixed-lag* smoothing computes the law of $\bfx_{k - \ell}$ given $\bfy_{1:k}$ for a fixed lag $\ell$, as $k$ grows. *Fixed-point* smoothing tracks the law of one $\bfx_j$ given $\bfy_{1:k}$ as $k$ grows.
+The terms are standard. Filtering is what is needed in real time: the best description of the present given everything received so far. Prediction is needed to plan or to schedule. Smoothing revisits past states in the light of later measurements, which is what a map-builder or a post-processing step wants. Several variants of smoothing are distinguished by what grows as measurements arrive. *Fixed-interval* smoothing computes the smoothing laws of all $\bfx_j$, $j \le N$, for a fixed final time $N$. *Fixed-lag* smoothing computes the law of $\bfx_{k - \ell}$ given $\bfy_{1:k}$ for a fixed lag $\ell$, as $k$ grows. *Fixed-point* smoothing tracks the law of one $\bfx_j$ given $\bfy_{1:k}$ as $k$ grows.
 
 All of these laws are marginals of a single object, the joint smoothing law at the latest time. In the linear-Gaussian case they are Gaussian, by [%full](statement:gv-conditional) applied to the Gaussian vector of [%full](statement:ss-lg-moments), and their means and covariances are blocks of one mean and one covariance. Gaussian marginals of a Gaussian have as means the corresponding blocks of the joint mean. So the mean of each smoothing law is also the corresponding block of the *mode* of the joint smoothing law, the trajectory minimising [](eq:ss-cost). For nonlinear models these coincide no longer, and the distinction between the most probable trajectory and the sequence of most probable states matters.
 
@@ -162,7 +162,7 @@ Since the answers are determined by the joint law, the differences between the m
 | process noise $\bfw_k$ | the noise of the transition; its covariance $Q_k$ is the conditional covariance of $\bfx_k$ given $\bfx_{k-1}$ |
 | measurement (observation, sensor) model | observation kernel $\gamma_k$, the likelihood of $x_k$ |
 | belief, filtered estimate | filtering law, the conditional law of $\bfx_k$ given $\bfy_{1:k}$ |
-| smoothed estimate | smoothing law, the conditional law of $\bfx_j$ given $\bfy_{1:K}$ |
+| smoothed estimate | smoothing law, the conditional law of $\bfx_j$ given $\bfy_{1:N}$ |
 | batch / full smoothing | joint smoothing law, or its mode, the minimiser of [](eq:ss-cost) |
 | white noise of spectral density $Q_c$ | formal derivative of a Brownian motion with diffusion matrix $Q_c$ |
 

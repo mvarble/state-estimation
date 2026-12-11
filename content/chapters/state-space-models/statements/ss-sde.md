@@ -10,7 +10,7 @@ $$
 	\bfx(t) = e^{A (t - s)} \bfx(s) + \int_s^t e^{A (t - r)} L \, \rmd \boldsymbol\beta(r), \qquad 0 \le s \le t.
 $$
 
-For times $0 = t_0 < t_1 < \dots < t_K$ with $\Delta_k \defeq t_k - t_{k-1}$, the samples $\bfx_k \defeq \bfx(t_k)$ satisfy $\bfx_k = \Phi_k \bfx_{k-1} + \bfw_k$, where $\bfx_0, \bfw_1, \dots, \bfw_K$ are independent,
+For times $0 = t_0 < t_1 < \dots < t_N$ with $\Delta_k \defeq t_k - t_{k-1}$, the samples $\bfx_k \defeq \bfx(t_k)$ satisfy $\bfx_k = \Phi_k \bfx_{k-1} + \bfw_k$, where $\bfx_0, \bfw_1, \dots, \bfw_N$ are independent,
 
 $$
 	\Phi_k = e^{A \Delta_k}, \qquad \bfw_k \sim \calN(0, Q_k), \qquad Q_k = \int_0^{\Delta_k} e^{A r} L Q_c L^\T e^{A^\T r} \, \rmd r.

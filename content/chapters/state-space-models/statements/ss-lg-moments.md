@@ -4,7 +4,7 @@ kind: proposition
 title: Moments of a linear-Gaussian state-space model
 ---
 
-In a linear-Gaussian state-space model, $(\bfx_{0:K}, \bfy_{1:K})$ is Gaussian, and the quantities follow the model of [%full](statement:ss-model) with $\kappa_k(x, \cdot) = \calN(F_k x + u_k, Q_k)$ and $\gamma_k(x, \cdot) = \calN(H_k x, R_k)$. The means $m_k \defeq \EE \bfx_k$ and covariances $P_k \defeq \Cov \bfx_k$ satisfy
+In a linear-Gaussian state-space model, $(\bfx_{0:N}, \bfy_{1:N})$ is Gaussian, and the quantities follow the model of [%full](statement:ss-model) with $\kappa_k(x, \cdot) = \calN(F_k x + u_k, Q_k)$ and $\gamma_k(x, \cdot) = \calN(H_k x, R_k)$. The means $m_k \defeq \EE \bfx_k$ and covariances $P_k \defeq \Cov \bfx_k$ satisfy
 
 $$
 	m_k = F_k m_{k-1} + u_k, \qquad P_k = F_k P_{k-1} F_k^\T + Q_k,
