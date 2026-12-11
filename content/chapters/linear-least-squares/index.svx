@@ -1,0 +1,212 @@
+---
+title: Linear least squares
+---
+
+<script>
+	import Statement from '$lib/components/Statement.svelte';
+	import Proof from '$lib/components/Proof.svelte';
+	import * as mapWls from './statements/ls-map-wls.md';
+	import * as pythagoras from './statements/ls-pythagoras.md';
+	import * as chi2 from './statements/ls-chi2.md';
+	import * as gaussMarkov from './statements/ls-gauss-markov.md';
+	import * as lmmse from './statements/ls-lmmse.md';
+	import * as fisher from './statements/ls-fisher.md';
+	import * as cramerRao from './statements/ls-cramer-rao.md';
+	import * as efficient from './statements/ls-efficient.md';
+	import * as line from './statements/ls-line.md';
+</script>
+
+[](chap:gaussian-vectors) solved the linear-Gaussian estimation problem by conditioning a joint Gaussian law. This chapter solves the same problem a second way, by minimising a sum of squares, and shows that the two solutions coincide. The second way matters because it is how the problem is actually computed. Any number of measurements, of any parts of the state, are stacked into one tall linear system. The posterior mean is its least-squares solution, and the posterior information matrix is the system's Gram matrix. Chapters 4 and 5 then study how such systems are solved accurately, including when they are badly conditioned or rank deficient.
+
+The chapter also says in what sense the least-squares estimator is optimal. In the Gaussian model it is the posterior mean, hence the Bayes estimator for the squared loss. Without Gaussianity it is still the best *linear* estimator, in two precise senses: the Gauss–Markov theorem and the linear minimum mean-squared-error estimator. In the non-Bayesian reading, where the state is a fixed unknown parameter, it attains the Cramér–Rao lower bound. The Fisher information in that bound is the information matrix of [](chap:gaussian-vectors), and the chapter explains why it carries that name.
+
+# The batch linear-Gaussian model
+
+The model of this chapter collects any number of linear measurements of one state. Let $\bfx$ take values in $\bbR^n$ with prior $\calN(m_0, P_0)$. For $i = 1, \dots, N$ let
+
+$$
+	\bfy_i = H_i \bfx + \bfv_i, \qquad \bfv_i \sim \calN(0, R_i), \quad R_i \succ 0, @tag(ls-batch)
+$$
+
+with $H_i \in \bbR^{k_i \times n}$, and suppose that $\bfx, \bfv_1, \dots, \bfv_N$ are independent. The word *batch* means that all the measurements are processed together, as opposed to one at a time as they arrive (Part II). The stacked measurement $\bfy = (\bfy_1, \dots, \bfy_N)$ satisfies $\bfy = H \bfx + \bfv$ with $H$ the stacked $H_i$ and $\bfv \sim \calN(0, R)$, $R = \diag(R_1, \dots, R_N)$, so this is the linear-Gaussian update of [%full](statement:gv-linear-update) with block-diagonal noise covariance. What the stacked form hides, and the batch form keeps, is that each measurement typically involves only a few components of the state. In later chapters $H_i$ has a handful of nonzero blocks out of thousands.
+
+By [%full](statement:ep-bayes), [%full](statement:ep-additive-noise) and the independence of the noises, the posterior density at $x$ given $\bfy = y$ is proportional to
+
+$$
+	\varphi(x; m_0, P_0) \prod_{i=1}^N \varphi(y_i; H_i x, R_i) \propto \exp\big(-J_y(x)\big),
+$$
+
+where, in the notation [](eq:gv-mahalanobis),
+
+$$
+	J_y(x) \defeq \tfrac{1}{2} \norm{x - m_0}_{P_0}^2 + \sum_{i=1}^N \tfrac{1}{2} \norm{y_i - H_i x}_{R_i}^2 . @tag(ls-cost)
+$$
+
+This is the cost function [](eq:ep-cost) of the model, up to an additive constant. It has one term for the prior and one for each measurement. Each term is half a squared Mahalanobis norm of a *residual*: the difference between what was observed (or assumed, for the prior) and what the state $x$ would predict.
+
+## The prior as a measurement
+
+The prior term has the same form as the measurement terms, and that is not a coincidence. Put $\bfv_0 \defeq m_0 - \bfx$. Then $\bfv_0 \sim \calN(0, P_0)$, it is independent of $\bfv_1, \dots, \bfv_N$, and
+
+$$
+	m_0 = \bfx + \bfv_0 .
+$$
+
+So the prior is equivalent to a *pseudo-measurement*: the state has been measured directly ($H_0 = I$), with noise covariance $P_0$, and the value $m_0$ was obtained. The equivalence holds in the following precise sense. The posterior computed from the prior $\calN(m_0, P_0)$ and the measurements $y_1, \dots, y_N$ is the same as the one computed from no prior at all, the improper flat prior of maximum likelihood ([](sec:the-posterior-mode)), together with the $N + 1$ measurements $m_0, y_1, \dots, y_N$: both have cost [](eq:ls-cost). In the estimation literature the prior term is accordingly called a *prior factor*, and is treated by algorithms exactly as if it were one more measurement.
+
+## Whitening
+
+Each Mahalanobis norm becomes a Euclidean norm after a change of variables. Choose invertible $L_i$ with $L_i L_i^\T = R_i$ for $i \ge 1$ and $L_0 L_0^\T = P_0$, for instance the Cholesky factors (Chapter 4). Then $\norm{r}_{R_i}^2 = \norm{L_i^\inv r}^2$, and the cost is
+
+$$
+	J_y(x) = \tfrac{1}{2} \norm{A x - b(y)}^2, \qquad A \defeq \begin{bmatrix} L_0^\inv \\ L_1^\inv H_1 \\ \vdots \\ L_N^\inv H_N \end{bmatrix}, \quad b(y) \defeq \begin{bmatrix} L_0^\inv m_0 \\ L_1^\inv y_1 \\ \vdots \\ L_N^\inv y_N \end{bmatrix}. @tag(ls-whitened)
+$$
+
+The matrix $A$ is the *whitened system matrix* and $b(y)$ the *whitened right-hand side*. The name comes from the noise. The whitened noise $L_i^\inv \bfv_i$ has the law $\calN(0, I)$, “white” in the engineers' sense of having identity covariance. After whitening every residual coordinate has unit variance, and the measurements can be compared and combined on an equal footing.
+
+# Weighted least squares
+
+The cost [](eq:ls-whitened) is an ordinary linear least-squares objective. Its minimisation is the most classical problem in numerical linear algebra, and its geometry is that of orthogonal projection.
+
+<Statement {...pythagoras} />
+
+<Proof>
+
+The matrix $A^\T A$ is invertible because $A$ has full column rank. The matrix $\Pi \defeq A (A^\T A)^\inv A^\T$ is symmetric, satisfies $\Pi^2 = \Pi$ and $\Pi A = A$, and has range contained in $\range A$, so it is the orthogonal projector onto $\range A$, and $A \hat x = \Pi b$. Write $A x - b = A(x - \hat x) + (A \hat x - b)$. The first term lies in $\range A$, and the second is $-(I - \Pi) b$, which is orthogonal to $\range A$. Pythagoras' theorem gives the identity, since $\norm{A(x - \hat x)}^2 = (x - \hat x)^\T A^\T A (x - \hat x)$.
+
+</Proof>
+
+The lemma says more than that $\hat x$ minimises the cost. It says that the cost, as a function of $x$, *is* a Gaussian log-density: a constant plus half the squared Mahalanobis distance from $\hat x$ in the metric $A^\T A$. Combined with the previous section, this identifies the posterior.
+
+<Statement {...mapWls} />
+
+<Proof>
+
+The first block row $L_0^\inv$ of $A$ is invertible, so $A x = 0$ forces $x = 0$. By the computation preceding [](eq:ls-cost), the posterior density at $x$ is proportional to $\exp(-J_y(x)) = \exp(-\tfrac{1}{2} \norm{A x - b(y)}^2)$. By [%full](statement:ls-pythagoras) this is proportional, as a function of $x$, to $\exp(-\tfrac{1}{2} (x - \hat x(y))^\T A^\T A (x - \hat x(y)))$, which is proportional to $\varphi(x; \hat x(y), (A^\T A)^\inv)$. A probability density proportional to a probability density equals it. The normal equations are the statement $\nabla J_y(\hat x) = A^\T (A \hat x - b(y)) = 0$. Finally, from [](eq:ls-whitened),
+
+$$
+	A^\T A = L_0^\invT L_0^\inv + \sum_i H_i^\T L_i^\invT L_i^\inv H_i = P_0^\inv + \sum_i H_i^\T R_i^\inv H_i,
+$$
+
+which agrees with [%full](statement:gv-linear-update) for the stacked measurement.
+
+</Proof>
+
+So in the linear-Gaussian model, the MAP estimate, the posterior mean and the weighted least-squares solution are the same point. The posterior covariance is the inverse of the Gram matrix $A^\T A$, which is also the Hessian of the cost. This dictionary is used everywhere in the subject, often without being stated.
+
+| estimation | probability | optimisation / linear algebra |
+| --- | --- | --- |
+| estimate $\hat x(y)$ | posterior mean and mode | least-squares solution |
+| information matrix | inverse posterior covariance | Hessian $\nabla^2 J_y = A^\T A$ of the cost |
+| information vector | $\Lambda \cdot$ posterior mean | $A^\T b(y)$ |
+| whitened residual | standardised noise, law $\calN(0, I)$ | $A x - b(y)$ |
+| measurement, factor | likelihood term | one block row of $A$ and $b$ |
+| prior | marginal law of the state | a block row with $H_0 = I$ |
+
+When $P_0^\inv = 0$, the case of no prior, the first block row is absent. Then $A$ need not have full column rank. If it does, the minimiser is the maximum likelihood estimate and $(A^\T A)^\inv$ is its covariance ([](sec:fisher-information-and-the-cram-r-rao-bound)). If it does not, the minimiser is not unique, and Chapter 5 takes up that case.
+
+## A goodness-of-fit test
+
+The minimal value of the cost is itself informative. It measures how well the model explains the data, and it has a known law when the model is right.
+
+<Statement {...chi2} />
+
+<Proof>
+
+Since $(I - \Pi) A = 0$, the minimal residual is $(I - \Pi) \bfb = (I - \Pi) \bfw$. As an orthogonal projector of rank $m - n$, $I - \Pi$ has the spectral decomposition $Q D Q^\T$ with $Q$ orthogonal and $D$ diagonal with $m - n$ ones and $n$ zeros. By [%full](statement:gv-affine), $Q^\T \bfw \sim \calN(0, I_m)$, and $\norm{(I - \Pi) \bfw}^2 = \norm{D Q^\T \bfw}^2$ is a sum of $m - n$ squares of independent standard normal quantities.
+
+</Proof>
+
+Both readings of the model satisfy the hypothesis. In the Bayesian batch model, stacking $m_0 = \bfx + \bfv_0$ with [](eq:ls-batch) and whitening gives $b(\bfy) = A \bfx + \bfw$, with $\bfw$ the whitened noises $(-L_0^\inv(\bfx - m_0), L_1^\inv \bfv_1, \dots)$. These are independent standard normal vectors, although the first one is not independent of $\bfx$. If the state is treated as a fixed unknown parameter, the same holds with $\bfx$ replaced by that parameter. In either reading, twice the minimal cost has mean $m - n$, the number of scalar equations minus the number of unknowns. A value far in the upper tail of $\chi^2_{m - n}$ is evidence that the model is wrong: noise covariances too optimistic, a measurement function in error, or an outlier. This is the simplest instance of the consistency tests of Chapter 13.
+
+# Optimality without Gaussianity
+
+The Gaussian assumption is never exactly true. It is natural to ask what remains of the optimality of the least-squares estimator when only the first two moments of the noise are known. The answer is that it remains optimal among *linear* estimators, in two senses, one for each reading of the model.
+
+In the non-Bayesian reading, the state is a fixed parameter $x$, the prior is absent, and estimators are compared by their behaviour for every $x$. An estimator is *unbiased* if $\EE \, \tilde x(\bfy) = x$ for every value of the parameter.
+
+<Statement {...gaussMarkov} />
+
+<Proof>
+
+For $\tilde x(y) = C y$, unbiasedness means $C H x = x$ for all $x$, that is, $C H = I$. In particular $C_\star H = I$. Write $C = C_\star + D$, so that $D H = 0$. Then
+
+$$
+	\Cov(C \bfy) = C R C^\T = C_\star R C_\star^\T + D R D^\T + C_\star R D^\T + D R C_\star^\T,
+$$
+
+and $C_\star R D^\T = (H^\T R^\inv H)^\inv H^\T D^\T = (H^\T R^\inv H)^\inv (D H)^\T = 0$. Hence $\Cov(C \bfy) = C_\star R C_\star^\T + D R D^\T \succeq C_\star R C_\star^\T$, and $C_\star R C_\star^\T = (H^\T R^\inv H)^\inv$.
+
+</Proof>
+
+The estimator $C_\star$ is often called the *best linear unbiased estimator* (BLUE). The theorem explains why least squares is used even when the noise is visibly non-Gaussian. It also explains its limits. A nonlinear estimator can do better than every linear one when the noise has heavy tails, which is the starting point of the robust estimators of Chapter 11.
+
+In the Bayesian reading, the state has a law and estimators are compared by their risk under the joint law. The next theorem drops Gaussianity from [%full](statement:gv-conditional) while keeping its formula, at the price of restricting the estimators to affine ones.
+
+<Statement {...lmmse} />
+
+<Proof>
+
+Put $G \defeq \Sigma_{xy} \Sigma_{yy}^\inv$. The error of $\tilde x(y) = C y + d$ has mean $a - C b - d$ and covariance $\Sigma_{xx} - C \Sigma_{yx} - \Sigma_{xy} C^\T + C \Sigma_{yy} C^\T$. Since $\Sigma_{yy} G^\T = \Sigma_{yx}$, expanding shows that this covariance equals
+
+$$
+	(C - G) \Sigma_{yy} (C - G)^\T + \Sigma_{xx} - G \Sigma_{yy} G^\T .
+$$
+
+The risk is the squared norm of the mean plus the trace of the covariance. It is minimised by $d = a - C b$, which makes the mean zero, and by $C = G$, since $\tr\big((C - G) \Sigma_{yy} (C - G)^\T\big) > 0$ whenever $C \neq G$ (because $\Sigma_{yy} \succ 0$). Finally, $G \Sigma_{yy} G^\T = \Sigma_{xy} \Sigma_{yy}^\inv \Sigma_{yx}$.
+
+</Proof>
+
+Applied to the batch model with arbitrary zero-mean noises of covariance $R_i$, uncorrelated with each other and with $\bfx$, the theorem gives exactly the formulas of [%full](statement:gv-linear-update). So the gain-and-innovation update is the best affine estimator under any law with those first two moments. It is the conditional mean only under Gaussianity. This is the precise sense in which the Kalman filter (Chapter 8) is “optimal” for non-Gaussian noise. It is the *linear minimum mean-squared-error* (LMMSE) estimator, and it reports the covariance of its own error correctly, but a nonlinear function of the data could do better.
+
+# Fisher information and the Cramér–Rao bound
+
+The information matrix has so far been an inverse covariance. Its name comes from a different object, defined for any parametric family of laws, which measures how sharply the data can distinguish nearby parameter values. The setting is non-Bayesian: a parameter $\theta$ ranges over an open set $\Theta \subseteq \bbR^n$, and each $\theta$ determines a law $\mu^\theta$ of the data. In the Bayesian model of this book, $\theta$ is the state, and $\mu^\theta = \mu_{\bfy \mid \bfx}(\cdot \mid \theta)$ is the conditional law of the measurement given the state, with density $p^\theta = p_{\bfy \mid \bfx}(\cdot \mid \theta)$.
+
+<Statement {...fisher} />
+
+The score is the gradient of the log-likelihood, the quantity whose zero is the maximum likelihood estimate. The Fisher information is its second moment. Under the regularity assumed below, the score has mean zero, so $\calI(\theta)$ is the covariance of the score. Under slightly more regularity, it also equals the expected negative Hessian of the log-likelihood, $\calI(\theta) = -\int \nabla_\theta^2 \log p^\theta(y) \, \mu^\theta(\rmd y)$. A sharply peaked log-likelihood, which pins the parameter down well, has a large expected curvature, hence large information.
+
+<Statement {...cramerRao} />
+
+<Proof>
+
+Differentiating $\int p^\theta(y) \, \rmd y = 1$ under the integral sign gives $\int \nabla_\theta p^\theta(y) \, \rmd y = 0$, which is $\int s(\theta; y) \, \mu^\theta(\rmd y) = 0$ because $\nabla_\theta p^\theta = p^\theta \, s(\theta; \cdot)$. Differentiating the unbiasedness condition $\int \hat x(y) \, p^\theta(y) \, \rmd y = \theta$ similarly gives $\int \hat x(y) \, s(\theta; y)^\T \, \mu^\theta(\rmd y) = I$. Subtracting $\theta$ times the first identity, $\int (\hat x(y) - \theta) \, s(\theta; y)^\T \mu^\theta(\rmd y) = I$. Therefore the covariance under $\mu^\theta$ of the stacked vector $(\hat x(y) - \theta, \, s(\theta; y))$ is
+
+$$
+	\begin{bmatrix} C & I \\ I & \calI(\theta) \end{bmatrix} \succeq 0,
+$$
+
+where $C$ is the covariance of $\hat x$ on the left-hand side of the claim. By the congruence in the proof of [%full](statement:gv-schur-factor), with the blocks exchanged so that the invertible block $\calI(\theta)$ is eliminated, a positive semidefinite block matrix has a positive semidefinite Schur complement: $C - \calI(\theta)^\inv \succeq 0$.
+
+</Proof>
+
+<Statement {...efficient} />
+
+<Proof>
+
+Here $\log p^\theta(y) = -\tfrac{1}{2}(y - H\theta)^\T R^\inv (y - H\theta) + \text{const}$, whose gradient in $\theta$ is $H^\T R^\inv (y - H\theta)$. Its covariance under $\calN(H\theta, R)$ is $H^\T R^\inv R R^\inv H = H^\T R^\inv H$. The estimator $C_\star y$ of [%full](statement:ls-gauss-markov) has mean $C_\star H \theta = \theta$ and covariance $(H^\T R^\inv H)^\inv$.
+
+</Proof>
+
+An unbiased estimator that attains the bound is called *efficient*. The proposition explains the terminology of [](chap:gaussian-vectors). The contribution $H^\T R^\inv H$ that a measurement makes to the posterior information matrix is exactly the Fisher information of that measurement about the state. In the linear-Gaussian model the posterior information is the prior information plus the Fisher information of the data. For a nonlinear measurement function $h$ with Jacobian $D h$, the same computation gives $\calI(\theta) = D h(\theta)^\T R^\inv D h(\theta)$, which now depends on $\theta$. That matrix is the Gauss–Newton approximation to the Hessian of the cost met in Chapter 11, and its dependence on the point at which it is evaluated is the root of the inconsistency studied in Chapter 13.
+
+Two cautions are in order. First, the bound concerns *unbiased* estimators of a *fixed* parameter. A biased estimator can have smaller mean squared error than $\calI(\theta)^\inv$, and the Bayesian posterior mean, which is biased towards the prior mean, typically does. A Bayesian analogue, the Van Trees inequality, bounds the Bayes risk of every estimator by the inverse of the prior information plus the expected Fisher information. In the linear-Gaussian case this is exactly the posterior covariance, which the posterior mean attains. Second, for nonlinear models the bound is usually not attained at any finite sample size. It is attained only asymptotically, as information accumulates, and this is the source of its use as a benchmark.
+
+# An example: estimating a velocity
+
+<Statement {...line} />
+
+<Proof>
+
+The measurement of the position at $t_i$ is $\bfy_i = x_0 + v t_i + \bfv_i$, so $H_i = [1, t_i]$ and $R_i = \sigma^2$. Then $H^\T R^\inv H = \sigma^{-2} \begin{bmatrix} N & \sum_i t_i \\ \sum_i t_i & \sum_i t_i^2 \end{bmatrix}$, whose determinant is $\sigma^{-4}\big(N \sum_i t_i^2 - (\sum_i t_i)^2\big) = \sigma^{-4} N \sum_i (t_i - \bar t)^2 > 0$. Invert the $2 \times 2$ matrix.
+
+</Proof>
+
+The example shows how the geometry of the measurements, and not only their number and accuracy, determines the information. The velocity's variance depends on the spread of the measurement times about their mean. Many measurements bunched at nearly the same time determine the position well and the velocity badly, however many there are. In the limit of all times equal, $H$ loses rank and the velocity is not determined at all, an *unobservable* direction (Chapters 5 and 13). The off-diagonal entry shows that the errors in $x_0$ and $v$ are correlated unless $\bar t = 0$. Measuring time from the mean of the measurement times decouples them, a reparametrisation that changes the conditioning of $H^\T R^\inv H$ but not the estimate of any physical quantity. Choosing the origin of the time axis well is a small example of the issues of numerical conditioning in Chapter 4.
+
+# Summary
+
+The linear-Gaussian batch model has cost [](eq:ls-cost): one squared Mahalanobis residual per measurement and one for the prior, which acts as a measurement of the state itself. Whitening turns the cost into $\tfrac{1}{2}\norm{Ax - b(y)}^2$. By the projection lemma ([%full](statement:ls-pythagoras)), this cost is a constant plus half the squared Mahalanobis distance from the least-squares solution. So the posterior is $\calN(\hat x(y), (A^\T A)^\inv)$: the estimate solves the normal equations, and the information matrix is $A^\T A$ ([%full](statement:ls-map-wls)). Twice the minimal cost is $\chi^2$ with as many degrees of freedom as there are redundant equations, which gives a test of the model.
+
+Without Gaussianity, least squares remains the best linear unbiased estimator ([%full](statement:ls-gauss-markov)), and the gain-and-innovation update remains the best affine estimator under the joint law ([%full](statement:ls-lmmse)). In the parametric reading, the information matrix is the Fisher information. No unbiased estimator has covariance smaller than its inverse ([%full](statement:ls-cramer-rao)), and weighted least squares attains this bound ([%full](statement:ls-efficient)). Everything therefore depends on solving a linear least-squares problem well, which is the subject of the next two chapters.
