@@ -67,6 +67,7 @@ export function simulate({ seed, q, r, N }) {
 }
 
 // Kalman filter with the model's q and r; returns predicted and filtered moments.
+// A measurement given as null is missing, and its update is skipped.
 export function kalman({ y, q, r, N }) {
 	const Q = Qof(q);
 	const m = [[0, 0]];
@@ -83,11 +84,19 @@ export function kalman({ y, q, r, N }) {
 	for (let k = 1; k <= N; k++) {
 		const xm = mv(F, m[k - 1]);
 		const Pm = add(mul(mul(F, P[k - 1]), tr(F)), Q);
+		mp.push(xm);
+		Pp.push(Pm);
+		if (y[k] == null) {
+			// No measurement at this time: the filtering law is the predictive law.
+			innov.push(null);
+			S.push(null);
+			m.push(xm);
+			P.push(Pm);
+			continue;
+		}
 		const s = Pm[0][0] + r * r;
 		const K = [Pm[0][0] / s, Pm[1][0] / s];
 		const e = y[k] - xm[0];
-		mp.push(xm);
-		Pp.push(Pm);
 		innov.push(e);
 		S.push(s);
 		m.push([xm[0] + K[0] * e, xm[1] + K[1] * e]);

@@ -1,0 +1,114 @@
+---
+title: Smoothing and marginalisation
+---
+
+<script>
+	import Statement from '$lib/components/Statement.svelte';
+	import Proof from '$lib/components/Proof.svelte';
+	import SmootherPlot from './SmootherPlot.svelte';
+	import * as backward from './statements/sm-backward.md';
+	import * as twoFilter from './statements/sm-two-filter.md';
+	import * as backwardInfo from './statements/sm-backward-info.md';
+	import * as windowPrior from './statements/sm-window.md';
+	import * as fillIn from './statements/sm-fill-in.md';
+</script>
+
+A filter estimates the present from the past. A *smoother* estimates past states from all the measurements, including those taken after the state in question, and so improves on the filter wherever later measurements carry information about earlier states. In the linear-Gaussian case, [](chap:batch-estimation) already found the Rauch–Tung–Striebel smoother as the back substitution of a sparse Cholesky factorisation. This chapter places that result in the general setting of the Bayes filter of [](chap:kalman-filter). It derives the backward recursion for any state-space model, and a second, symmetric form of the smoother that combines a forward and a backward filter.
+
+The second half of the chapter concerns *marginalisation*: integrating unwanted variables out of a joint law. Fixed-lag smoothers and sliding-window estimators keep a window of recent states and marginalise older ones. In a chain this is cheap and exact, and the marginalised past survives as a prior on the oldest state kept. In models with richer dependencies, marginalisation connects every pair of neighbours of the variable removed. This *fill-in* is why filtering can be more expensive than smoothing, the paradox at the heart of modern simultaneous localisation and mapping.
+
+The chapter uses [](chap:state-space-models), [](chap:batch-estimation) and [](chap:kalman-filter).
+
+# The backward recursion
+
+Once the filter has run to time $N$, its final belief $\pi_N$ is also the smoothing law at time $N$, since all measurements have been used. The smoothing laws at earlier times are obtained by running backwards, correcting each filtering law with information from the future.
+
+<Statement {...backward} />
+
+<Proof>
+
+By [%full](statement:ss-joint), the joint density of $(\bfx_{0:N}, \bfy_{1:N})$ is $a(x_{0:k}, y_{1:k}) \, f_{k+1}(x_k, x_{k+1}) \, c(x_{k+1:N}, y_{k+1:N})$, where $a$ collects the factors up to time $k$ and $c$ those after time $k + 1$, including $g_{k+1}$. For fixed values of everything except $x_{0:k}$, integrate out $x_{0:k-1}$ by the Tonelli theorem. As in the proof of [%full](statement:kf-bayes-filter), $\int a \, \rmd x_{0:k-1} = \pi_k(x_k) \, p_{\bfy_{1:k}}(y_{1:k})$. Hence, by [%full](statement:ep-conditional-density), the conditional density of $\bfx_k$ given all the other variables except $\bfx_{0:k-1}$ is proportional in $x_k$ to $\pi_k(x_k) f_{k+1}(x_k, x_{k+1})$. Its normalising constant is $\int \pi_k(x) f_{k+1}(x, x_{k+1}) \, \rmd x = \pi_{k+1 \mid k}(x_{k+1})$. This is part 1. For part 2, integrate the conditional density of part 1 against the conditional law of $\bfx_{k+1:N}$ given $\bfy_{1:N}$, whose $\bfx_{k+1}$-marginal has density $\pi_{k+1 \mid N}$ (the disintegration formula [](eq:ep-disintegration)).
+
+</Proof>
+
+Part 1 is the probabilistic content of the smoother. Given the next state, the future measurements tell nothing more about the present state: $\bfx_{k+1}$ screens $\bfx_k$ off from the future. So the smoother needs, at each time, only the filtering density $\pi_k$ and the transition density, and it runs as a *forward–backward* pair: a filter forward in time, storing every $\pi_k$, followed by a backward pass. The kernel of part 1, which takes $x_{k+1}$ to a law of $\bfx_k$, is the *backward kernel*. It is the transition kernel reversed in time by Bayes' formula, with the filtering law as prior.
+
+For a linear-Gaussian model, the backward kernel is the Gaussian $\calN\big(\hat x_{k \mid k} + G_k (x_{k+1} - \hat x_{k+1 \mid k}), \, P_{k \mid k} - G_k P_{k+1 \mid k} G_k^\T\big)$ found in [%full](statement:bt-elimination), with the smoother gain $G_k = P_{k \mid k} F_{k+1}^\T P_{k+1 \mid k}^\inv$. Part 2 then gives the Rauch–Tung–Striebel recursions for the means ([%full](statement:bt-elimination)) and covariances ([%full](statement:bt-smoothed-cov)), now derived from the general recursion rather than from the factorisation. The two derivations are the same argument. In both, $\bfx_k$ is integrated out given $\bfx_{k+1}$, and its conditional law is stored for the backward pass.
+
+The backward kernels also give a way to *sample* from the joint smoothing law, which is useful for Monte Carlo approximations of nonlinear functionals of the trajectory. Draw $x_N$ from $\pi_N$, then $x_{N-1}$ from the backward kernel given $x_N$, and so on down to $x_0$. By part 1 and the chain rule for conditional laws, the result has the law of $\bfx_{0:N}$ given $\bfy_{1:N}$. This is *forward filtering, backward sampling*.
+
+<SmootherPlot>
+
+Filter and Rauch–Tung–Striebel smoother on the constant-velocity data of [](chap:kalman-filter), both drawn as errors relative to the truth with their bands of $\pm 2$ reported standard deviations. The smoother's band is narrower everywhere except at the final time, where the two coincide. In the shaded stretch the measurements are removed. The filter then extrapolates, and its uncertainty grows until the measurements return. The smoother interpolates, using the measurements on both sides, and its uncertainty is largest in the middle of the gap.
+
+</SmootherPlot>
+
+# The two-filter smoother
+
+The backward recursion treats past and future asymmetrically. The past enters through the filtering densities, the future through a recursion that needs them. A symmetric form separates the two. The future measurements, as a function of the present state, form a likelihood, and it can be computed by its own recursion, backwards from the final time.
+
+<Statement {...twoFilter} />
+
+<Proof>
+
+By part 1 of [%full](statement:ss-markov), $\bfy_{k+1:N}$ is conditionally independent of $\bfy_{1:k}$ given $\bfx_k$. Hence the conditional density of $\bfy_{1:N}$ given $\bfx_k = x$ factorises as $p_{\bfy_{1:k} \mid \bfx_k}(y_{1:k} \mid x) \, \beta_k(x)$, if $\beta_k$ is the conditional density of the future measurements. By Bayes' formula with the prior law of $\bfx_k$, the smoothing density is then proportional to $p_{\bfx_k}(x) \, p_{\bfy_{1:k} \mid \bfx_k}(y_{1:k} \mid x) \, \beta_k(x)$, and the first two factors are proportional to $\pi_k(x)$ by Bayes' formula again. It remains to identify $\beta_k$. Integrating the joint density of [%full](statement:ss-joint) over $x_{0:k-1}$, $y_{1:k}$ and $x_{k+1:N}$ shows that the conditional density of $\bfy_{k+1:N}$ given $\bfx_k = x$ is the integral of $\prod_{j > k} f_j(x_{j-1}, x_j) \, g_j(x_j, y_j)$ over $x_{k+1:N}$, with $x_k = x$. Performing the integrals from the last to the first gives the recursion.
+
+</Proof>
+
+The function $\beta_k$ is a likelihood, not a density. As a function of $x$ it need not be integrable. For instance, $\beta_{N-1}(x)$ is the density of one measurement of $\bfx_N$ given $\bfx_{N-1} = x$, which is typically constant along directions in which the measurement is uninformative. In probabilistic terms, the backward recursion is a filter run backwards in time starting from an improper flat prior. For Gaussian models this is exactly the situation in which the information form is needed.
+
+<Statement {...backwardInfo} />
+
+<Proof>
+
+By induction, with $\beta_{k+1}(x') g_{k+1}(x', y_{k+1}) \propto \exp(-\tfrac{1}{2} x'^\T \tilde B x' + \tilde b^\T x')$ by the form of the Gaussian density $g_{k+1}$. Then $\beta_k(x)$ is the integral of this against $\varphi(x'; c, Q_{k+1})$ with $c = F_{k+1} x + u_{k+1}$. Completing the square in $x'$ and integrating the resulting Gaussian gives, up to a constant, $\exp(-\tfrac{1}{2} c^\T M' c + n^\T c)$ with
+
+$$
+	M' = Q_{k+1}^\inv - Q_{k+1}^\inv (Q_{k+1}^\inv + \tilde B)^\inv Q_{k+1}^\inv, \qquad n = Q_{k+1}^\inv (Q_{k+1}^\inv + \tilde B)^\inv \tilde b .
+$$
+
+Since $Q_{k+1}^\inv (Q_{k+1}^\inv + \tilde B)^\inv = \big((Q_{k+1}^\inv + \tilde B) Q_{k+1}\big)^\inv = (I + \tilde B Q_{k+1})^\inv = M$, it follows that $n = M \tilde b$ and $M' = Q_{k+1}^\inv - M Q_{k+1}^\inv = M\big((I + \tilde B Q_{k+1}) - I\big) Q_{k+1}^\inv = M \tilde B$. Substituting $c = F_{k+1} x + u_{k+1}$ gives $B_k$ and $b_k$. The matrix $I + \tilde B Q_{k+1}$ is invertible because $\tilde B Q_{k+1}$ is similar to the positive-semidefinite $Q_{k+1}^{1/2} \tilde B Q_{k+1}^{1/2}$. The last statement is [%full](statement:gv-product).
+
+</Proof>
+
+The *two-filter smoother* of Fraser and Potter [](cite:fraser1969) runs the Kalman filter forwards and the backward information filter backwards, independently, and adds their information at each time. Its advantages are symmetry and parallelism: the two passes can run at once, and neither needs the other's results. One caution in combining them: the forward filtering law at time $k$ includes $y_k$, and $\beta_k$ must not include it again, or $y_k$ would be counted twice. The recursion above, which starts each step by adding the measurement at $k + 1$, respects this.
+
+# Fixed-lag smoothing and sliding windows
+
+The Rauch–Tung–Striebel smoother is a fixed-interval smoother. It waits for all measurements before running backwards. A real-time system can afford to wait only a little. A *fixed-lag* smoother reports, at each time $k$, the law of $\bfx_{k - \ell}$ given $\bfy_{1:k}$ for a fixed lag $\ell$, a compromise between the filter ($\ell = 0$) and the full smoother. More generally, a *sliding-window* estimator maintains the joint law of the window $\bfx_{k-\ell:k}$ given $\bfy_{1:k}$. The following proposition says what such a window must contain.
+
+<Statement {...windowPrior} />
+
+<Proof>
+
+This is the computation in the proof of [%full](statement:bt-elimination), which did not use Gaussianity. The joint density of $(\bfx_{0:k}, \bfy_{1:k})$ is the product of the factors up to time $k$, and integrating out $x_{0:j-1}$ replaces the factors up to time $j$ by $\pi_j(x_j) \, p_{\bfy_{1:j}}(y_{1:j})$.
+
+</Proof>
+
+So the window's posterior is a batch problem of the kind solved in [](chap:batch-estimation), over the states in the window, with one extra factor: the filtering density of the oldest state, which summarises everything that was marginalised. In the estimation literature this factor is called the *marginalisation prior* (or simply the prior) of the window. When a new state enters the window, its transition and measurement factors are added. When the oldest state $\bfx_j$ leaves, it is marginalised: the new oldest state's prior becomes $\pi_{j+1}$, obtained from $\pi_j$ by one prediction and one update. For a linear-Gaussian model, all of this is the information filter of [%full](statement:kf-information) applied at the window's trailing edge, combined with a batch solve over the window. The cost per step is $O(\ell n^3)$.
+
+For linear-Gaussian models the window gives exactly the fixed-lag smoothing law. The method earns its place with nonlinear models. Within the window, the states can be re-estimated as often as desired, with the nonlinear model re-linearised at improved estimates (Chapter 11), while the marginalisation prior carries the information of the old measurements. That prior, however, was computed by linearising at the estimates available when the old states were marginalised, and it can no longer be updated. Its linearisation point is frozen while the rest of the window moves on. Chapter 13 shows that the resulting inconsistency can make the estimator overconfident, and that the cure is to evaluate certain Jacobians at the same, fixed points (the *first-estimates Jacobian*).
+
+# Marginalisation and fill-in
+
+In a chain, marginalising the oldest state affects only its single neighbour, and the remaining information matrix stays block tridiagonal. In general, marginalisation connects all neighbours of the variable removed.
+
+<Statement {...fillIn} />
+
+<Proof>
+
+The formula is part 2 of [%full](statement:gv-information). The correction term $\Lambda_{i1} \Lambda_{11}^\inv \Lambda_{1j}$ vanishes if $\Lambda_{i1} = 0$ or $\Lambda_{1j} = 0$. If both are nonzero, the product is nonzero for generic values of the blocks.
+
+</Proof>
+
+In terms of conditional independence ([%full](statement:gv-sparsity)), $\bfx_i$ and $\bfx_j$ may be conditionally independent given all other variables including $\bfx_1$, and yet dependent once $\bfx_1$ is integrated out, if both are related to it. In terms of graphs, removing $\bfx_1$ and making its neighbours pairwise adjacent gives the dependency graph of the marginal. Part IV studies this operation, *elimination*, in general.
+
+The consequences are dramatic in *simultaneous localisation and mapping* (SLAM), where the state consists of a vehicle's poses $\bfx_0, \bfx_1, \dots$ and a set of landmarks $\bfl_1, \dots, \bfl_L$, and each measurement relates a pose to a landmark. In the joint posterior of all poses and landmarks, the information matrix is sparse: a landmark is coupled only to the poses from which it was seen, and a pose to its neighbours in time and the landmarks it saw. A filter keeps only the current pose and the landmarks, and marginalises each past pose as it moves on. Every past pose was a neighbour of every landmark it observed, so marginalising it couples all those landmarks to one another. After some time, the information matrix of the filter's state is dense, and so is its covariance. An extended Kalman filter for SLAM therefore costs $O(L^2)$ per step in storage and computation. The *smoothing* formulation, which keeps all poses, has a larger state but a sparse information matrix, and it can be solved by sparse factorisation at a cost that, for typical trajectories, grows far more slowly. The observation that smoothing can be cheaper than filtering is due to Dellaert and Kaess [](cite:dellaert2006), and it underlies the factor-graph methods of Part IV.
+
+Two shortcuts are sometimes taken in place of marginalisation, and both are wrong in instructive ways. *Discarding* a variable together with all factors that involve it loses the information those factors carried about the remaining variables. The result is a valid but less informative posterior, so it is conservative and inefficient. *Conditioning* on an estimate of the variable, that is, fixing it at its current value, treats an uncertain quantity as known. The result is overconfident. Marginalisation is the unique operation that is both correct and does not grow the state. Its price is fill-in.
+
+# Summary
+
+The smoothing laws of a state-space model satisfy a backward recursion through the *backward kernel*, the conditional law of $\bfx_k$ given $\bfx_{k+1}$, which depends only on the filtering law at $k$ and the transition density, because the next state screens the present off from the future ([%full](statement:sm-backward)). For linear-Gaussian models this is the Rauch–Tung–Striebel smoother of [](chap:batch-estimation), and the backward kernels also allow sampling of whole trajectories. Alternatively, the smoothing density is the product of the filtering density and the likelihood of the future measurements ([%full](statement:sm-two-filter)). That likelihood is computed by a backward filter started from an improper prior, which in the Gaussian case is a backward information filter ([%full](statement:sm-backward-info)).
+
+Marginalising the past of a chain leaves the filtering law of the oldest state kept as a prior on the window ([%full](statement:sm-window)), which is the basis of fixed-lag and sliding-window estimators. In general, marginalising a variable connects all of its neighbours ([%full](statement:sm-fill-in)). In SLAM this fill-in makes the filter's information matrix dense, while the full smoothing problem stays sparse, which is why smoothing can be cheaper than filtering. The next chapter returns to the linear-Gaussian algorithms of this Part, filter, smoother and marginalisation alike, and shows how to carry them out with square roots of information matrices, the numerically preferred form.
