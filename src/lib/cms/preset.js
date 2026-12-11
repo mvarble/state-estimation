@@ -22,6 +22,7 @@
 // and every reference needs the numbers, so the numbering happens once, at the
 // start of the cross-reference pass, whichever file that pass meets first.
 
+import { citationLabel } from '@mvarble/mesearch-cms/runtime';
 import {
 	bibtexDoctype,
 	bibliographies,
@@ -390,11 +391,27 @@ export function bookPreset(options = {}) {
 				parts: [...byPart].map(([title, slugs]) => ({ title, chapters: slugs })),
 				chapters: entries,
 				headings,
-				bibliography: bibliographies(store),
+				bibliography: { ...bibliographies(store), '': frontCitations(store, meta.get('id')) },
 			};
 		},
 	};
 	return preset;
+}
+
+// mesearch's `bibliographies` skips the page whose pathname is '', which here is
+// the front page; collect what the preface cites the same way.
+function frontCitations(store, bookId) {
+	if (!bookId) return [];
+	const all = store.collection('citations');
+	const cited = new Map();
+	for (const ref of store.refsOf(bookId)) {
+		if (ref.resolver != 'citation') continue;
+		const citation = all.get(ref.target.key);
+		if (citation) cited.set(citation.key, citation);
+	}
+	return [...cited.values()].sort(
+		(a, b) => citationLabel(a).localeCompare(citationLabel(b)) || a.key.localeCompare(b.key)
+	);
 }
 
 function rewriteText(node, fallback, target) {

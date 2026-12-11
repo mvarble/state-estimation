@@ -9,7 +9,7 @@
 	<title>{site.title}</title>
 </svelte:head>
 
-<main class="book-front">
+<main id="main" class="book-front">
 	<header>
 		<h1>{data.title}</h1>
 		{#if data.subtitle}<p class="subtitle">{data.subtitle}</p>{/if}

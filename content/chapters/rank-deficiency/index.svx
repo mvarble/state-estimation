@@ -1,0 +1,203 @@
+---
+title: Rank deficiency
+---
+
+<script>
+	import Statement from '$lib/components/Statement.svelte';
+	import Proof from '$lib/components/Proof.svelte';
+	import TruncationPlot from './TruncationPlot.svelte';
+	import * as lsSet from './statements/rd-ls-set.md';
+	import * as identifiable from './statements/rd-identifiable.md';
+	import * as estimable from './statements/rd-estimable.md';
+	import * as weakPrior from './statements/rd-weak-prior.md';
+	import * as pinvJump from './statements/rd-pinv-jump.md';
+	import * as eckartYoung from './statements/rd-eckart-young.md';
+	import * as numericalRank from './statements/rd-numerical-rank.md';
+	import * as tsvdMse from './statements/rd-tsvd-mse.md';
+	import * as ridge from './statements/rd-ridge.md';
+	import * as pivotedQr from './statements/rd-pivoted-qr.md';
+</script>
+
+The previous two chapters assumed that the whitened system matrix $A$ has full column rank, so that the information matrix $A^\T A$ is invertible and the least-squares problem has exactly one solution. In estimation this assumption fails routinely, and for a reason. If every measurement is *relative*, a distance between two landmarks or the motion of a vehicle between two times, then translating the whole configuration changes no measurement, and no amount of data can locate it absolutely. More generally, some functions of the state may simply not be determined by the measurements. Short of exact failure, some may be determined so weakly that treating them as determined does more harm than good.
+
+This chapter treats both situations. It first describes the set of least-squares solutions and the pseudo-inverse that selects one of them, and identifies which functions of the state the measurements determine at all, a notion statistics calls identifiability. It then shows that the minimum-norm solution is the limit of the posterior mean under a vanishing prior, so that choosing it is choosing a prior, not extracting more from the data. The second half concerns the numerical problem. Exact rank is not a continuous function of a matrix and cannot be computed in floating point, so it is replaced by a numerical rank at a chosen tolerance. The choice of tolerance is shown to be a bias–variance trade-off, and regularisation by a prior is its smooth version. The chapter ends with the column-pivoted QR factorisation, a cheaper way to reveal rank.
+
+The chapter uses the least-squares formulation of [](chap:linear-least-squares) and the factorisations of [](chap:numerical-least-squares). The numerical material follows Golub and Van Loan [§§2.4, 5.4, 5.5](cite:golub2013) and Björck [Chapters 1–2](cite:bjorck1996).
+
+# The pseudo-inverse
+
+Every $A \in \bbR^{m \times n}$ of rank $r$ has a *thin singular value decomposition*
+
+$$
+	A = U_r \Sigma_r V_r^\T = \sum_{i=1}^r \sigma_i u_i v_i^\T, @tag(rd-svd)
+$$
+
+where $U_r = [u_1 \cdots u_r]$ and $V_r = [v_1 \cdots v_r]$ have orthonormal columns and $\sigma_1 \ge \dots \ge \sigma_r > 0$. The columns of $V_r$ span $\range(A^\T) = \nullsp(A)^\perp$, and those of $U_r$ span $\range(A)$. It is convenient to complete them to orthonormal bases $v_1, \dots, v_n$ and $u_1, \dots, u_m$ and to set $\sigma_i \defeq 0$ for $i > r$. The full-rank theory of [](chap:linear-least-squares) is the case $r = n$.
+
+<Statement {...lsSet} />
+
+<Proof>
+
+Write $x = \sum_{i \le n} \xi_i v_i$. By orthogonal invariance of the norm,
+
+$$
+	\norm{A x - b}^2 = \sum_{i \le r} (\sigma_i \xi_i - u_i^\T b)^2 + \sum_{i > r} (u_i^\T b)^2 .
+$$
+
+This is minimised exactly when $\xi_i = u_i^\T b / \sigma_i$ for $i \le r$, with $\xi_{r+1}, \dots, \xi_n$ arbitrary. The minimisers are therefore $V_r \Sigma_r^\inv U_r^\T b + \nullsp(A)$, the residual is $\sum_{i > r} (u_i^\T b) u_i$ for all of them, and $\norm{x}^2 = \sum_i \xi_i^2$ is least when the free coordinates vanish. The minimum-norm minimiser is unique, so $A^\pinv b$ is determined by $A$ and $b$ alone, for every $b$.
+
+</Proof>
+
+The matrix $A^\pinv$ is the *Moore–Penrose pseudo-inverse* of $A$. It can be characterised without the singular value decomposition as the unique $X$ with $A X A = A$, $X A X = X$ and $A X$, $X A$ symmetric. The last two are the orthogonal projections onto $\range(A)$ and $\range(A^\T)$. When $A$ has full column rank, $A^\pinv = (A^\T A)^\inv A^\T$. In general, $(A^\T A)^\pinv = V_r \Sigma_r^{-2} V_r^\T = A^\pinv (A^\pinv)^\T$.
+
+Statistically, what matters is that the minimisers form an affine subspace of dimension $n - r$, and nothing in the data prefers one of them. The choice of the minimum-norm one is a convention, and the next two sections say what it means and which conclusions do not depend on it.
+
+# Identifiability
+
+Consider the measurement model in the non-Bayesian reading of [](chap:linear-least-squares): the state is a fixed parameter $x$, and the whitened measurement $\bfy$ has law $\calN(A x, I)$. If $z \in \nullsp(A)$, then $x$ and $x + z$ produce exactly the same law of $\bfy$. No procedure applied to $\bfy$ can tell them apart, however many times the experiment is repeated. Statistics has a name for this.
+
+<Statement {...identifiable} />
+
+<Statement {...estimable} />
+
+<Proof>
+
+1. $\calN(A x, I) = \calN(A x', I)$ if and only if $A x = A x'$, so the family is identifiable exactly when $A$ is injective. The Fisher information of the family is $A^\T A$, by the computation in [%full](statement:ls-efficient), which does not use the rank, and $z^\T A^\T A z = \norm{A z}^2$.
+2. If $c \in \range(A^\T)$, say $c = A^\T w$, then $\mu^x = \mu^{x'}$ implies $A x = A x'$, hence $c^\T x = w^\T A x = w^\T A x' = c^\T x'$. Moreover, $w^\T \bfy$ is an unbiased estimator of $c^\T x$, since its mean is $w^\T A x = c^\T x$. Conversely, if $c \notin \nullsp(A)^\perp$, choose $z \in \nullsp(A)$ with $c^\T z \neq 0$. Then $\mu^x = \mu^{x + z}$ while $c^\T x \neq c^\T (x + z)$, so $c^\T x$ is not identifiable. And an estimator $\tilde g$ has the same mean under $\mu^x$ and $\mu^{x+z}$, so it cannot equal both $c^\T x$ and $c^\T(x + z)$: there is no unbiased estimator.
+3. Two least-squares solutions differ by an element of $\nullsp(A)$, which is orthogonal to $c$. Taking $\hat x = A^\pinv \bfy$, the mean is $c^\T A^\pinv A x = c^\T x$, because $A^\pinv A$ is the orthogonal projection onto $\range(A^\T) \ni c$. The variance is $c^\T A^\pinv (A^\pinv)^\T c = c^\T (A^\T A)^\pinv c$.
+
+</Proof>
+
+In the statistics literature an identifiable linear function $c^\T x$ is called *estimable*. Part 3 is the rank-deficient form of the Gauss–Markov theorem: among unbiased linear estimators of an estimable function, the least-squares one has least variance, by the same argument as in [%full](statement:ls-gauss-markov).
+
+The simplest example is the one in the introduction. Two points $\bfx_1, \bfx_2$ on a line, with a whitened measurement of $x_2 - x_1$, give $A = \begin{bmatrix} -1 & 1 \end{bmatrix}$. The null space is spanned by $(1, 1)$, translations of both points together. The identifiable linear functions are the multiples of $x_2 - x_1$. Their positions are not identifiable, but their difference is. In a network of many points with relative measurements, the identifiable functions are exactly those invariant under a common translation, and in the plane with relative poses, under a common rigid motion. Such a symmetry of the likelihood is called a *gauge freedom*, and Chapter 20 is devoted to it. A different source of non-identifiability arises in dynamical systems, where some components of the state may not influence any measurement at any time. This is the subject of *observability*, in Chapter 13.
+
+Two consequences are worth recording now. First, the covariance $(A^\T A)^\pinv$ that numerical software reports for a rank-deficient problem is meaningful only for estimable functions: $c^\T (A^\T A)^\pinv c$ is the variance of $c^\T \hat x$ when $c \perp \nullsp(A)$, and is meaningless otherwise. Second, the Cramér–Rao bound of [%full](statement:ls-cramer-rao) does not apply when the Fisher information is singular. That is no gap in the theory, since a non-identifiable parameter has no unbiased estimator at all.
+
+# Priors and the minimum-norm solution
+
+In the Bayesian reading, rank deficiency is harmless as long as there is a proper prior. The posterior information matrix $P_0^\inv + A^\T A$ is then positive definite, and every formula of [](chap:gaussian-vectors) applies. The directions in $\nullsp(A)$ are simply those along which the posterior equals the prior, since the likelihood is constant along them. The difficulty arises only when the prior is absent or improper, and the following theorem identifies the minimum-norm solution as what remains of a prior as it is made infinitely weak.
+
+<Statement {...weakPrior} />
+
+<Proof>
+
+Substitute $x = m_0 + P_0^{1/2} z$, with $P_0^{1/2}$ the symmetric square root. The cost becomes $\norm{A' z - b'}^2 + \lambda \norm{z}^2$ with $A' \defeq A P_0^{1/2}$ and $b' \defeq b - A m_0$, and the substitution maps the least-squares solutions of $A' z \approx b'$ bijectively onto those of $A x \approx b$, with $\norm{z}^2 = (x - m_0)^\T P_0^\inv (x - m_0)$. It therefore suffices to treat $m_0 = 0$ and $P_0 = I$. Then $x_\lambda = (A^\T A + \lambda I)^\inv A^\T b$, and in the singular value decomposition [](eq:rd-svd),
+
+$$
+	x_\lambda = \sum_{i \le r} \frac{\sigma_i}{\sigma_i^2 + \lambda} (u_i^\T b) \, v_i \longrightarrow \sum_{i \le r} \frac{u_i^\T b}{\sigma_i} \, v_i = A^\pinv b,
+$$
+
+which is the minimum-norm least-squares solution by [%full](statement:rd-ls-set).
+
+</Proof>
+
+The same computation describes the posterior covariance, which for $m_0 = 0$ and $P_0 = I$ is $(A^\T A + \lambda I)^\inv = \sum_{i \le n} (\sigma_i^2 + \lambda)^\inv v_i v_i^\T$. Along $\range(A^\T)$ it converges to $(A^\T A)^\pinv$. Along $\nullsp(A)$ it is $\lambda^\inv$, the prior variance, which tends to infinity. So the posterior concentrates its uncertainty exactly where the data are silent.
+
+The theorem has a lesson. The minimum-norm solution is not a property of the data. It is the posterior mean under a particular limiting prior, centred at the origin and isotropic in the chosen coordinates, and a different prior centre or shape selects a different least-squares solution. All of them agree on every estimable function, by part 3 of [%full](statement:rd-estimable). For instance, in the two-point example the minimum-norm solution places the midpoint of the two points at the origin, while a weak prior centred elsewhere places it elsewhere, and both give the same difference $x_2 - x_1$. In practice, then, one should either report only estimable functions, or say which prior, or which constraint, was used to select a solution. Chapter 20 makes this systematic.
+
+# Numerical rank
+
+The discussion so far was exact. In floating point it breaks down at once, because rank is not a continuous function of the matrix. It is lower semicontinuous: small perturbations can raise the rank but not lower it. Almost every matrix has full rank, and rounding error alone will make an exactly rank-deficient matrix full rank. The pseudo-inverse, worse, is discontinuous precisely where the rank changes.
+
+<Statement {...pinvJump} />
+
+So the exact pseudo-inverse is not a sensible thing to compute from inexact data. An exactly rank-deficient $A$ becomes, after rounding, a full-rank matrix with some tiny singular values. Its pseudo-inverse divides the corresponding data coefficients $u_i^\T b$ by those tiny numbers, producing huge components along directions the data barely determine. Both the problem and its remedy are expressed by distances to matrices of lower rank.
+
+<Statement {...eckartYoung} />
+
+This is Golub and Van Loan's [Theorem 2.4.8](cite:golub2013). The singular values therefore measure how far $A$ is from each lower rank. If $A$ is known only up to a perturbation of size $\tau$, its rank is undetermined between the least rank within $\tau$ of it and $\min(m, n)$. The useful notion is the former.
+
+<Statement {...numericalRank} />
+
+The numerical rank is well determined, insensitive to the exact choice of $\tau$, when there is a *gap*: $\sigma_{r} \gg \tau \gg \sigma_{r + 1}$. When the singular values decay gradually, no tolerance is natural, and the question “what is the rank?” has no good answer. It must be replaced by the question of what estimator to use, which the next section takes up. Three sources of a tolerance are common.
+
+1. *Rounding.* If the only uncertainty in $A$ is rounding error, a perturbation of relative size about $u$ is indistinguishable from zero, and a standard choice is $\tau = \max(m, n) \, u \, \sigma_1$. This is the default of most numerical libraries, and it detects only rank deficiency that is exact up to rounding.
+2. *Uncertain coefficients.* If $A$ itself is known only up to a perturbation of norm about $\delta$, as when it is a Jacobian evaluated at an uncertain estimate, then singular values below $\delta$ cannot be distinguished from zero, and $\tau$ should be of the order of $\delta$ [§5.5](cite:golub2013).
+3. *Statistics.* For a whitened $A$ and a flat prior, the posterior standard deviation of the coordinate $v_i^\T \bfx$ is $1 / \sigma_i$, as the covariance formula above shows with $\lambda = 0$. A tolerance $\tau$ therefore declares unidentified every direction whose standard deviation exceeds $1 / \tau$. This is the reading used next.
+
+Once a tolerance is fixed, the *truncated* least-squares solution replaces $A$ by its nearest matrix of rank $k = r_\tau(A)$, given by the Eckart–Young theorem, and takes the pseudo-inverse of that:
+
+$$
+	\hat x_k = \sum_{i \le k} \frac{u_i^\T b}{\sigma_i} \, v_i. @tag(rd-tsvd)
+$$
+
+Computing it requires the singular value decomposition, at a cost several times that of a QR factorisation.
+
+# Truncation and regularisation
+
+In the whitened model $\bfb = A x + \bfe$ with $\Cov \bfe = I$, truncation trades one kind of error for another. To state the trade-off precisely, recall that an estimator $\tilde x$ of a fixed parameter $x$ has *bias* $\EE \tilde x(\bfb) - x$, and that its *mean squared error* decomposes, by expanding the square about the mean, as
+
+$$
+	\EE \norm{\tilde x(\bfb) - x}^2 = \norm{\EE \tilde x(\bfb) - x}^2 + \tr \Cov \tilde x(\bfb),
+$$
+
+squared bias plus total variance. Least squares is unbiased ([%full](statement:ls-gauss-markov)), so its whole error is variance. A biased estimator may have smaller mean squared error if it gives up a little bias for a large reduction in variance.
+
+<Statement {...tsvdMse} />
+
+<Proof>
+
+For $i \le r$, $u_i^\T \bfb = \sigma_i (v_i^\T x) + u_i^\T \bfe$, and the scalars $u_i^\T \bfe$ are uncorrelated with mean $0$ and variance $1$ because the $u_i$ are orthonormal and $\Cov \bfe = I$. Hence
+
+$$
+	\hat x_k(\bfb) - x = \sum_{i \le k} \frac{u_i^\T \bfe}{\sigma_i} \, v_i - \sum_{i > k} (v_i^\T x) \, v_i,
+$$
+
+the first sum having mean zero and covariance $\sum_{i \le k} \sigma_i^{-2} v_i v_i^\T$ and the second being deterministic. The mean squared error is the trace of the covariance plus the squared norm of the deterministic part.
+
+</Proof>
+
+Each direction $v_i$ thus makes one of two contributions. Kept, it contributes variance $\sigma_i^{-2}$. Dropped, it contributes squared bias $(v_i^\T x)^2$. It should be kept exactly when $\abs{v_i^\T x} > 1 / \sigma_i$, when the component of the state along it exceeds its standard deviation. This is not quite an algorithm, because $x$ is unknown. But if the components of the state are believed to be of size at most $s$, the rule becomes “keep $\sigma_i > 1/s$”, that is, $\tau = 1 / s$. A tolerance is a prior belief about the size of the state, held implicitly.
+
+The data coefficients give an empirical check. In whitened coordinates $u_i^\T \bfb$ is $\sigma_i (v_i^\T x)$ plus noise of unit variance. When $\abs{u_i^\T b}$ is well above $1$, the signal dominates and the direction is worth keeping. When it is of order $1$, the coefficient is mostly noise, and dividing it by a small $\sigma_i$ only amplifies noise. Plotting $\sigma_i$ and $\abs{u_i^\T b}$ together (a *Picard plot*) shows where the data stop carrying information.
+
+<TruncationPlot>
+
+Truncated least squares on a whitened problem with eight unknowns and singular values spread over three decades. Left: the singular values $\sigma_i$ (filled when kept at tolerance $\tau$), the data coefficients $\abs{u_i^\T b}$ for one draw of the noise, and the unit noise level. Right: against the number $k$ of directions kept, the squared bias $\sum_{i > k} (v_i^\T x)^2$, the variance $\sum_{i \le k} \sigma_i^{-2}$, and their sum, the mean squared error of [%full](statement:rd-tsvd-mse), with the squared error incurred on the current draw. The gap between $\sigma_4$ and $\sigma_5$ makes $k = 4$ both the natural numerical rank and the best truncation. Lowering $\tau$ below $\sigma_5$ admits a direction whose coefficient is mostly noise and the error jumps; raising $\tau$ above $\sigma_4$ discards signal.
+
+</TruncationPlot>
+
+Truncation is all-or-nothing in each direction. The smooth alternative makes the implicit prior explicit.
+
+<Statement {...ridge} />
+
+<Proof>
+
+The cost is the whitened least-squares cost of the measurement $b$ together with the prior written as a pseudo-measurement, as in [](chap:linear-least-squares), so its minimiser is the posterior mean by [%full](statement:ls-map-wls). The formula for the minimiser is the computation in the proof of [%full](statement:rd-weak-prior) with $\lambda$ fixed, and the posterior covariance is $(A^\T A + \lambda I)^\inv$, expanded in the basis $v_1, \dots, v_n$.
+
+</Proof>
+
+The factors $f_i = \sigma_i^2 / (\sigma_i^2 + \lambda)$ by which the least-squares coefficients are multiplied are called *filter factors*. They are close to $1$ when $\sigma_i^2 \gg \lambda$ and close to $0$ when $\sigma_i^2 \ll \lambda$, so ridge regression with $\lambda = \tau^2$ is a smoothed truncation at $\tau$. In numerical analysis this is *Tikhonov regularisation*, and in statistics *ridge regression*. In estimation it is nothing but a Gaussian prior, centred at zero, of variance $\lambda^\inv = 1 / \tau^2$, exactly the prior belief that the truncation rule held implicitly. This identification is the general one. A regulariser added to a least-squares cost is a prior, and the regularisation parameter is a prior precision. It is computed without the singular value decomposition, by the QR factorisation of the stacked matrix $\begin{bmatrix} A \\ \sqrt{\lambda} I \end{bmatrix}$, and it has a posterior covariance that honestly reports large uncertainty in the weakly determined directions rather than pretending they are known to be zero.
+
+The practical rule in estimation is therefore to prefer a proper prior, however weak, to an ad hoc truncation, and to choose its strength by what is actually believed about the state. Truncation and pseudo-inverses are best kept for exact rank deficiencies, such as gauge freedoms, where the null space is known and nothing is believed about the components along it.
+
+# Rank-revealing QR
+
+The singular value decomposition reveals rank reliably but is expensive, and it destroys sparsity. A cheaper alternative modifies Householder QR by *column pivoting*, a method due to Businger and Golub [](cite:businger1965). At step $k$, before the reflection is chosen, the remaining column whose part on and below the diagonal has the largest norm is swapped into position $k$. The diagonal entry produced, $\abs{r_{kk}}$, is then that largest norm, and the result is a factorisation $A \Pi = Q R$ with a permutation $\Pi$ and $\abs{r_{11}} \ge \abs{r_{22}} \ge \cdots$. The process is stopped at the first $k$ with $\abs{r_{k+1, k+1}} \le \tau$.
+
+<Statement {...pivotedQr} />
+
+<Proof>
+
+$Q^\T A \Pi$ has the same singular values as $A$, and $R_{11}$ is a submatrix of it. By the Courant–Fischer min-max characterisation, the singular values of a submatrix do not exceed the corresponding singular values of the matrix. Next, $Q^\T A \Pi$ differs from the matrix of rank at most $k$ obtained by replacing $R_{22}$ with $0$ by a matrix of norm $\norm{R_{22}}$, so $\sigma_{k+1}(A) \le \norm{R_{22}}$ by the Eckart–Young theorem. Finally, if every column of $R_{22}$ has norm at most $\abs{r_{k+1,k+1}}$, then $\norm{R_{22}} \le \norm{R_{22}}_F \le \sqrt{n - k} \, \abs{r_{k+1,k+1}}$.
+
+</Proof>
+
+So a small trailing diagonal certifies that $A$ is close to rank $k$. The converse, that a small singular value forces a small trailing diagonal entry, can fail. There are matrices, Kahan's being the standard example, for which column pivoting leaves every $\abs{r_{kk}}$ large while $\sigma_n$ is tiny [§5.4](cite:golub2013). They are rare in practice, and stronger pivoting strategies with guarantees exist, but the singular value decomposition remains the reference.
+
+Column-pivoted QR also suggests a different way of choosing among least-squares solutions. Partition $c = Q^\T b$ conformally and set
+
+$$
+	\hat x_B = \Pi \begin{bmatrix} R_{11}^\inv c_1 \\ 0 \end{bmatrix}. @tag(rd-basic)
+$$
+
+This *basic solution* sets the $n - k$ variables chosen last to zero and solves for the rest. It is not the minimum-norm solution. It corresponds to a different choice: a selected set of variables is fixed rather than a norm minimised. It too agrees with every other least-squares solution on the estimable functions, when $R_{22} = 0$ exactly. In estimation the analogous choice is familiar, for instance holding the first pose of a trajectory fixed so that the remaining poses are determined relative to it. The minimum-norm solution can also be recovered from the pivoted factorisation, by a second QR factorisation of $[R_{11} \; R_{12}]^\T$, which gives a *complete orthogonal decomposition* [§5.5](cite:golub2013).
+
+# Summary
+
+When the whitened system matrix $A$ is rank deficient, the least-squares solutions form an affine subspace $A^\pinv b + \nullsp(A)$, and the pseudo-inverse selects its point of least norm ([%full](statement:rd-ls-set)). The measurements determine exactly the linear functions $c^\T x$ with $c \perp \nullsp(A)$. These are the identifiable, or estimable, functions, and all least-squares solutions agree on them. The remaining directions are not identifiable: no unbiased estimator of them exists and the Fisher information is singular there ([%full](statement:rd-estimable)). The minimum-norm solution is the limit of the posterior mean as an isotropic prior centred at the origin is made infinitely weak ([%full](statement:rd-weak-prior)), so choosing it is choosing a prior.
+
+In floating point, rank is replaced by numerical rank at a tolerance $\tau$, which by the Eckart–Young theorem counts the singular values that a perturbation of size $\tau$ cannot remove. For a whitened problem, truncation at $\tau$ trades the variance $\sigma_i^{-2}$ of each kept direction against the squared bias of each dropped one ([%full](statement:rd-tsvd-mse)), and amounts to an implicit belief that the state has components of size about $1/\tau$. Ridge regression makes that belief an explicit Gaussian prior, with filter factors $\sigma_i^2 / (\sigma_i^2 + \lambda)$ in place of truncation ([%full](statement:rd-ridge)): a regulariser is a prior. Column-pivoted QR reveals rank more cheaply than the singular value decomposition, reliably though without a guarantee ([%full](statement:rd-pivoted-qr)), and yields basic solutions that fix a subset of variables, the prototype of fixing a gauge.
+
+This completes Part I. Every inference problem in it was static, a single state and one batch of measurements. Part II lets the state evolve in time.
