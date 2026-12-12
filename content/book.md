@@ -9,7 +9,7 @@ parts:
     - title: Nonlinear models
       chapters: [nonlinear-least-squares, nonlinear-filters, consistency]
     - title: Sparsity
-      chapters: [factor-graphs]
+      chapters: [factor-graphs, elimination, bayes-trees]
 appendices: []
 ---
 
