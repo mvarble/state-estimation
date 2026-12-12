@@ -107,7 +107,7 @@ $$
 	p_{\bfx}(x) = \prod_{i=1}^n p_{\bfx_i \mid \bfx_{i+1}, \dots, \bfx_n}(x_i \mid x_{i+1}, \dots, x_n), @tag(nl-chain)
 $$
 
-and the $i$-th row of $R$, together with $d_i$, *is* the $i$-th conditional. It is a linear-Gaussian measurement model for $\bfx_i$ in terms of the later variables. Back substitution, solving $R x = d$ from the bottom up, evaluates the conditional means in the order $x_n, x_{n-1}, \dots, x_1$. Each is computed from the values already found for the later variables, and the result is the mode of the joint density. This is the sense in which a triangular factorisation of an information matrix is “a Bayesian network”. Chapter 15 develops it for sparse problems, where each conditional involves only a few later variables. The column ordering of $\Lambda$ is a choice of the order in which variables are eliminated, and the choice is then decisive for cost.
+and the $i$-th row of $R$, together with $d_i$, *is* the $i$-th conditional. It is a linear-Gaussian measurement model for $\bfx_i$ in terms of the later variables. Back substitution, solving $R x = d$ from the bottom up, evaluates the conditional means in the order $x_n, x_{n-1}, \dots, x_1$. Each is computed from the values already found for the later variables, and the result is the mode of the joint density. This is the sense in which a triangular factorisation of an information matrix is “a Bayesian network”. [](chap:elimination) develops it for sparse problems, where each conditional involves only a few later variables. The column ordering of $\Lambda$ is a choice of the order in which variables are eliminated, and the choice is then decisive for cost.
 
 # Orthogonal transformations
 
@@ -183,7 +183,7 @@ The cost is about $2 m n^2 - \tfrac{2}{3} n^3$ operations, against $m n^2 + \tfr
 
 ## Covariances from the factor
 
-The posterior covariance is $(A^\T A)^\inv = R_1^\inv R_1^\invT$. It should not be computed by inverting $A^\T A$, nor usually computed in full at all. A single variance or covariance block requires only a few columns of $R_1^\inv$, each found by back substitution. The marginal covariance of the *last* block of variables is especially cheap. By the last part of [%full](statement:nl-cholesky-conditionals), the trailing block $R_{\ge i}$ of $R_1$ is itself a square-root information matrix for $(\bfx_i, \dots, \bfx_n)$, so their covariance is $R_{\ge i}^\inv R_{\ge i}^\invT$. To compute the covariance of a block of interest, it suffices to order those variables last. Chapter 16 exploits this systematically.
+The posterior covariance is $(A^\T A)^\inv = R_1^\inv R_1^\invT$. It should not be computed by inverting $A^\T A$, nor usually computed in full at all. A single variance or covariance block requires only a few columns of $R_1^\inv$, each found by back substitution. The marginal covariance of the *last* block of variables is especially cheap. By the last part of [%full](statement:nl-cholesky-conditionals), the trailing block $R_{\ge i}$ of $R_1$ is itself a square-root information matrix for $(\bfx_i, \dots, \bfx_n)$, so their covariance is $R_{\ge i}^\inv R_{\ge i}^\invT$. To compute the covariance of a block of interest, it suffices to order those variables last. [](chap:bayes-trees) exploits this systematically.
 
 # Updating a factorisation
 
@@ -203,7 +203,7 @@ The identity is orthogonal invariance of the norm, applied to the stacked system
 
 </Proof>
 
-The proposition is the basic step of every *square-root information filter* (Chapter 10) and of incremental smoothing (Chapter 16). It adds information without forming the information matrix and without loss of accuracy, at a cost quadratic, not cubic, in the state dimension. When $R$ and $B$ are sparse, the rotations touch only the rows that share nonzero columns, and the cost can be far smaller still.
+The proposition is the basic step of every *square-root information filter* ([](chap:square-root-estimation)) and of incremental smoothing ([](chap:bayes-trees)). It adds information without forming the information matrix and without loss of accuracy, at a cost quadratic, not cubic, in the state dimension. When $R$ and $B$ are sparse, the rotations touch only the rows that share nonzero columns, and the cost can be far smaller still.
 
 # Choosing a method
 
@@ -217,7 +217,7 @@ The two routes compute the same square-root information matrix and differ in cos
 | fails when | $\kappa(A)^2 u \gtrsim 1$ | $\kappa(A) u \gtrsim 1$ |
 | adding measurements | add $B^\T B$ to $\Lambda$, refactor | Givens rotations on $R$ |
 
-For small, well-conditioned problems the choice hardly matters. For badly conditioned ones QR is the safe choice. For large sparse problems the comparison is subtler. Sparse Cholesky on $\Lambda$ and sparse QR on $A$ produce the same $R$ with the same pattern of nonzeros (Chapter 15), and both are in wide use; sparse QR costs more, and sparse Cholesky is preferred when the conditioning allows. A third route, the singular value decomposition, costs several times more than QR but reveals the rank. It is the subject of the next chapter, where it is needed because $A$ may not have full column rank at all.
+For small, well-conditioned problems the choice hardly matters. For badly conditioned ones QR is the safe choice. For large sparse problems the comparison is subtler. Sparse Cholesky on $\Lambda$ and sparse QR on $A$ produce the same $R$ with the same pattern of nonzeros ([](chap:elimination)), and both are in wide use; sparse QR costs more, and sparse Cholesky is preferred when the conditioning allows. A third route, the singular value decomposition, costs several times more than QR but reveals the rank. It is the subject of the next chapter, where it is needed because $A$ may not have full column rank at all.
 
 # Summary
 

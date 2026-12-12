@@ -16,7 +16,7 @@ title: Linear least squares
 	import * as line from './statements/ls-line.md';
 </script>
 
-[](chap:gaussian-vectors) solved the linear-Gaussian estimation problem by conditioning a joint Gaussian law. This chapter solves the same problem a second way, by minimising a sum of squares, and shows that the two solutions coincide. The second way matters because it is how the problem is actually computed. Any number of measurements, of any parts of the state, are stacked into one tall linear system. The posterior mean is its least-squares solution, and the posterior information matrix is the system's Gram matrix. Chapters 4 and 5 then study how such systems are solved accurately, including when they are badly conditioned or rank deficient.
+[](chap:gaussian-vectors) solved the linear-Gaussian estimation problem by conditioning a joint Gaussian law. This chapter solves the same problem a second way, by minimising a sum of squares, and shows that the two solutions coincide. The second way matters because it is how the problem is actually computed. Any number of measurements, of any parts of the state, are stacked into one tall linear system. The posterior mean is its least-squares solution, and the posterior information matrix is the system's Gram matrix. [](chap:numerical-least-squares) and [](chap:rank-deficiency) then study how such systems are solved accurately, including when they are badly conditioned or rank deficient.
 
 The chapter also says in what sense the least-squares estimator is optimal. In the Gaussian model it is the posterior mean, hence the Bayes estimator for the squared loss. Without Gaussianity it is still the best *linear* estimator, in two precise senses: the Gauss–Markov theorem and the linear minimum mean-squared-error estimator. In the non-Bayesian reading, where the state is a fixed unknown parameter, it attains the Cramér–Rao lower bound. The Fisher information in that bound is the information matrix of [](chap:gaussian-vectors), and the chapter explains why it carries that name.
 
@@ -56,7 +56,7 @@ So the prior is equivalent to a *pseudo-measurement*: the state has been measure
 
 ## Whitening
 
-Each Mahalanobis norm becomes a Euclidean norm after a change of variables. Choose invertible $L_i$ with $L_i L_i^\T = R_i$ for $i \ge 1$ and $L_0 L_0^\T = P_0$, for instance the Cholesky factors (Chapter 4). Then $\norm{r}_{R_i}^2 = \norm{L_i^\inv r}^2$, and the cost is
+Each Mahalanobis norm becomes a Euclidean norm after a change of variables. Choose invertible $L_i$ with $L_i L_i^\T = R_i$ for $i \ge 1$ and $L_0 L_0^\T = P_0$, for instance the Cholesky factors ([](chap:numerical-least-squares)). Then $\norm{r}_{R_i}^2 = \norm{L_i^\inv r}^2$, and the cost is
 
 $$
 	J_y(x) = \tfrac{1}{2} \norm{A x - b(y)}^2, \qquad A \defeq \begin{bmatrix} L_0^\inv \\ L_1^\inv H_1 \\ \vdots \\ L_N^\inv H_N \end{bmatrix}, \quad b(y) \defeq \begin{bmatrix} L_0^\inv m_0 \\ L_1^\inv y_1 \\ \vdots \\ L_N^\inv y_N \end{bmatrix}. @tag(ls-whitened)
@@ -103,7 +103,7 @@ So in the linear-Gaussian model, the MAP estimate, the posterior mean and the we
 | measurement, factor | likelihood term | one block row of $A$ and $b$ |
 | prior | marginal law of the state | a block row with $H_0 = I$ |
 
-When $P_0^\inv = 0$, the case of no prior, the first block row is absent. Then $A$ need not have full column rank. If it does, the minimiser is the maximum likelihood estimate and $(A^\T A)^\inv$ is its covariance ([](sec:fisher-information-and-the-cram-r-rao-bound)). If it does not, the minimiser is not unique, and Chapter 5 takes up that case.
+When $P_0^\inv = 0$, the case of no prior, the first block row is absent. Then $A$ need not have full column rank. If it does, the minimiser is the maximum likelihood estimate and $(A^\T A)^\inv$ is its covariance ([](sec:fisher-information-and-the-cram-r-rao-bound)). If it does not, the minimiser is not unique, and [](chap:rank-deficiency) takes up that case.
 
 ## A goodness-of-fit test
 
@@ -117,7 +117,7 @@ Since $(I - \Pi) A = 0$, the minimal residual is $(I - \Pi) \bfb = (I - \Pi) \bf
 
 </Proof>
 
-Both readings of the model satisfy the hypothesis. In the Bayesian batch model, stacking $m_0 = \bfx + \bfv_0$ with [](eq:ls-batch) and whitening gives $b(\bfy) = A \bfx + \bfw$, with $\bfw$ the whitened noises $(-L_0^\inv(\bfx - m_0), L_1^\inv \bfv_1, \dots)$. These are independent standard normal vectors, although the first one is not independent of $\bfx$. If the state is treated as a fixed unknown parameter, the same holds with $\bfx$ replaced by that parameter. In either reading, twice the minimal cost has mean $m - n$, the number of scalar equations minus the number of unknowns. A value far in the upper tail of $\chi^2_{m - n}$ is evidence that the model is wrong: noise covariances too optimistic, a measurement function in error, or an outlier. This is the simplest instance of the consistency tests of Chapter 13.
+Both readings of the model satisfy the hypothesis. In the Bayesian batch model, stacking $m_0 = \bfx + \bfv_0$ with [](eq:ls-batch) and whitening gives $b(\bfy) = A \bfx + \bfw$, with $\bfw$ the whitened noises $(-L_0^\inv(\bfx - m_0), L_1^\inv \bfv_1, \dots)$. These are independent standard normal vectors, although the first one is not independent of $\bfx$. If the state is treated as a fixed unknown parameter, the same holds with $\bfx$ replaced by that parameter. In either reading, twice the minimal cost has mean $m - n$, the number of scalar equations minus the number of unknowns. A value far in the upper tail of $\chi^2_{m - n}$ is evidence that the model is wrong: noise covariances too optimistic, a measurement function in error, or an outlier. This is the simplest instance of the consistency tests of [](chap:consistency).
 
 # Optimality without Gaussianity
 
@@ -139,7 +139,7 @@ and $C_\star R D^\T = (H^\T R^\inv H)^\inv H^\T D^\T = (H^\T R^\inv H)^\inv (D H
 
 </Proof>
 
-The estimator $C_\star$ is often called the *best linear unbiased estimator* (BLUE). The theorem explains why least squares is used even when the noise is visibly non-Gaussian. It also explains its limits. A nonlinear estimator can do better than every linear one when the noise has heavy tails, which is the starting point of the robust estimators of Chapter 11.
+The estimator $C_\star$ is often called the *best linear unbiased estimator* (BLUE). The theorem explains why least squares is used even when the noise is visibly non-Gaussian. It also explains its limits. A nonlinear estimator can do better than every linear one when the noise has heavy tails, which is the starting point of the robust estimators of [](chap:nonlinear-least-squares).
 
 In the Bayesian reading, the state has a law and estimators are compared by their risk under the joint law. The next theorem drops Gaussianity from [%full](statement:gv-conditional) while keeping its formula, at the price of restricting the estimators to affine ones.
 
@@ -157,7 +157,7 @@ The risk is the squared norm of the mean plus the trace of the covariance. It is
 
 </Proof>
 
-Applied to the batch model with arbitrary zero-mean noises of covariance $R_i$, uncorrelated with each other and with $\bfx$, the theorem gives exactly the formulas of [%full](statement:gv-linear-update). So the gain-and-innovation update is the best affine estimator under any law with those first two moments. It is the conditional mean only under Gaussianity. This is the precise sense in which the Kalman filter (Chapter 8) is “optimal” for non-Gaussian noise. It is the *linear minimum mean-squared-error* (LMMSE) estimator, and it reports the covariance of its own error correctly, but a nonlinear function of the data could do better.
+Applied to the batch model with arbitrary zero-mean noises of covariance $R_i$, uncorrelated with each other and with $\bfx$, the theorem gives exactly the formulas of [%full](statement:gv-linear-update). So the gain-and-innovation update is the best affine estimator under any law with those first two moments. It is the conditional mean only under Gaussianity. This is the precise sense in which the Kalman filter ([](chap:kalman-filter)) is “optimal” for non-Gaussian noise. It is the *linear minimum mean-squared-error* (LMMSE) estimator, and it reports the covariance of its own error correctly, but a nonlinear function of the data could do better.
 
 # Fisher information and the Cramér–Rao bound
 
@@ -189,7 +189,7 @@ Here $\log p^\theta(y) = -\tfrac{1}{2}(y - H\theta)^\T R^\inv (y - H\theta) + \t
 
 </Proof>
 
-An unbiased estimator that attains the bound is called *efficient*. The proposition explains the terminology of [](chap:gaussian-vectors). The contribution $H^\T R^\inv H$ that a measurement makes to the posterior information matrix is exactly the Fisher information of that measurement about the state. In the linear-Gaussian model the posterior information is the prior information plus the Fisher information of the data. For a nonlinear measurement function $h$ with Jacobian $D h$, the same computation gives $\calI(\theta) = D h(\theta)^\T R^\inv D h(\theta)$, which now depends on $\theta$. That matrix is the Gauss–Newton approximation to the Hessian of the cost met in Chapter 11, and its dependence on the point at which it is evaluated is the root of the inconsistency studied in Chapter 13.
+An unbiased estimator that attains the bound is called *efficient*. The proposition explains the terminology of [](chap:gaussian-vectors). The contribution $H^\T R^\inv H$ that a measurement makes to the posterior information matrix is exactly the Fisher information of that measurement about the state. In the linear-Gaussian model the posterior information is the prior information plus the Fisher information of the data. For a nonlinear measurement function $h$ with Jacobian $D h$, the same computation gives $\calI(\theta) = D h(\theta)^\T R^\inv D h(\theta)$, which now depends on $\theta$. That matrix is the Gauss–Newton approximation to the Hessian of the cost met in [](chap:nonlinear-least-squares), and its dependence on the point at which it is evaluated is the root of the inconsistency studied in [](chap:consistency).
 
 Two cautions are in order. First, the bound concerns *unbiased* estimators of a *fixed* parameter. A biased estimator can have smaller mean squared error than $\calI(\theta)^\inv$, and the Bayesian posterior mean, which is biased towards the prior mean, typically does. A Bayesian analogue, the Van Trees inequality, bounds the Bayes risk of every estimator by the inverse of the prior information plus the expected Fisher information. In the linear-Gaussian case this is exactly the posterior covariance, which the posterior mean attains. Second, for nonlinear models the bound is usually not attained at any finite sample size. It is attained only asymptotically, as information accumulates, and this is the source of its use as a benchmark.
 
@@ -203,7 +203,7 @@ The measurement of the position at $t_i$ is $\bfy_i = x_0 + v t_i + \bfv_i$, so 
 
 </Proof>
 
-The example shows how the geometry of the measurements, and not only their number and accuracy, determines the information. The velocity's variance depends on the spread of the measurement times about their mean. Many measurements bunched at nearly the same time determine the position well and the velocity badly, however many there are. In the limit of all times equal, $H$ loses rank and the velocity is not determined at all, an *unobservable* direction (Chapters 5 and 13). The off-diagonal entry shows that the errors in $x_0$ and $v$ are correlated unless $\bar t = 0$. Measuring time from the mean of the measurement times decouples them, a reparametrisation that changes the conditioning of $H^\T R^\inv H$ but not the estimate of any physical quantity. Choosing the origin of the time axis well is a small example of the issues of numerical conditioning in Chapter 4.
+The example shows how the geometry of the measurements, and not only their number and accuracy, determines the information. The velocity's variance depends on the spread of the measurement times about their mean. Many measurements bunched at nearly the same time determine the position well and the velocity badly, however many there are. In the limit of all times equal, $H$ loses rank and the velocity is not determined at all, an *unobservable* direction ([](chap:rank-deficiency) and [](chap:consistency)). The off-diagonal entry shows that the errors in $x_0$ and $v$ are correlated unless $\bar t = 0$. Measuring time from the mean of the measurement times decouples them, a reparametrisation that changes the conditioning of $H^\T R^\inv H$ but not the estimate of any physical quantity. Choosing the origin of the time axis well is a small example of the issues of numerical conditioning in [](chap:numerical-least-squares).
 
 # Summary
 

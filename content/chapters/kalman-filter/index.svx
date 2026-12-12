@@ -41,7 +41,7 @@ and $p_{\bfx_{k-1}, \bfy_{1:k-1}}(x_{k-1}, y_{1:k-1}) = \pi_{k-1}(x_{k-1}) \, p_
 
 The *prediction* step, integrating the transition kernel against the belief, is the Chapman–Kolmogorov equation for the Markov chain, applied to a conditional law. It spreads the belief according to the dynamics. The *update* step, also called the *correction*, is Bayes' formula ([%full](statement:ep-bayes)) with the predictive law as prior and $g_k(\cdot, y_k)$ as likelihood. It sharpens the belief according to the measurement. The normalising constants have a meaning of their own. Each $c_k$ is the density of the new measurement as predicted from the past, and their product is the density of all the measurements, the *marginal likelihood* of the model. This is the quantity used to compare models or fit their parameters.
 
-The Bayes filter is exact but is a recursion on functions. In general the integrals have no closed form, and the belief cannot be represented by finitely many numbers. There are two important exceptions: models with finitely many states, where the integrals are finite sums (the *forward algorithm* for hidden Markov models), and linear-Gaussian models, treated next. All other filters approximate the Bayes filter, as in Chapter 12.
+The Bayes filter is exact but is a recursion on functions. In general the integrals have no closed form, and the belief cannot be represented by finitely many numbers. There are two important exceptions: models with finitely many states, where the integrals are finite sums (the *forward algorithm* for hidden Markov models), and linear-Gaussian models, treated next. All other filters approximate the Bayes filter, as in [](chap:nonlinear-filters).
 
 # The Kalman filter
 
@@ -101,7 +101,7 @@ and $P_{k \mid k-1} - K_k S_k K_k^\T = P_{k \mid k}$ by [%full](statement:gv-lin
 
 The proposition has a statistical and a numerical reading. Statistically, the Kalman gain is the *optimal* gain: among all estimators that correct the prediction linearly in the innovation, it minimises the error covariance in the Loewner order, hence every mean squared error $\EE (c^\T(\bfx_k - \tilde x))^2$. The argument used only means and covariances. Hence if the noises are merely uncorrelated with the given covariances, rather than Gaussian, the same recursion computes the best affine estimator of each state, in the sense of [%full](statement:ls-lmmse), though no longer the conditional mean.
 
-Numerically, the formula $P_{k \mid k} = (I - K_k H_k) P_{k \mid k-1}$ is a difference of two positive-semidefinite matrices, and in floating point it can lose symmetry and even positive semidefiniteness when the update is large. Joseph's form $P(K_k)$ is a sum of two positive-semidefinite terms, symmetric by construction, and its error to first order in a perturbation of $K$ is zero, since $K_k$ minimises $P(K)$. It is the safer formula at about twice the cost. The safest course is to avoid forming covariances at all and propagate square roots of them, which is the subject of Chapter 10.
+Numerically, the formula $P_{k \mid k} = (I - K_k H_k) P_{k \mid k-1}$ is a difference of two positive-semidefinite matrices, and in floating point it can lose symmetry and even positive semidefiniteness when the update is large. Joseph's form $P(K_k)$ is a sum of two positive-semidefinite terms, symmetric by construction, and its error to first order in a perturbation of $K$ is zero, since $K_k$ minimises $P(K)$. It is the safer formula at about twice the cost. The safest course is to avoid forming covariances at all and propagate square roots of them, which is the subject of [](chap:square-root-estimation).
 
 ## Sequential updates
 
@@ -127,7 +127,7 @@ $$
 	\log p_{\bfy_{1:N}}(y_{1:N}) = -\frac{1}{2} \sum_{k=1}^N \Big( e_k^\T S_k^\inv e_k + \log \det (2\pi S_k) \Big). @tag(kf-loglik)
 $$
 
-This *prediction-error decomposition* evaluates the likelihood of the model in one pass of the filter. When the model depends on unknown parameters, for instance the noise intensities in $Q_k$ and $R_k$, they can be estimated by maximising [](eq:kf-loglik), which is maximum likelihood estimation of the parameters with the states integrated out. Second, each *normalised innovation squared* $e_k^\T S_k^\inv e_k$ has, if the model is correct, the $\chi^2$ law with $m_k$ degrees of freedom, and these are independent over $k$. An average far from $m_k$ is evidence that the model, and with it the filter's reported covariance, is wrong. Chapter 13 develops such tests.
+This *prediction-error decomposition* evaluates the likelihood of the model in one pass of the filter. When the model depends on unknown parameters, for instance the noise intensities in $Q_k$ and $R_k$, they can be estimated by maximising [](eq:kf-loglik), which is maximum likelihood estimation of the parameters with the states integrated out. Second, each *normalised innovation squared* $e_k^\T S_k^\inv e_k$ has, if the model is correct, the $\chi^2$ law with $m_k$ degrees of freedom, and these are independent over $k$. An average far from $m_k$ is evidence that the model, and with it the filter's reported covariance, is wrong. [](chap:consistency) develops such tests.
 
 # The Riccati equation and the steady state
 
@@ -141,7 +141,7 @@ the *discrete Riccati recursion*, named for its resemblance to the Riccati diffe
 
 <Statement {...steady} />
 
-This is the standard convergence theorem, proved for instance in Anderson and Moore [Chapter 4](cite:anderson1979). The hypotheses are necessary in substance. *Detectability* asks that every mode of the dynamics that does not decay on its own be seen by the measurements. If an unstable or neutrally stable mode is invisible, nothing limits the growth of its variance, and $P_{k \mid k-1}$ diverges. *Stabilisability* asks that process noise excite every such mode, which makes the solution unique and the steady-state filter stable. Detectability is a weak form of *observability*, the property that the state can be recovered from noiseless measurements, which Chapter 13 relates to the identifiability of [](chap:rank-deficiency).
+This is the standard convergence theorem, proved for instance in Anderson and Moore [Chapter 4](cite:anderson1979). The hypotheses are necessary in substance. *Detectability* asks that every mode of the dynamics that does not decay on its own be seen by the measurements. If an unstable or neutrally stable mode is invisible, nothing limits the growth of its variance, and $P_{k \mid k-1}$ diverges. *Stabilisability* asks that process noise excite every such mode, which makes the solution unique and the steady-state filter stable. Detectability is a weak form of *observability*, the property that the state can be recovered from noiseless measurements, which [](chap:consistency) relates to the identifiability of [](chap:rank-deficiency).
 
 <Statement {...randomWalk} />
 

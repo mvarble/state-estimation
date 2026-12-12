@@ -44,7 +44,7 @@ For $c \in \bbR^k$, $\EE \, e^{\im c^\T (A\bfx + b)} = e^{\im c^\T b} \, \EE \, 
 
 <Proof>
 
-Suppose $\Sigma \succ 0$ and let $L$ be invertible with $L L^\T = \Sigma$; the Cholesky factor (Chapter 4) or $\Sigma^{1/2}$ will do. With $\bfz \sim \calN(0, I)$, which has the density $(2\pi)^{-n/2} e^{-\norm{z}^2 / 2}$ as a product of standard normal densities, $L \bfz + m \sim \calN(m, \Sigma)$. By [%full](statement:ep-change-of-variables) applied to the affine diffeomorphism $g(z) = L z + m$, its density at $x$ is
+Suppose $\Sigma \succ 0$ and let $L$ be invertible with $L L^\T = \Sigma$; the Cholesky factor ([](chap:numerical-least-squares)) or $\Sigma^{1/2}$ will do. With $\bfz \sim \calN(0, I)$, which has the density $(2\pi)^{-n/2} e^{-\norm{z}^2 / 2}$ as a product of standard normal densities, $L \bfz + m \sim \calN(m, \Sigma)$. By [%full](statement:ep-change-of-variables) applied to the affine diffeomorphism $g(z) = L z + m$, its density at $x$ is
 
 $$
 	(2\pi)^{-n/2} \exp\big( -\tfrac{1}{2} \norm{L^\inv (x - m)}^2 \big) \, \abs{\det L^\inv},
@@ -60,7 +60,7 @@ $$
 	\norm{x - m}_{\Sigma}^2 \defeq (x - m)^\T \Sigma^\inv (x - m) @tag(gv-mahalanobis)
 $$
 
-is the squared *Mahalanobis distance* of $x$ from $m$. It is the Euclidean distance after the change of variables $x \mapsto L^\inv(x - m)$ that turns $\calN(m, \Sigma)$ into $\calN(0, I)$. That change of variables is called *whitening*, and it reappears in Chapter 3 as the device that turns every Gaussian estimation problem into an ordinary least-squares problem. The level sets of $\varphi(\cdot\,; m, \Sigma)$ are the ellipsoids $\norm{x - m}_\Sigma = r$, with axes along the eigenvectors of $\Sigma$ and semi-axes $r$ times the square roots of its eigenvalues. Pictures of uncertainty in robotics are pictures of these ellipsoids.
+is the squared *Mahalanobis distance* of $x$ from $m$. It is the Euclidean distance after the change of variables $x \mapsto L^\inv(x - m)$ that turns $\calN(m, \Sigma)$ into $\calN(0, I)$. That change of variables is called *whitening*, and it reappears in [](chap:linear-least-squares) as the device that turns every Gaussian estimation problem into an ordinary least-squares problem. The level sets of $\varphi(\cdot\,; m, \Sigma)$ are the ellipsoids $\norm{x - m}_\Sigma = r$, with axes along the eigenvectors of $\Sigma$ and semi-axes $r$ times the square roots of its eigenvalues. Pictures of uncertainty in robotics are pictures of these ellipsoids.
 
 <Statement {...uncorrelated} />
 
@@ -82,7 +82,7 @@ $$
 
 where the proportionality constant does not depend on $x$. The pair $(\Lambda, \eta)$ determines the law as well as $(m, \Sigma)$ does: $\Sigma = \Lambda^\inv$ and $m = \Lambda^\inv \eta$. In statistics, $(\eta, -\tfrac{1}{2}\Lambda)$ are the *natural parameters* of the Gaussian family, viewed as an exponential family. In estimation $\Lambda$ is called the *information matrix* (or *precision matrix*) and $\eta$ the *information vector*. A Gaussian described by $(m, \Sigma)$ is said to be in *covariance form* (or *moment form*), and one described by $(\Lambda, \eta)$ in *information form* (or *canonical form*).
 
-The word “information” is apt. For a Gaussian law, $\Lambda$ is exactly the Fisher information about the mean (Chapter 3). The next proposition shows its most useful property: combining independent pieces of evidence adds information.
+The word “information” is apt. For a Gaussian law, $\Lambda$ is exactly the Fisher information about the mean ([](chap:linear-least-squares)). The next proposition shows its most useful property: combining independent pieces of evidence adds information.
 
 <Statement {...product} />
 
@@ -226,7 +226,7 @@ which does not depend on $r$. By [%full](statement:gv-uncorrelated) and the bloc
 
 </Proof>
 
-The covariance, by contrast, records *marginal* dependence. In a long chain of quantities each correlated with the next (positions of a vehicle along its path, say), every pair is marginally correlated, and the covariance is dense. Yet each is conditionally independent of all but its neighbours given those neighbours, and the information matrix is block tridiagonal. This is why large estimation problems are solved in information form. It is also why marginalisation, the Schur complement of the table above, is the expensive operation. The Schur complement $\Lambda / \Lambda_{xx}$ connects every pair of variables that were both connected to $\bfx$. For instance, if a single block $\bfx$ is coupled to each of $\bfy_1, \dots, \bfy_k$ and these are not coupled to one another, then $\Lambda_{yy}$ is block diagonal. But $\Lambda_{yx} \Lambda_{xx}^\inv \Lambda_{xy}$ has a generally nonzero $(i, j)$ block $\Lambda_{y_i x} \Lambda_{xx}^\inv \Lambda_{x y_j}$ for every pair, so the marginal information matrix of $\bfy$ is dense. Integrating out a variable makes its neighbours conditionally dependent. In sparse-matrix language this is *fill-in*, studied in Chapters 9 and 15.
+The covariance, by contrast, records *marginal* dependence. In a long chain of quantities each correlated with the next (positions of a vehicle along its path, say), every pair is marginally correlated, and the covariance is dense. Yet each is conditionally independent of all but its neighbours given those neighbours, and the information matrix is block tridiagonal. This is why large estimation problems are solved in information form. It is also why marginalisation, the Schur complement of the table above, is the expensive operation. The Schur complement $\Lambda / \Lambda_{xx}$ connects every pair of variables that were both connected to $\bfx$. For instance, if a single block $\bfx$ is coupled to each of $\bfy_1, \dots, \bfy_k$ and these are not coupled to one another, then $\Lambda_{yy}$ is block diagonal. But $\Lambda_{yx} \Lambda_{xx}^\inv \Lambda_{xy}$ has a generally nonzero $(i, j)$ block $\Lambda_{y_i x} \Lambda_{xx}^\inv \Lambda_{x y_j}$ for every pair, so the marginal information matrix of $\bfy$ is dense. Integrating out a variable makes its neighbours conditionally dependent. In sparse-matrix language this is *fill-in*, studied in [](chap:smoothing) and [](chap:elimination).
 
 # The linear-Gaussian measurement update
 
@@ -262,7 +262,7 @@ Hence $P^\inv m(y) = P^\inv m_0 + H^\T R^\inv (y - H m_0) = P_0^\inv m_0 + H^\T 
 
 The theorem is the multivariate form of [%full](statement:ep-gauss-scalar), and every remark made there carries over. The matrix $K$ is the *gain*. The vector $y - H m_0$, the difference between the observed and the predicted measurement, is the *innovation*. The matrix $S$ is the *innovation covariance*. The mean is updated by the gain times the innovation, and the covariance is reduced by $K S K^\T$, which does not depend on the observed $y$. In information form, the update is the addition of [%full](statement:gv-product). The measurement contributes the information matrix $H^\T R^\inv H$ and the information vector $H^\T R^\inv y$. Multiplied by $P$, [](eq:gv-gain-identity) gives a second formula for the gain, $K = P H^\T R^\inv$.
 
-The two forms have complementary costs and complementary domains. The covariance form inverts the $k \times k$ matrix $S$, which is cheap when there are few measurements. The information form inverts (or factorises) the $n \times n$ matrix $P^\inv$, which is cheap when the state is small or $P^\inv$ is sparse. The covariance form allows a singular prior covariance, as when some components of the state are known exactly. The information form allows a singular prior information, $P_0^\inv \succeq 0$ not invertible, including $P_0^\inv = 0$. Then the formula $P^\inv = P_0^\inv + H^\T R^\inv H$ still makes sense, and if $P^\inv$ is invertible it describes the posterior under the corresponding improper prior. With $P_0^\inv = 0$ it is the maximum likelihood estimate of [](sec:the-posterior-mode), and it exists exactly when $H^\T R^\inv H$ is invertible, that is, when $H$ has full column rank. Chapter 5 studies what happens when it does not.
+The two forms have complementary costs and complementary domains. The covariance form inverts the $k \times k$ matrix $S$, which is cheap when there are few measurements. The information form inverts (or factorises) the $n \times n$ matrix $P^\inv$, which is cheap when the state is small or $P^\inv$ is sparse. The covariance form allows a singular prior covariance, as when some components of the state are known exactly. The information form allows a singular prior information, $P_0^\inv \succeq 0$ not invertible, including $P_0^\inv = 0$. Then the formula $P^\inv = P_0^\inv + H^\T R^\inv H$ still makes sense, and if $P^\inv$ is invertible it describes the posterior under the corresponding improper prior. With $P_0^\inv = 0$ it is the maximum likelihood estimate of [](sec:the-posterior-mode), and it exists exactly when $H^\T R^\inv H$ is invertible, that is, when $H$ has full column rank. [](chap:rank-deficiency) studies what happens when it does not.
 
 ## The error is independent of the data
 
@@ -276,7 +276,7 @@ The pair $(\bfe, \bfy)$ is an affine image of $(\bfx, \bfy)$, hence Gaussian, an
 
 </Proof>
 
-So $P$ is not only the covariance of the posterior for each observed $y$. It is also the covariance of the error made by the estimator over repeated draws of state and measurement from the model. This second reading is the one that can be tested. If an estimator is run many times on simulated data, its actual errors should have covariance matching what it reports. Chapter 13 makes this into a test of *consistency*, and shows how nonlinear estimators fail it. The proposition also explains the name *orthogonality principle* sometimes given to the conditional mean. In the Hilbert space $L^2(\rmP)$, the error of the conditional mean is orthogonal to every square-integrable function of the data, and for Gaussians it is even independent of the data.
+So $P$ is not only the covariance of the posterior for each observed $y$. It is also the covariance of the error made by the estimator over repeated draws of state and measurement from the model. This second reading is the one that can be tested. If an estimator is run many times on simulated data, its actual errors should have covariance matching what it reports. [](chap:consistency) makes this into a test of *consistency*, and shows how nonlinear estimators fail it. The proposition also explains the name *orthogonality principle* sometimes given to the conditional mean. In the Hilbert space $L^2(\rmP)$, the error of the conditional mean is orthogonal to every square-integrable function of the data, and for Gaussians it is even independent of the data.
 
 # A worked example: fusing two position measurements
 

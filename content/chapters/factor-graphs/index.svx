@@ -101,7 +101,7 @@ Two features of the linearisation are important for what follows. The graph of t
 
 <Statement {...slam} />
 
-The figure above shows a small landmark SLAM problem. In a pose graph, the loop closures are what make the problem interesting. Without them, the Markov graph is a chain and the problem is a smoother, solved in linear time by the methods of [](chap:smoothing). With them, the graph has cycles, and both the cost of solving it and the correlations in its posterior depend on how the cycles are arranged. *Bundle adjustment*, the estimation of camera poses and three-dimensional points from images, has the same bipartite structure as landmark SLAM, with cameras in place of poses, points in place of landmarks, and no odometry. Its residuals and Jacobians on the group of rigid motions are the subject of Chapter 19.
+The figure above shows a small landmark SLAM problem. In a pose graph, the loop closures are what make the problem interesting. Without them, the Markov graph is a chain and the problem is a smoother, solved in linear time by the methods of [](chap:smoothing). With them, the graph has cycles, and both the cost of solving it and the correlations in its posterior depend on how the cycles are arranged. *Bundle adjustment*, the estimation of camera poses and three-dimensional points from images, has the same bipartite structure as landmark SLAM, with cameras in place of poses, points in place of landmarks, and no odometry. Its residuals and Jacobians on the group of rigid motions are the subject of [](chap:estimation-on-groups).
 
 # Summary
 

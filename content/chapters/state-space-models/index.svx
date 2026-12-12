@@ -69,7 +69,7 @@ Group the factors of the joint density in [%full](statement:ss-joint). The facto
 
 </Proof>
 
-Part 1 says that the current state is a *sufficient summary* of the past for the purpose of predicting the future. It is the probabilistic content of the word “state”. Part 2 says that each measurement depends on the rest of the world only through the state at its own time. These two facts make the recursive algorithms of Chapters 8 and 9 possible, and, in the language of Part IV, they say that the model's *factor graph* is a chain. The same results hold without densities, by the same arguments applied to the iterated integral, but densities are the case used in this book.
+Part 1 says that the current state is a *sufficient summary* of the past for the purpose of predicting the future. It is the probabilistic content of the word “state”. Part 2 says that each measurement depends on the rest of the world only through the state at its own time. These two facts make the recursive algorithms of [](chap:kalman-filter) and [](chap:smoothing) possible, and, in the language of Part IV, they say that the model's *factor graph* is a chain. The same results hold without densities, by the same arguments applied to the iterated integral, but densities are the case used in this book.
 
 # Linear-Gaussian models
 
@@ -85,7 +85,7 @@ The vector $(\bfx_{0:N}, \bfy_{1:N})$ is an affine function of the independent G
 
 </Proof>
 
-The first recursion in the proposition is the propagation of the mean through the deterministic part of the dynamics. The second, propagation of the covariance, is a discrete *Lyapunov recursion*: the covariance is transported by $F_k$ and then increased by $Q_k$. It already contains the prediction step of the Kalman filter of Chapter 8, which is this recursion applied to a conditional law instead of the prior.
+The first recursion in the proposition is the propagation of the mean through the deterministic part of the dynamics. The second, propagation of the covariance, is a discrete *Lyapunov recursion*: the covariance is transported by $F_k$ and then increased by $Q_k$. It already contains the prediction step of the Kalman filter of [](chap:kalman-filter), which is this recursion applied to a conditional law instead of the prior.
 
 When $Q_k \succ 0$, the transition kernel has the density $f_k(x, x') = \varphi(x'; F_k x + u_k, Q_k)$ by [%full](statement:ep-additive-noise), and similarly $g_k(x, y) = \varphi(y; H_k x, R_k)$. The negative logarithm of the joint density is then, up to a constant, a sum of squared Mahalanobis norms ([](eq:gv-mahalanobis)), one for the prior, one for each transition and one for each measurement:
 
