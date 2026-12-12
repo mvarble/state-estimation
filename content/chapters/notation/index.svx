@@ -1,0 +1,81 @@
+---
+title: Notation
+---
+
+This appendix collects the notation used throughout the book, with the chapter in which each symbol is introduced. The conventions are strict, and the most important of them is stated first. A function is never named by its argument. $p_{\bfx}$ is a function, $p_{\bfx}(x)$ is a number, and $p_{\bfx}(x)$ and $p_{\bfx}(y)$ are one function evaluated at two points. A conditional density is a function of two arguments, written $p_{\bfx \mid \bfy}(x \mid y)$.
+
+# Probability
+
+| symbol | meaning | introduced |
+| --- | --- | --- |
+| $(\Omega, \scrF, \rmP)$ | the probability space of the model | [](chap:estimation-problem) |
+| $\bbX$, $\scrX$ | a space and its σ-algebra | [](chap:estimation-problem) |
+| $x \in \bbX$ | a point | [](chap:estimation-problem) |
+| $\bfx : \Omega \to \bbX$ | an uncertain quantity: an $\scrF / \scrX$-measurable map | [](chap:estimation-problem) |
+| $\mu_{\bfx}(\rmd x)$ | the law of $\bfx$, with placeholder $\rmd x$ | [](chap:estimation-problem) |
+| $\rmd x$ | Lebesgue measure | [](chap:estimation-problem) |
+| $p_{\bfx}$ | a density of $\bfx$: $\mu_{\bfx}(\rmd x) = p_{\bfx}(x) \, \rmd x$ | [](chap:estimation-problem) |
+| $\mu_{\bfx \mid \bfy}(\rmd x \mid y)$ | a regular conditional distribution of $\bfx$ given $\bfy$ | [](chap:estimation-problem) |
+| $p_{\bfx \mid \bfy}(x \mid y)$ | a version of the conditional density of $\bfx$ given $\bfy$ | [](chap:estimation-problem) |
+| $\EE$, $\Cov$, $\Var$ | expectation, covariance, variance | [](chap:estimation-problem) |
+| $\kappa(x, \rmd x')$ | a probability kernel | [](chap:state-space-models) |
+| $\chi^2_n$ | the law of $\norm{\bfz}^2$ for $\bfz \sim \calN(0, I_n)$ | [](chap:consistency) |
+
+# Linear algebra
+
+| symbol | meaning | introduced |
+| --- | --- | --- |
+| $A^\T$, $A^\inv$, $A^\invT$, $A^\pinv$ | transpose, inverse, inverse transpose, pseudo-inverse | [](chap:gaussian-vectors), [](chap:rank-deficiency) |
+| $A \succ 0$, $A \succeq 0$ | positive definite, positive semidefinite | [](chap:gaussian-vectors) |
+| $M / A$ | the Schur complement of the block $A$ in $M$ | [](chap:gaussian-vectors) |
+| $X^{1/2}$ | a square root, $X^{1/2} X^{1/2 \T} = X$ | [](chap:square-root-estimation) |
+| $\norm{v}_{\Sigma}^2$ | the Mahalanobis norm $v^\T \Sigma^\inv v$, for a covariance $\Sigma$ | [](chap:gaussian-vectors) |
+| $\kappa(A)$ | the condition number | [](chap:numerical-least-squares) |
+| $\range$, $\ker$ | range and kernel | [](chap:rank-deficiency) |
+
+# Gaussian laws and least squares
+
+| symbol | meaning | introduced |
+| --- | --- | --- |
+| $\calN(m, \Sigma)$ | the Gaussian law with mean $m$ and covariance $\Sigma$ | [](chap:gaussian-vectors) |
+| $\varphi(x; m, \Sigma)$ | its density at $x$ | [](chap:gaussian-vectors) |
+| $\Lambda$, $\eta$ | information matrix and information vector | [](chap:gaussian-vectors) |
+| $J$, $r$ | Jacobian and residual of a least-squares problem | [](chap:nonlinear-least-squares) |
+| $R$ (in a factorisation) | the triangular factor; square-root information | [](chap:numerical-least-squares) |
+| $T$, $c$ | square-root information matrix and vector of a filter | [](chap:square-root-estimation) |
+
+# Time
+
+| symbol | meaning | introduced |
+| --- | --- | --- |
+| $\bfx_k$, $\bfy_k$ | state and measurement at step $k$; $k = 0, \dots, N$ | [](chap:state-space-models) |
+| $F_k$, $H_k$, $Q_k$, $R_k$ | transition, measurement, process noise and measurement noise matrices | [](chap:state-space-models) |
+| $F_{j \leftarrow k}$ | the product $F_j \cdots F_{k+1}$ | [](chap:state-space-models) |
+| $\hat x_{k \mid j}$, $P_{k \mid j}$ | mean and covariance of $\bfx_k$ given $\bfy_{1:j}$ | [](chap:kalman-filter) |
+| $e_k$, $S_k$, $K_k$ | innovation, its covariance, Kalman gain | [](chap:kalman-filter) |
+| $D$, $\bar H$, $\bar Q$, $\bar R$ | the lifted matrices of the batch problem | [](chap:batch-estimation) |
+| $O_N$, $G_N$ | observability matrix and Gramian | [](chap:consistency) |
+
+# Factor graphs and elimination
+
+| symbol | meaning | introduced |
+| --- | --- | --- |
+| $\psi_a$, $S_a$ | a factor and its scope | [](chap:factor-graphs) |
+| $x_S$ | the variables indexed by $S$ | [](chap:factor-graphs) |
+| $\pi_i$ | the parents of variable $i$ in a Bayes network | [](chap:factor-graphs) |
+| $S_v$ | the separator of $v$ in elimination | [](chap:elimination) |
+| $F_C$, $S_C$ | frontal and separator variables of a clique | [](chap:bayes-trees) |
+
+# Lie groups
+
+| symbol | meaning | introduced |
+| --- | --- | --- |
+| $\bbG$, $\mathfrak g$ | a matrix Lie group and its Lie algebra | [](chap:lie-groups) |
+| $\tau^\wedge$, $A^\vee$ | hat and vee | [](chap:lie-groups) |
+| $\Exp$, $\Log$ | exponential and logarithm in coordinates | [](chap:lie-groups) |
+| $X \oplus \tau$, $Y \ominus X$ | $X \Exp(\tau)$ and $\Log(X^\inv Y)$ | [](chap:lie-groups) |
+| $\Ad_X$, $\ad_\tau$ | the adjoint of the group and of the algebra, as matrices | [](chap:lie-groups) |
+| $J_r$, $J_l$ | right and left Jacobians of $\Exp$ | [](chap:lie-groups) |
+| $D_X f$ | the right Jacobian of $f$ at $X$ | [](chap:lie-groups) |
+| $C(\theta)$, $J$ | a rotation of the plane, and $C(\pi / 2)$ | [](chap:lie-groups) |
+| $\calN_{\bbG}(\bar X, \Sigma)$ | a concentrated Gaussian | [](chap:uncertainty-on-groups) |

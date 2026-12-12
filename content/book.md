@@ -10,7 +10,11 @@ parts:
       chapters: [nonlinear-least-squares, nonlinear-filters, consistency]
     - title: Sparsity
       chapters: [factor-graphs, elimination, bayes-trees]
-appendices: []
+    - title: Lie groups
+      chapters: [lie-groups, uncertainty-on-groups, estimation-on-groups]
+    - title: Gauge
+      chapters: [gauge]
+appendices: [notation, dictionary]
 ---
 
 This book is about one question, asked over and over in different settings. An uncertain quantity, the *state*, cannot be observed directly. What it can be related to are noisy measurements, through a known probabilistic model. What should be believed about the state once the measurements are in, and how is that belief computed, accurately and quickly, when the state has thousands of components and the measurements keep arriving? The subject that answers this is called *state estimation*. Its central objects are the Kalman filter, smoothers, nonlinear least squares, factor graphs, and estimation on Lie groups. In practice it is usually met as a collection of algorithms, each described in its own vocabulary and its own notation. The aim here is to present it as a single body of mathematics, carefully enough that every algorithm can be seen to compute something precisely stated.

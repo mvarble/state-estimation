@@ -24,7 +24,7 @@ The chapter uses the linear-Gaussian state-space model of [](chap:state-space-mo
 Throughout this chapter the model is the linear-Gaussian state-space model of [%full](statement:ss-lg) on the times $0, \dots, N$, with $P_0 \succ 0$ and every $Q_k \succ 0$. By [](eq:ss-cost), the negative logarithm of the posterior density of the trajectory is, up to a constant,
 
 $$
-	J(x_{0:N}) = \tfrac{1}{2} \norm{x_0 - m_0}_{P_0^\inv}^2 + \sum_{k=1}^N \Big( \tfrac{1}{2} \norm{x_k - F_k x_{k-1} - u_k}_{Q_k^\inv}^2 + \tfrac{1}{2} \norm{y_k - H_k x_k}_{R_k^\inv}^2 \Big). @tag(bt-cost)
+	J(x_{0:N}) = \tfrac{1}{2} \norm{x_0 - m_0}_{P_0}^2 + \sum_{k=1}^N \Big( \tfrac{1}{2} \norm{x_k - F_k x_{k-1} - u_k}_{Q_k}^2 + \tfrac{1}{2} \norm{y_k - H_k x_k}_{R_k}^2 \Big). @tag(bt-cost)
 $$
 
 To bring it into the form of [](chap:linear-least-squares), stack the states into one vector, a step the literature calls *lifting*.
@@ -53,7 +53,7 @@ A dense solution of this problem would cost $O(N^3 n^3)$ operations and $O(N^2 n
 
 <Proof>
 
-Expand the cost [](eq:bt-cost). The transition term $\tfrac{1}{2} \norm{x_k - F_k x_{k-1} - u_k}_{Q_k^\inv}^2$ contributes $Q_k^\inv$ to block $(k, k)$, $F_k^\T Q_k^\inv F_k$ to block $(k-1, k-1)$, $-Q_k^\inv F_k$ to block $(k, k-1)$ and its transpose to block $(k-1, k)$, and $Q_k^\inv u_k$ and $-F_k^\T Q_k^\inv u_k$ to $\eta_k$ and $\eta_{k-1}$. The measurement term contributes $H_k^\T R_k^\inv H_k$ to block $(k, k)$ and $H_k^\T R_k^\inv y_k$ to $\eta_k$, and the prior term contributes $P_0^\inv$ and $P_0^\inv m_0$ at $k = 0$. No term involves two states that are not consecutive.
+Expand the cost [](eq:bt-cost). The transition term $\tfrac{1}{2} \norm{x_k - F_k x_{k-1} - u_k}_{Q_k}^2$ contributes $Q_k^\inv$ to block $(k, k)$, $F_k^\T Q_k^\inv F_k$ to block $(k-1, k-1)$, $-Q_k^\inv F_k$ to block $(k, k-1)$ and its transpose to block $(k-1, k)$, and $Q_k^\inv u_k$ and $-F_k^\T Q_k^\inv u_k$ to $\eta_k$ and $\eta_{k-1}$. The measurement term contributes $H_k^\T R_k^\inv H_k$ to block $(k, k)$ and $H_k^\T R_k^\inv y_k$ to $\eta_k$, and the prior term contributes $P_0^\inv$ and $P_0^\inv m_0$ at $k = 0$. No term involves two states that are not consecutive.
 
 </Proof>
 

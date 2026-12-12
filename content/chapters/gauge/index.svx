@@ -1,0 +1,83 @@
+---
+title: Gauge freedom
+---
+
+<script>
+	import Statement from '$lib/components/Statement.svelte';
+	import Proof from '$lib/components/Proof.svelte';
+	import GaugePlot from './GaugePlot.svelte';
+	import * as gaugeDef from './statements/ga-gauge.md';
+	import * as kernel from './statements/ga-kernel.md';
+	import * as fixing from './statements/ga-fixing.md';
+	import * as invariance from './statements/ga-invariance.md';
+	import * as example from './statements/ga-example.md';
+</script>
+
+Many estimation problems determine their unknowns only up to a transformation. A pose graph built from relative measurements determines the shape of the trajectory, but not where it sits in the world or which way it faces. Bundle adjustment from images alone determines the scene up to a rigid motion and, with a single camera, up to scale as well. The measurements are invariant under a group of transformations of the whole state, and the data cannot select one element of an orbit over another. In the vocabulary borrowed from physics, the problem has a *gauge freedom*, and choosing one representative of each orbit is *fixing the gauge*.
+
+The phenomenon has already appeared three times in this book. In [](chap:rank-deficiency), as rank-deficient least squares and non-identifiable parameters. In [](chap:consistency), as unobservable directions, which the extended Kalman filter wrongly treats as observable. And in [](chap:estimation-on-groups), as the singularity of the pose-graph normal matrix. This chapter treats it once more, in general. Its main result is that fixing the gauge changes nothing that the data measure. Every gauge fixing gives the same estimate, and to first order the same covariance, for every gauge-invariant quantity. What it does change is the apparent uncertainty of quantities that are not gauge-invariant, such as the absolute position of a pose, and those uncertainties must be interpreted relative to the chosen gauge. The standard account is that of Triggs and coauthors [§9](cite:triggs2000), and the transformation of covariances between gauges is treated by Kanatani and Morris [](cite:kanatani2001).
+
+The chapter uses [](chap:rank-deficiency), [](chap:nonlinear-least-squares) and [](chap:estimation-on-groups).
+
+# Gauge freedom
+
+A gauge freedom is a symmetry of the cost.
+
+<Statement {...gaugeDef} />
+
+For a pose graph or a SLAM problem on $\SE(3)$, the gauge group is $\SE(3)$ acting by left multiplication on every pose and by the corresponding rigid motion on every landmark. For monocular bundle adjustment, it is the group of similarities of space, of dimension seven, because scaling the scene and the camera translations together changes no image. For the planar SLAM model of [%full](statement:cs-planar-slam), it is $\SE(2)$, whose generators were computed there. A gauge freedom forces the normal matrix to be singular.
+
+<Statement {...kernel} />
+
+<Proof>
+
+For 1, differentiate $r_a(\exp(t \zeta) \cdot x) = r_a(x)$ at $t = 0$. The chain rule gives $J(x) \nu_\zeta(x) = 0$. For 2, $c(g \cdot x) = c(x)$ for all $x$ implies that the derivative of $c$ at $g \cdot x$, composed with the derivative of the action, equals the derivative of $c$ at $x$. At a stationary point the latter is zero. The derivative of the action is invertible, so $c$ is stationary at every $g \cdot x^\ast$, with the same value. Along the curve $t \mapsto \exp(t \zeta) \cdot x^\ast$ the gradient vanishes identically, and differentiating at $t = 0$ gives the claim for the Hessian.
+
+</Proof>
+
+The minimisers of the cost thus come in orbits. In the best case, which is the identifiable case of [](chap:rank-deficiency) modulo the gauge, there is exactly one minimising orbit, and the problem is to describe it. Gauss–Newton cannot be applied as it stands, because its linear systems are singular.
+
+# Fixing the gauge
+
+A gauge fixing chooses, at each iteration, a complement to the directions of the orbit, and solves the singular normal equations in it.
+
+<Statement {...fixing} />
+
+Fixing variables is the most common choice in practice: holding the first pose of a trajectory at the identity removes all the rotation and translation directions of a pose graph at once. It is equivalent to dropping those columns from the Jacobian. A *prior* on some variables, a factor $\exp(-\tfrac{1}{2} \norm{\delta_I}^2_{\Sigma_0})$, is a soft version. It makes the normal matrix nonsingular and, as $\Sigma_0 \to 0$, reproduces the fixing of those variables. A weak prior on *all* variables, whose weight tends to zero, gives in the limit the least-squares step of smallest prior-weighted norm, by [%full](statement:rd-weak-prior), and the minimum-norm step for an isotropic prior. Inner constraints are the choice of [](chap:rank-deficiency). They give the step of smallest norm, and the covariance they report is the pseudo-inverse of the normal matrix. The choices give different steps, and the next theorem says exactly how they differ.
+
+<Statement {...invariance} />
+
+<Proof>
+
+The solutions of $H \delta = -b$ form the affine subspace $\delta_{N^\perp} + N$, because $b \in \range H$ and $\ker H = N$. Its intersection with $W$ is the single point $\Pi_W \delta_{N^\perp}$, since $\delta_{N^\perp} - \Pi_W \delta_{N^\perp} \in N$. The map $b \mapsto \delta_W = -\Pi_W H^\pinv b$ is linear. When $r$ has identity covariance, $b = J^\T r$ has covariance $J^\T J = H$, and $\Cov(\delta_W) = \Pi_W H^\pinv H H^\pinv \Pi_W^\T = \Pi_W H^\pinv \Pi_W^\T$. If $C N = 0$, then $C \Pi_W = C$, because $(I - \Pi_W) v \in N$ for every $v$, and the claims follow. For the last assertion, differentiate $q(\exp(t \zeta) \cdot x) = q(x)$ at $t = 0$ to get $D q(x) \nu_\zeta(x) = 0$.
+
+</Proof>
+
+The theorem is the precise sense of the slogan that fixing the gauge changes nothing measurable. A gauge-invariant quantity is a function of the orbit, and the orbit is all the data determine: relative poses, distances between points, angles between directions, and, in monocular problems, ratios of distances. Its estimate and its covariance are the same under every gauge fixing. A quantity that is not gauge-invariant, such as the position of a particular pose, is not determined by the data at all. Its estimate is whatever the gauge fixing makes it, and its reported covariance describes its uncertainty *relative to the gauge*. Holding the first pose fixed and reading off the covariance of the last pose describes the uncertainty of the last pose relative to the first, not an absolute uncertainty. The figure illustrates this in the simplest possible case.
+
+<Statement {...example} />
+
+<GaugePlot>
+
+The translation-only pose graph of [%full](statement:ga-example) on sixteen positions around a loop, with measurements between consecutive positions and, optionally, two across the loop. The circles show two standard deviations of each position under the selected gauge fixing. When a position is fixed, it has no uncertainty, and the uncertainty of the others grows with their distance from it in the graph. Under inner constraints, the uncertainty is spread evenly, and no position is exact. The standard deviation of the difference between the two chosen positions is the same under every gauge, as [%full](statement:ga-invariance) asserts. The extra measurements across the loop shrink it, because they shorten the paths between the two positions.
+
+</GaugePlot>
+
+# Gauges in practice
+
+For nonlinear problems, the theorem holds at the level of the linearisation at each iterate. The gauge-fixed iterations differ, but if the minimising orbit is unique, every gauge-fixed iteration that converges converges to a point of that orbit. Gauge-invariant quantities are then estimated identically. The choice of gauge does affect the course of the iteration, and gauges are not equally good numerically. Fixing a variable that is poorly determined relative to the others makes the remaining problem badly conditioned. Inner constraints and well-chosen priors avoid this. In incremental and filtering settings, a prior on the first pose is the universal choice, because it keeps every normal matrix nonsingular and fits the recursive structure.
+
+The connection with [](chap:consistency) can now be stated in this language. The planar SLAM problem has gauge group $\SE(2)$, and the prior on the initial pose fixes the gauge. A correct estimator gains no information along the orbits, so after the prior its uncertainty about the gauge directions stays as the prior made it. The standard extended Kalman filter linearises different terms at different points. Its linearised cost is not invariant under the rotation generator, so it behaves as if the data partly fixed the gauge. That is the spurious information found there. First-estimates Jacobians restore the invariance of the linearised cost, and the invariant filter of [](chap:estimation-on-groups) has it automatically. Gauge freedom, unobservability and non-identifiability are three names for the same structure, and estimators that respect that structure report uncertainties that mean what they say.
+
+# Summary
+
+A least-squares problem has gauge freedom when a group acting on the state leaves its cost invariant. Its minimisers then come in orbits, and its normal matrices are singular along the orbit directions, exactly when the residuals are invariant, and at stationary points in general. A gauge fixing chooses a complement $W$ to these directions and solves the normal equations in it. Fixing variables, imposing priors, and inner constraints (minimum norm, the pseudo-inverse) are the standard choices. All gauge-fixed steps are projections of the minimum-norm step along the orbit directions, and their covariances are the corresponding projections of the pseudo-inverse. Hence every gauge-invariant quantity has the same estimate and the same first-order covariance in every gauge. The reported uncertainty of a gauge-dependent quantity is relative to the gauge. The spurious information of the extended Kalman filter in SLAM is a failure to respect the gauge in the linearisation.
+
+| estimation term | meaning |
+| --- | --- |
+| gauge freedom | a group of transformations of the state leaving the cost invariant |
+| gauge fixing | choosing a complement to the orbit directions; a representative of each orbit |
+| inner constraints | the minimum-norm gauge; the pseudo-inverse |
+| fixing the first pose | a gauge fixing by holding variables at their values |
+| gauge-invariant quantity | a function of the orbit; identifiable from the data |
+| covariance in a gauge | the projected pseudo-inverse; meaningful only relative to the gauge |

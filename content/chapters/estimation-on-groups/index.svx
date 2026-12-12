@@ -1,0 +1,94 @@
+---
+title: Estimation on groups
+---
+
+<script>
+	import Statement from '$lib/components/Statement.svelte';
+	import Proof from '$lib/components/Proof.svelte';
+	import * as problem from './statements/eg-problem.md';
+	import * as gn from './statements/eg-gn.md';
+	import * as ba from './statements/eg-ba.md';
+	import * as eskf from './statements/eg-eskf.md';
+	import * as invariant from './statements/eg-invariant.md';
+</script>
+
+The last two chapters supplied a calculus and a model of uncertainty for states on matrix Lie groups. This chapter combines them with the estimators of the earlier parts. The batch estimators of [](chap:nonlinear-least-squares) and [](chap:factor-graphs) carry over with one change: the increment computed by Gauss–Newton is applied through the exponential, not added. Pose graphs and bundle adjustment, the two standard large problems, are then least-squares problems whose Jacobians follow from the rules of [](chap:lie-groups). The filters of [](chap:nonlinear-filters) carry over in the same way, as *error-state* filters that keep the estimate on the group and the covariance in the tangent space.
+
+The last section explains a further possibility, which is particular to groups. For a class of dynamics that includes rigid-body motion and inertial navigation, the error between two trajectories, measured in the group, evolves independently of the trajectories, and linearly in exponential coordinates. A filter built on such an error, the *invariant extended Kalman filter* of Barrau and Bonnabel [](cite:barrau2017), has Jacobians that do not depend on the estimate. It therefore avoids the mechanism of inconsistency analysed in [](chap:consistency).
+
+The chapter uses [](chap:nonlinear-least-squares), [](chap:nonlinear-filters), [](chap:consistency), [](chap:factor-graphs), [](chap:lie-groups) and [](chap:uncertainty-on-groups).
+
+# Gauss–Newton on groups
+
+A least-squares problem whose unknowns are poses is posed directly on the group. Gauss–Newton linearises it in the tangent space at the current estimate, solves for an increment, and moves along the group.
+
+<Statement {...problem} />
+
+The linearised problem is an ordinary linear least-squares problem in $\delta \in \bbR^d$, a Gaussian factor graph with the same graph as the nonlinear one. All of the machinery of [](chap:elimination) and [](chap:bayes-trees) applies to it unchanged. Only two things change: the Jacobians are right Jacobians, and the update uses $\oplus$. The iteration is legitimate for the following reason.
+
+<Statement {...gn} />
+
+<Proof>
+
+By [%full](statement:lg-jacobian), $r_a((X \oplus \delta)_{S_a}) = r_a(X_{S_a}) + D_{X_{S_a}} r_a \, \delta_{S_a} + o(\norm\delta)$, so the linearisation at $\delta = 0$ of $\delta \mapsto r(X \oplus \delta)$ has Jacobian $J$, the stacked right Jacobian. The ordinary Gauss–Newton step for this function at $0$ is $\delta^\ast$. For 1, the gradient of $\delta \mapsto c(X \oplus \delta)$ at $0$ is $J^\T r$. It vanishes exactly when the derivative of $c$ at $X$ does, since $\delta \mapsto X \oplus \delta$ is a local diffeomorphism. When $J$ has full column rank, $J^\T r = 0$ is equivalent to $\delta^\ast = 0$. For 2, apply [%full](statement:nls-gn-local) to the function $\delta \mapsto r(X^\ast \oplus \delta)$ near $0$. An iterate $X$ near $X^\ast$ corresponds to the point $X \ominus X^\ast$ of this chart. The step computed in the chart at $X$ differs from the step computed in the chart at $X^\ast$ by the change of chart, which is the identity to first order at $X^\ast$. This does not affect the local convergence argument. For 3, the Laplace approximation of [%full](statement:nls-laplace) in the chart at $X^\ast$ is $\calN(0, (J^\T J)^\inv)$ in $\delta$, and its push-forward by $\delta \mapsto X^\ast \oplus \delta$ is by definition the concentrated Gaussian.
+
+</Proof>
+
+Point 3 is how factor-graph solvers report uncertainty for poses: as covariances in the tangent space at the estimate, to be read with the right-perturbation convention. A covariance reported for a pose is meaningful only together with the convention by which it is attached to the group.
+
+# Pose graphs and bundle adjustment
+
+A *pose graph* ([%full](statement:fg-slam)) on $\SE(2)$ or $\SE(3)$ has the relative-pose residuals of [%full](statement:lg-between), whitened by the covariances of the measurements. Its Gauss–Newton matrix has the block sparsity of the graph, with $\Ad$-weighted blocks for each loop closure. The residuals are invariant under the left action of the group on all poses at once: $(Y X_i)^\inv (Y X_j) = X_i^\inv X_j$. So the cost is constant along the orbits of this action, and the Gauss–Newton matrix is singular. This is the gauge freedom of [](chap:gauge), and in practice it is removed by a prior on the first pose. Pose graphs are also notoriously sensitive to initialisation, because the cost is far from quadratic in the rotations. An estimate obtained by composing odometry can be far enough from the solution that Gauss–Newton converges to a poor local minimum. A common remedy is to first estimate the rotations alone and then the translations given the rotations, which is a linear problem.
+
+*Bundle adjustment* estimates camera poses and point positions from images. It is the original large-scale least-squares problem of this kind, and the one from which much of the methodology of this book was first developed [](cite:triggs2000).
+
+<Statement {...ba} />
+
+<Proof>
+
+The chain rule gives $D_T r = \Sigma^{-1/2} D\pi(q) \, D_T q$. For a right perturbation, $(T \Exp(\rho, \theta))^\inv p = \Exp(-(\rho, \theta)) \, q$, which to first order is $q - \rho - \theta \times q = q - \rho + q^\wedge \theta$. Hence $D_T q = [-I \;\; q^\wedge]$. The derivative with respect to $p$ is $R^\T$, and that of $\pi$ is routine.
+
+</Proof>
+
+The derivative with respect to the pose involves only the point in the camera frame. This is the advantage of right perturbations for bundle adjustment: the Jacobian is expressed in the camera's own frame, in which the measurement is made. The factor graph of bundle adjustment is bipartite between cameras and points, and a problem with many points per camera is solved by eliminating the points first. That leaves the reduced camera system of [](sec:eliminating-all-variables), a dense but small factor graph on the cameras.
+
+# Filtering on groups
+
+A filter on a group keeps its estimate on the group and its covariance in the tangent space at the estimate. Its prediction and update are those of the extended Kalman filter, with right Jacobians in place of ordinary ones.
+
+<Statement {...eskf} />
+
+The update computes an increment in the tangent space at the predicted estimate and applies it with $\Exp$. The covariance $P_k$ refers to the tangent space at the predicted estimate, while the new estimate is $\hat X_k$. Strictly, the covariance should be transported to the tangent space at $\hat X_k$. By [%full](statement:lg-bch), $\hat X_{k \mid k-1} \Exp(\delta) = \hat X_k \Exp(J_r(\hat\delta)^\inv (\delta - \hat\delta) + \dots)$, so the transported covariance is $J_r(\hat\delta)^\inv P_k J_r(\hat\delta)^\invT$. This correction, usually called the *reset* of the error state, is often omitted because $\hat\delta$ is small. Filters of this form are the standard choice for attitude estimation and for inertial navigation, where the state includes a rotation. They avoid the singularities and normalisation constraints of parametrisations such as Euler angles or unit quaternions. Like any extended Kalman filter, they evaluate their Jacobians at the current estimate, and are therefore subject to the inconsistency of [](chap:consistency).
+
+# Invariant errors
+
+The analysis of [](chap:consistency) traced inconsistency to Jacobians evaluated at estimates that change over time. For some dynamics on groups, a choice of error makes the Jacobians independent of the estimate altogether.
+
+<Statement {...invariant} />
+
+<Proof>
+
+For 1, $f_k(\hat X \eta) = f_k(\hat X) f_k(I)^\inv f_k(\eta)$ by the group-affine property. Hence $\hat X_k^\inv X_k = f_k(\hat X_{k-1})^\inv f_k(\hat X_{k-1} \eta_{k-1}) = f_k(I)^\inv f_k(\eta_{k-1})$. The right-invariant case is symmetric, writing $X_{k-1} = e_{k-1} \hat X_{k-1}$. That $g_k$ is a homomorphism follows from $g_k(a b) = f_k(I)^\inv f_k(a) f_k(I)^\inv f_k(b) = g_k(a) g_k(b)$. For 2, $t \mapsto g_k(\Exp(t \xi))$ is a continuous one-parameter subgroup of $\bbG$, hence of the form $t \mapsto \Exp(t \zeta)$ for a unique $\zeta$, and $\zeta$ depends linearly on $\xi$ as the derivative of $g_k$ at $I$. For the measurement, $\hat X X^\inv = e^\inv$, and $e^\inv = \Exp(-\xi) = I - \xi^\wedge + O(\norm\xi^2)$.
+
+</Proof>
+
+The group-affine class is larger than it looks. Right multiplication by a known increment, $f(X) = X U$, is group-affine, with $g(\eta) = U^\inv \eta U$ and $A = \Ad_U^\inv$. This is dead reckoning on $\SE(3)$, and the theorem recovers the covariance recursion of [](sec:changes-of-frame-and-compounding) as an exact statement about errors, with no approximation. The equations of inertial navigation, with attitude, velocity and position combined into one element of a group of $5 \times 5$ matrices, are group-affine as well [](cite:barrau2017). A measurement of a known landmark in the body frame has the form $y = X^\inv b$. A measurement of a body point in the world frame, such as a satellite-navigation fix, has the form $y = X b$, and is handled in the same way with the left-invariant error.
+
+The *invariant extended Kalman filter* propagates and updates a concentrated Gaussian for the invariant error rather than for a local perturbation of the estimate. Its prediction step is exact for group-affine dynamics apart from the noise, by log-linearity. Its update Jacobian does not depend on the estimate, by the last part of the theorem. Barrau and Bonnabel prove that, under observability assumptions, the resulting filter is a locally stable observer around any trajectory, a property that the standard extended Kalman filter lacks [](cite:barrau2017).
+
+The connection with consistency is direct. The transition and measurement matrices of the invariant filter's linearised model do not depend on the estimate. They are therefore the matrices that would be obtained by linearising at the true state, in the invariant coordinates. The unobservable subspace of the filter's linearised model is that of the ideal filter of [](sec:a-simulation), and the spurious information analysed in [](chap:consistency) cannot arise. The invariant filter keeps the unobservable directions unobservable without first-estimates Jacobians, and without giving up linearisation at the current estimate.
+
+# Summary
+
+Least-squares problems on products of groups are solved by Gauss–Newton in a moving chart. The residuals are linearised with right Jacobians, the linear problem is solved by sparse elimination, and the increment is applied by $X \Exp(\delta)$. Fixed points are stationary points, local convergence is as in the vector case, and the reported covariance is that of a concentrated Gaussian at the solution. Pose graphs use relative-pose residuals and have a gauge freedom. Bundle adjustment uses reprojection residuals, whose pose Jacobian depends only on the point in the camera frame. Error-state Kalman filters keep the estimate on the group and the covariance in its tangent space. For group-affine dynamics, left- and right-invariant errors evolve autonomously and linearly in exponential coordinates. The invariant extended Kalman filter built on them has estimate-independent Jacobians, which makes it stable and keeps unobservable directions unobservable.
+
+| estimation term | meaning |
+| --- | --- |
+| retraction | $\delta \mapsto X \oplus \delta$; the moving chart of Gauss–Newton |
+| pose graph optimisation | least squares with relative-pose residuals on $\SE(2)$ or $\SE(3)$ |
+| bundle adjustment | least squares with reprojection residuals over cameras and points |
+| error state | the tangent-space coordinates $\xi$ of the error of a group-valued estimate |
+| multiplicative EKF | the error-state Kalman filter with $\hat X \Exp(\hat\delta)$ updates |
+| reset | transporting the covariance to the tangent space at the updated estimate |
+| group-affine | $f(X Y) = f(X) f(I)^\inv f(Y)$ |
+| invariant EKF | a Kalman filter on a left- or right-invariant error |

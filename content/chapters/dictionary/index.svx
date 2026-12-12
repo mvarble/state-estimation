@@ -1,0 +1,79 @@
+---
+title: Dictionary
+---
+
+The estimation literature has its own vocabulary, much of it for ideas that have other names in probability, statistics, optimisation or numerical linear algebra. This appendix pairs each term used in the book with its equivalent, or with a precise statement of what it denotes, and with the chapter where it is defined.
+
+# Probability and statistics
+
+| estimation term | equivalent | where |
+| --- | --- | --- |
+| state | the uncertain quantity to be inferred | [](chap:estimation-problem) |
+| measurement model | the conditional law of the measurement given the state | [](chap:estimation-problem) |
+| prior | the law of the state | [](chap:estimation-problem) |
+| likelihood | the measurement density as a function of the state, the measurement fixed | [](chap:estimation-problem) |
+| posterior, belief | the conditional law of the state given the measurements | [](chap:estimation-problem) |
+| MAP estimate | a mode of a posterior density, relative to a chosen reference measure | [](chap:estimation-problem) |
+| MMSE estimate | the conditional mean | [](chap:estimation-problem) |
+| information | the precision (inverse covariance) matrix | [](chap:gaussian-vectors) |
+| marginalisation | integrating out; for Gaussians, a Schur complement of the information matrix | [](chap:gaussian-vectors) |
+| Fisher information | the expected Hessian of the negative log-likelihood | [](chap:linear-least-squares) |
+| identifiable | the parameter-to-law map is injective | [](chap:rank-deficiency) |
+| observable | the initial state is identifiable from noise-free measurements | [](chap:consistency) |
+| consistent filter | reports the conditional mean and covariance; not convergence in probability | [](chap:consistency) |
+| NEES, NIS | chi-squared statistics of the error and of the innovation | [](chap:consistency) |
+
+# Time
+
+| estimation term | equivalent | where |
+| --- | --- | --- |
+| process model | a Markov transition kernel | [](chap:state-space-models) |
+| process noise | the innovation of the Markov chain of states | [](chap:state-space-models) |
+| filtering | the conditional law of the current state given the past measurements | [](chap:state-space-models) |
+| smoothing | the conditional law of past states given all measurements | [](chap:state-space-models) |
+| prediction step | applying the transition kernel; for Gaussians, an affine push-forward | [](chap:kalman-filter) |
+| update step | conditioning on the new measurement by Bayes' formula | [](chap:kalman-filter) |
+| innovation | the measurement minus its prediction; a martingale difference | [](chap:kalman-filter) |
+| Kalman gain | the regression coefficient of the state on the innovation | [](chap:kalman-filter) |
+| RTS smoother | back substitution in the block Cholesky factor of the batch problem | [](chap:batch-estimation) |
+| square-root information filter | QR updating of the whitened batch problem | [](chap:square-root-estimation) |
+| tuning | choosing noise covariances so that reported covariances are calibrated | [](chap:consistency) |
+
+# Optimisation and least squares
+
+| estimation term | equivalent | where |
+| --- | --- | --- |
+| whitening | multiplying a residual by the inverse square root of its covariance | [](chap:linear-least-squares) |
+| batch estimation | solving the whole least-squares problem at once | [](chap:batch-estimation) |
+| iterated EKF update | Gauss–Newton on one update's cost | [](chap:nonlinear-filters) |
+| robust kernel | an M-estimator loss, solved by iteratively reweighted least squares | [](chap:nonlinear-least-squares) |
+| linearisation point | where the residuals are expanded to first order | [](chap:nonlinear-least-squares) |
+| first-estimates Jacobian | each Jacobian evaluated at its state's first estimate | [](chap:consistency) |
+| retraction, $\oplus$ | the map $\delta \mapsto X \Exp(\delta)$ | [](chap:lie-groups) |
+| gauge fixing | choosing a complement to the null space of a singular normal matrix | [](chap:gauge) |
+
+# Sparsity
+
+| estimation term | equivalent | where |
+| --- | --- | --- |
+| factor | a nonnegative function of a group of variables | [](chap:factor-graphs) |
+| factor graph | a factorisation of an unnormalised density | [](chap:factor-graphs) |
+| Gaussian factor | a block row of a least-squares problem | [](chap:factor-graphs) |
+| elimination | integrating out a variable while keeping its conditional; a step of sparse QR or Cholesky | [](chap:elimination) |
+| Bayes net from elimination | the rows of the triangular factor $R$ | [](chap:elimination) |
+| fill-in | entries zero in the information matrix but not in its factor | [](chap:elimination) |
+| ordering | a permutation of the variables before factorisation | [](chap:elimination) |
+| Bayes tree | a junction tree of clique conditionals | [](chap:bayes-trees) |
+| multifrontal elimination | sparse QR or Cholesky organised by cliques | [](chap:bayes-trees) |
+| iSAM2 | incremental re-elimination of the affected part of a Bayes tree | [](chap:bayes-trees) |
+
+# Groups
+
+| estimation term | equivalent | where |
+| --- | --- | --- |
+| pose | an element of $\SE(2)$ or $\SE(3)$ | [](chap:lie-groups) |
+| local / global perturbation | right / left multiplication by an exponential | [](chap:lie-groups) |
+| concentrated Gaussian | a push-forward of a tangent-space Gaussian by the exponential | [](chap:uncertainty-on-groups) |
+| error state | tangent-space coordinates of the error of a group-valued estimate | [](chap:estimation-on-groups) |
+| invariant EKF | a Kalman filter on an error invariant under the group action | [](chap:estimation-on-groups) |
+| gauge freedom | a symmetry of the cost under a group action on the state | [](chap:gauge) |

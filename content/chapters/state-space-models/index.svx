@@ -90,7 +90,7 @@ The first recursion in the proposition is the propagation of the mean through th
 When $Q_k \succ 0$, the transition kernel has the density $f_k(x, x') = \varphi(x'; F_k x + u_k, Q_k)$ by [%full](statement:ep-additive-noise), and similarly $g_k(x, y) = \varphi(y; H_k x, R_k)$. The negative logarithm of the joint density is then, up to a constant, a sum of squared Mahalanobis norms ([](eq:gv-mahalanobis)), one for the prior, one for each transition and one for each measurement:
 
 $$
-	\tfrac{1}{2} \norm{x_0 - m_0}_{P_0^\inv}^2 + \sum_{k=1}^N \Big( \tfrac{1}{2} \norm{x_k - F_k x_{k-1} - u_k}_{Q_k^\inv}^2 + \tfrac{1}{2} \norm{y_k - H_k x_k}_{R_k^\inv}^2 \Big). @tag(ss-cost)
+	\tfrac{1}{2} \norm{x_0 - m_0}_{P_0}^2 + \sum_{k=1}^N \Big( \tfrac{1}{2} \norm{x_k - F_k x_{k-1} - u_k}_{Q_k}^2 + \tfrac{1}{2} \norm{y_k - H_k x_k}_{R_k}^2 \Big). @tag(ss-cost)
 $$
 
 This is a least-squares cost in the whole trajectory, and [](chap:batch-estimation) minimises it. The transitions enter exactly like measurements: each says that a certain linear function of two consecutive states, $x_k - F_k x_{k-1}$, was observed to be $u_k$ with noise covariance $Q_k$. When $Q_k$ is singular, as for a component of the state known to be constant, the kernel has no density. The constraint then holds exactly, and must be imposed rather than penalised, or approximated by a small positive definite $Q_k$.

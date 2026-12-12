@@ -1,0 +1,127 @@
+---
+title: Matrix Lie groups for estimation
+---
+
+<script>
+	import Statement from '$lib/components/Statement.svelte';
+	import Proof from '$lib/components/Proof.svelte';
+	import * as groups from './statements/lg-groups.md';
+	import * as expSo3 from './statements/lg-exp-so3.md';
+	import * as plus from './statements/lg-plus.md';
+	import * as adjoint from './statements/lg-adjoint.md';
+	import * as jacobian from './statements/lg-jacobian.md';
+	import * as rules from './statements/lg-rules.md';
+	import * as jr from './statements/lg-jr.md';
+	import * as bch from './statements/lg-bch.md';
+	import * as between from './statements/lg-between.md';
+</script>
+
+The states of robots, cameras and vehicles include orientations and poses, which are not vectors. A rotation of space is an element of $\SO(3)$, and a pose, a rotation together with a position, is an element of $\SE(3)$. Every algorithm of the preceding chapters is written for states in $\bbR^n$. It adds increments to estimates, differentiates residuals, and describes uncertainty by Gaussian laws. Applying such an algorithm to a parametrisation of the group by Euler angles, say, works locally but breaks down at the singularities of the parametrisation, and its results depend on an arbitrary choice of coordinates. The approach of the estimation literature is instead to keep the state on the group and to do all the linear algebra in the tangent space at the current estimate, in coordinates that move with it.
+
+This chapter collects the tools for doing so: the exponential and logarithm in coordinates, composition of a group element with a small increment, the adjoint, and Jacobians of maps between groups, with the rules for computing them. The reader is assumed to know matrix Lie groups and their Lie algebras. What is particular to estimation is the choice of conventions and the explicit formulas, which follow Solà, Deray and Atchuthan [](cite:sola2018) and Barfoot [](cite:barfoot2024). The next two chapters use the tools for uncertainty and for estimation on groups.
+
+# Groups and coordinates
+
+The groups of interest are small, and each comes with a preferred basis of its Lie algebra, so the Lie algebra can be identified with $\bbR^m$.
+
+<Statement {...groups} />
+
+In $\SE(3)$ the coordinates $(\rho, \theta)$ of an element of the Lie algebra are a *twist*: $\theta$ is an angular velocity and $\rho$ a linear velocity, both expressed in the frame of the identity. Conventions differ between sources in the order of the two blocks. The one adopted here puts translation first, as Solà and coauthors do. Barfoot also puts translation first, but perturbs on the left, so that his Jacobians are the left Jacobians of this chapter. Every formula below must be read in its own convention, and mixing conventions is the most common source of error in practice.
+
+<Statement {...expSo3} />
+
+<Proof>
+
+The matrix $u^\wedge$ satisfies $(u^\wedge)^3 = -u^\wedge$, since $u \times (u \times (u \times v)) = -u \times v$ for a unit vector $u$. Grouping the exponential series of $\vartheta u^\wedge$ into odd and even powers gives the series of $\sin\vartheta$ and $1 - \cos\vartheta$, which is Rodrigues' formula. The rotation $\Exp(\theta)$ has axis $u$ and angle $\vartheta$, so $\tr \Exp(\theta) = 1 + 2 \cos\vartheta$ and $\Exp(\theta) - \Exp(\theta)^\T = 2 \sin\vartheta \, u^\wedge$, which gives the inverse on the stated set. The map is a smooth bijection from the open ball onto that set with a smooth inverse there. For $\SE(3)$, $(\tau^\wedge)^{k} = \begin{bmatrix} (\theta^\wedge)^k & (\theta^\wedge)^{k-1} \rho \\ 0 & 0 \end{bmatrix}$ for $k \ge 1$, and summing the series gives the block $V(\theta) \rho$. The closed form of $V$ follows from $(u^\wedge)^3 = -u^\wedge$ again. The planar case is the same computation with $J^2 = -I$.
+
+</Proof>
+
+On $\SO(3)$, the logarithm is defined, and smooth, on all rotations by angles less than $\pi$. At angle $\pi$ the axis is determined only up to sign, and no continuous logarithm exists on a neighbourhood. This is a global feature of the group, not of the coordinates. It is harmless for the use made of $\Log$ in estimation, which is always applied to the *difference* between two nearby elements, and never to a state itself.
+
+# Increments and the adjoint
+
+An estimator perturbs its current estimate by small increments, and it needs to express a group element near the estimate by a vector. Both are done with the exponential and logarithm, composed on one side or the other.
+
+<Statement {...plus} />
+
+The right operations are the analogue of $x + \tau$ and $y - x$ in $\bbR^n$. If $X$ is the pose of a body in the world, $X \oplus \tau$ moves the body by $\tau$ expressed in its own frame, and $\tau \oplus_{\mathrm L} X$ moves it by $\tau$ expressed in the world frame. In the language of differential geometry, $\tau \mapsto X \oplus \tau$ is the *retraction* defined by the exponential of the Lie group, read in the left-invariant trivialisation of the tangent bundle, and $Y \ominus X$ is its local inverse. The two sides are related by conjugation.
+
+<Statement {...adjoint} />
+
+<Proof>
+
+$X \exp(A) X^\inv = \exp(X A X^\inv)$ for any matrix $A$, from the series. With $A = \tau^\wedge$ this gives the first identity. The homomorphism properties hold because conjugation by $X Y$ is conjugation by $Y$ followed by conjugation by $X$. On $\SO(3)$, $R \theta^\wedge R^\T = (R \theta)^\wedge$, since $R (\theta \times R^\T v) = (R \theta) \times v$ for a rotation. The $\SE(3)$ formula is the same computation in blocks, using $X^\inv = \begin{bmatrix} R^\T & -R^\T t \\ 0 & 1 \end{bmatrix}$. For $\SE(2)$, $X \tau^\wedge X^\inv = \begin{bmatrix} \theta J & R \rho - \theta J t \\ 0 & 0 \end{bmatrix}$, because $R$ commutes with $J$, and this is the stated matrix applied to $(\rho, \theta)$.
+
+</Proof>
+
+The adjoint converts an increment expressed in the body frame at $X$ into the same increment expressed in the world frame. It appears in every computation that moves an increment from one side of a group element to the other, and so it appears in the transport of covariances between frames in [](chap:uncertainty-on-groups).
+
+# Jacobians
+
+A residual of an estimation problem on a group is a function of group elements, and Gauss–Newton needs its derivative with respect to increments of them. The appropriate notion of derivative replaces $x + \tau$ and $y - x$ in the definition of a derivative by $X \oplus \tau$ and $Y \ominus X$.
+
+<Statement {...jacobian} />
+
+The right Jacobian is the derivative of $f$ in the left-invariant trivialisations of the tangent bundles of $\bbG$ and $\bbH$, written in the chosen bases. It is not a new kind of derivative, but the ordinary derivative of a smooth map between manifolds, written in particular coordinates. It obeys the following rules, which suffice for the residuals met in practice.
+
+<Statement {...rules} />
+
+<Proof>
+
+The chain rule is the chain rule for the composition of $\tau \mapsto f(X \oplus \tau) \ominus f(X)$ with the corresponding map of $g$ at $f(X)$. For the inverse, $(X \Exp(\tau))^\inv = \Exp(-\tau) X^\inv = X^\inv \Exp(-\Ad_X \tau)$ by [%full](statement:lg-adjoint), so $f(X \oplus \tau) \ominus f(X) = -\Ad_X \tau$ exactly. For composition, $X \Exp(\tau) Y = X Y \Exp(\Ad_{Y}^\inv \tau)$, and $X Y \Exp(\tau)$ is already of the form required. For the action, $X \Exp(\rho, \theta) = \begin{bmatrix} R \Exp(\theta) & t + R V(\theta) \rho \\ 0 & 1 \end{bmatrix}$, and to first order in $\tau$ the image of $p$ is $R p + t + R \rho + R (\theta \times p)$, while $\theta \times p = -p^\wedge \theta$. The change of side is the identity of [%full](statement:lg-adjoint) applied on both sides.
+
+</Proof>
+
+The Jacobian of $\Exp$ itself is the remaining ingredient. Its form follows from the classical formula for the derivative of the matrix exponential.
+
+<Statement {...jr} />
+
+<Proof>
+
+The derivative of the matrix exponential, a consequence of Duhamel's formula, is
+
+$$
+	\frac{\rmd}{\rmd s} \exp(A + s B) \Big|_{s = 0} = \int_0^1 \exp\big((1 - u) A\big) \, B \, \exp(u A) \, \rmd u .
+$$
+
+With $A = \tau^\wedge$ and $B = \delta^\wedge$, multiplying on the left by $\exp(-\tau^\wedge)$ gives $\int_0^1 \exp(-u \tau^\wedge) \delta^\wedge \exp(u \tau^\wedge) \, \rmd u$. Here $\exp(-u \tau^\wedge) \delta^\wedge \exp(u \tau^\wedge) = (\Ad_{\Exp(-u\tau)} \delta)^\wedge$, and $\Ad_{\Exp(-u \tau)} = \exp(-u \ad_\tau)$, since both sides are one-parameter groups in $u$ with the same derivative at $0$. Integrating the series of $\exp(-u \ad_\tau)$ term by term gives $J_r(\tau) \delta$. The left Jacobian is obtained in the same way with the factor on the right, or from the change of side in [%full](statement:lg-rules). On $\SO(3)$, $\ad_\theta \delta = \theta \times \delta$, and $(\theta^\wedge)^3 = -\vartheta^2 \theta^\wedge$ reduces the series to the closed forms. The inverse is verified by multiplying out.
+
+</Proof>
+
+The formula $J_r(\tau) = \sum_k (-\ad_\tau)^k / (k+1)!$ is the function $(1 - e^{-z}) / z$ applied to $\ad_\tau$, and $J_r(\tau)^\inv$ is $z / (1 - e^{-z})$ applied to it, a power series with the Bernoulli numbers as coefficients. Both are close to the identity for small $\tau$: $J_r(\tau) = I - \tfrac{1}{2} \ad_\tau + O(\norm\tau^2)$. Inverting the first-order statement of the theorem gives the linearised form of the Baker–Campbell–Hausdorff formula used everywhere in estimation on groups.
+
+<Statement {...bch} />
+
+<Proof>
+
+By [%full](statement:lg-jr), $\Exp(\tau + J_r(\tau)^\inv \delta) = \Exp(\tau) \Exp(\delta + O(\norm\delta^2))$. Apply $\Log$, which is smooth, hence locally Lipschitz, on its domain. The left version is the same argument with $J_l$.
+
+</Proof>
+
+# A residual and its Jacobians
+
+The most common residual on a group compares a measured relative pose with the relative pose of two estimated poses. It is the residual of the pose graphs of [](chap:factor-graphs) and of odometry factors in general.
+
+<Statement {...between} />
+
+<Proof>
+
+Write $E \defeq Z^\inv X_i^\inv X_j$. Perturbing $X_j$ gives $E \Exp(\delta)$, and [%full](statement:lg-bch) gives $\Log(E \Exp(\delta)) = r + J_r(r)^\inv \delta + O(\norm\delta^2)$. Perturbing $X_i$ gives $Z^\inv \Exp(-\delta) X_i^\inv X_j$. Moving the increment to the right with the adjoint of $X_j^\inv X_i$, this is $E \Exp(-\Ad_{X_j^\inv X_i} \delta)$, and the same corollary gives the second Jacobian.
+
+</Proof>
+
+When the measurement is consistent with the estimate, $r = 0$ and $J_r(r) = I$, and the Jacobians reduce to $I$ and $-\Ad_{X_j^\inv X_i}$. At the solution of a well-fitting problem the residuals are small, and $J_r(r)^\inv$ is often replaced by the identity. Not doing so costs little, since the closed form is available.
+
+# Summary
+
+Orientations and poses are elements of the matrix Lie groups $\SO(3)$ and $\SE(3)$, or of their planar versions. Estimation on them is done in the tangent space at the current estimate. The hat and vee maps identify the Lie algebra with $\bbR^m$, and $\Exp$ and $\Log$ pass between increments and group elements, with closed forms given by Rodrigues' formula and its relatives. Increments are composed on the right, in the body frame, or on the left, in the world frame, and the adjoint converts between the two. The right Jacobian of a map between groups is its derivative with respect to right increments. It obeys a chain rule and simple rules for inversion, composition and the action on points. The Jacobian $J_r$ of the exponential, $(1 - e^{-z}) / z$ evaluated at the adjoint action, linearises the composition of exponentials and gives the Jacobians of residuals such as the relative-pose residual.
+
+| estimation term | meaning |
+| --- | --- |
+| pose | an element of $\SE(2)$ or $\SE(3)$ |
+| twist | coordinates of an element of $\se(3)$ |
+| $\oplus$, $\ominus$ | the retraction $X \Exp(\tau)$ and its local inverse $\Log(X^\inv Y)$ |
+| local / global perturbation | an increment composed on the right / on the left |
+| right / left Jacobian | the derivative in the left- / right-invariant trivialisation |
+| $J_r$, $J_l$ | Jacobians of $\Exp$; $(1 - e^{\mp z}) / (\pm z)$ at $\ad_\tau$ |
+| relative-pose (between) factor | a factor with residual $\Log(Z^\inv X_i^\inv X_j)$ |
