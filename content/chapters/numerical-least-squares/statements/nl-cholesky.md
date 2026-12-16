@@ -4,7 +4,8 @@ kind: theorem
 title: Cholesky factorisation
 ---
 
-Every symmetric positive-definite $M \in \bbR^{n \times n}$ factors uniquely as $M = L L^\T$ with $L$ lower triangular with positive diagonal entries. If
+Every symmetric positive-definite $M \in \bbR^{n \times n}$ factors uniquely as $M = L L^\T$ with $L$ lower triangular with positive diagonal entries.
+If
 
 $$
 	M = \begin{bmatrix} \alpha & w^\T \\ w & M' \end{bmatrix}

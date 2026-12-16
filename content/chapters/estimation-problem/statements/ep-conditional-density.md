@@ -4,7 +4,8 @@ kind: proposition
 title: Conditional densities
 ---
 
-Let $\bfx$ and $\bfy$ be uncertain quantities with values in $\bbR^n$ and $\bbR^m$ whose joint quantity $(\bfx, \bfy)$ has a Lebesgue density $p_{\bfx, \bfy}$ on $\bbR^n \times \bbR^m$. Then:
+Let $\bfx$ and $\bfy$ be uncertain quantities with values in $\bbR^n$ and $\bbR^m$ whose joint quantity $(\bfx, \bfy)$ has a Lebesgue density $p_{\bfx, \bfy}$ on $\bbR^n \times \bbR^m$.
+Then:
 
 1. $p_{\bfy}(y) \defeq \int p_{\bfx, \bfy}(x, y) \, \rmd x$ is a density of $\bfy$;
 2. fixing any probability density $q$ on $\bbR^n$, the function

@@ -10,4 +10,5 @@ $$
 	x^{j+1} = \hat x^- + K_j \big( y - h(x^j) - H_j (\hat x^- - x^j) \big).
 $$
 
-These are exactly the Gauss–Newton iterates, started at $\hat x^-$, for minimising $\tfrac{1}{2} \norm{x - \hat x^-}_{P^-}^2 + \tfrac{1}{2} \norm{y - h(x)}_{R}^2$. The first iterate $x^1$ is the extended Kalman filter's updated mean.
+These are exactly the Gauss–Newton iterates, started at $\hat x^-$, for minimising $\tfrac{1}{2} \norm{x - \hat x^-}_{P^-}^2 + \tfrac{1}{2} \norm{y - h(x)}_{R}^2$.
+The first iterate $x^1$ is the extended Kalman filter's updated mean.

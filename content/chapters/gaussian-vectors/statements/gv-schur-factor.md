@@ -10,7 +10,8 @@ $$
 	M = \begin{bmatrix} A & B \\ B^\T & C \end{bmatrix}
 $$
 
-be symmetric, with $A \in \bbR^{n \times n}$ invertible, and define the *Schur complement of $A$ in $M$* by $M / A \defeq C - B^\T A^\inv B$. Then
+be symmetric, with $A \in \bbR^{n \times n}$ invertible, and define the *Schur complement of $A$ in $M$* by $M / A \defeq C - B^\T A^\inv B$.
+Then
 
 $$
 	M = \begin{bmatrix} I & 0 \\ B^\T A^\inv & I \end{bmatrix} \begin{bmatrix} A & 0 \\ 0 & M / A \end{bmatrix} \begin{bmatrix} I & A^\inv B \\ 0 & I \end{bmatrix},

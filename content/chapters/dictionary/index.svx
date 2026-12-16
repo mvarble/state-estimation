@@ -2,7 +2,8 @@
 title: Dictionary
 ---
 
-The estimation literature has its own vocabulary, much of it for ideas that have other names in probability, statistics, optimisation or numerical linear algebra. This appendix pairs each term used in the book with its equivalent, or with a precise statement of what it denotes, and with the chapter where it is defined.
+The estimation literature has its own vocabulary, much of it for ideas that have other names in probability, statistics, optimisation or numerical linear algebra.
+This appendix pairs each term used in the book with its equivalent, or with a precise statement of what it denotes, and with the chapter where it is defined.
 
 # Probability and statistics
 

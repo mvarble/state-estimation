@@ -13,39 +13,63 @@ title: Square-root estimation
 	import * as covArray from './statements/sr-cov-array.md';
 </script>
 
-The filters and smoothers of the preceding chapters manipulate covariance or information matrices. [](chap:numerical-least-squares) showed that forming an information matrix $A^\T A$ squares the condition number of a least-squares problem, and that working with a triangular factor $R$ of it, $R^\T R = A^\T A$, obtained by orthogonal transformations of $A$, avoids the squaring. This chapter carries that lesson through the recursive algorithms of Part II.
+The filters and smoothers of the preceding chapters manipulate covariance or information matrices.
+[](chap:numerical-least-squares) showed that forming an information matrix $A^\T A$ squares the condition number of a least-squares problem, and that working with a triangular factor $R$ of it, $R^\T R = A^\T A$, obtained by orthogonal transformations of $A$, avoids the squaring.
+This chapter carries that lesson through the recursive algorithms of Part II.
 
-The result is the *square-root information filter* (SRIF) and its smoother, developed by Bierman [](cite:bierman1977). The filter's state is a triangular matrix and a vector, standing for a Gaussian law in the form $\exp(-\tfrac{1}{2} \norm{T x - c}^2)$. Every step, measurement update and time update alike, is one QR factorisation of a small stacked array. The square-root time update turns out to be exactly a marginalisation, and the rows it sets aside are exactly the backward kernel needed by the smoother. Assembled, the square-root filter and smoother compute the QR factorisation of the batch problem of [](chap:batch-estimation). They are therefore not a new algorithm but a sequential schedule for the same factorisation, a point of view that Part IV develops for general sparsity patterns. A short section treats the dual square-root *covariance* filter.
+The result is the *square-root information filter* (SRIF) and its smoother, developed by Bierman [](cite:bierman1977).
+The filter's state is a triangular matrix and a vector, standing for a Gaussian law in the form $\exp(-\tfrac{1}{2} \norm{T x - c}^2)$.
+Every step, measurement update and time update alike, is one QR factorisation of a small stacked array.
+The square-root time update turns out to be exactly a marginalisation, and the rows it sets aside are exactly the backward kernel needed by the smoother.
+Assembled, the square-root filter and smoother compute the QR factorisation of the batch problem of [](chap:batch-estimation).
+They are therefore not a new algorithm but a sequential schedule for the same factorisation, a point of view that Part IV develops for general sparsity patterns.
+A short section treats the dual square-root *covariance* filter.
 
 The chapter uses [](chap:numerical-least-squares), especially [%full](statement:nl-qr-ls) and [%full](statement:nl-qr-update), and the filters and smoothers of [](chap:kalman-filter) and [](chap:smoothing).
 
 # Data equations
 
-For a positive-definite matrix $X$, write $X^{1/2}$ for a square root with $X^{1/2} (X^{1/2})^\T = X$, for instance the Cholesky factor, and $X^{-1/2}$ for its inverse, so that $X^{-1/2} X X^{-\T/2} = I$. Multiplying a measurement equation $\bfy = H \bfx + \bfv$, $\bfv \sim \calN(0, R)$, by $R^{-1/2}$ *whitens* it, as in [](chap:linear-least-squares): $R^{-1/2} \bfy = R^{-1/2} H \bfx + R^{-1/2} \bfv$, and the new noise has covariance $I$. In this chapter $R$ and $Q$ keep their meaning as noise covariances. The square-root information matrix, written $R$ in [](chap:numerical-least-squares), is written $T$ (for *triangular*).
+For a positive-definite matrix $X$, write $X^{1/2}$ for a square root with $X^{1/2} (X^{1/2})^\T = X$, for instance the Cholesky factor, and $X^{-1/2}$ for its inverse, so that $X^{-1/2} X X^{-\T/2} = I$.
+Multiplying a measurement equation $\bfy = H \bfx + \bfv$, $\bfv \sim \calN(0, R)$, by $R^{-1/2}$ *whitens* it, as in [](chap:linear-least-squares): $R^{-1/2} \bfy = R^{-1/2} H \bfx + R^{-1/2} \bfv$, and the new noise has covariance $I$.
+In this chapter $R$ and $Q$ keep their meaning as noise covariances.
+The square-root information matrix, written $R$ in [](chap:numerical-least-squares), is written $T$ (for *triangular*).
 
 <Statement {...dataEquation} />
 
-The data equation is Bierman's device. It reads any Gaussian information, prior or posterior, as if it were a whitened measurement: having observed the value $c$ of $T \bfx$ plus standard noise. Two consequences make it powerful. First, independent pieces of information are combined by *stacking* their data equations, since the costs add:
+The data equation is Bierman's device.
+It reads any Gaussian information, prior or posterior, as if it were a whitened measurement: having observed the value $c$ of $T \bfx$ plus standard noise.
+Two consequences make it powerful.
+First, independent pieces of information are combined by *stacking* their data equations, since the costs add:
 
 $$
 	\norm{T_1 x - c_1}^2 + \norm{T_2 x - c_2}^2 = \Big\lVert \begin{bmatrix} T_1 \\ T_2 \end{bmatrix} x - \begin{bmatrix} c_1 \\ c_2 \end{bmatrix} \Big\rVert^2 .
 $$
 
-Second, an orthogonal transformation of a stacked data equation changes nothing, since by orthogonal invariance of the norm the cost is the same function of $x$. Rows of the transformed array with zeros in the $x$ columns contribute a constant, and can be set aside. Every algorithm in this chapter is a choice of orthogonal transformation that brings a stacked array to triangular form. The triangular form is useful because of the following lemma, the block version of [%full](statement:nl-cholesky-conditionals).
+Second, an orthogonal transformation of a stacked data equation changes nothing, since by orthogonal invariance of the norm the cost is the same function of $x$.
+Rows of the transformed array with zeros in the $x$ columns contribute a constant, and can be set aside.
+Every algorithm in this chapter is a choice of orthogonal transformation that brings a stacked array to triangular form.
+The triangular form is useful because of the following lemma, the block version of [%full](statement:nl-cholesky-conditionals).
 
 <Statement {...blockConditional} />
 
 <Proof>
 
-For fixed $x_2$, the change of variables $x_1 \mapsto T_{11} x_1 + T_{12} x_2 - c_1$ shows that $\int \exp(-\tfrac{1}{2} \norm{T_{11} x_1 + T_{12} x_2 - c_1}^2) \, \rmd x_1 = (2\pi)^{n_1 / 2} / \abs{\det T_{11}}$, independent of $x_2$. By the Tonelli theorem the marginal density of $\bfx_2$ is therefore proportional to the second factor. By [%full](statement:ep-conditional-density), the conditional density of $\bfx_1$ is proportional to the first factor, which is $\exp(-\tfrac{1}{2} \norm{T_{11} (x_1 - T_{11}^\inv (c_1 - T_{12} x_2))}^2)$, the stated Gaussian.
+For fixed $x_2$, the change of variables $x_1 \mapsto T_{11} x_1 + T_{12} x_2 - c_1$ shows that $\int \exp(-\tfrac{1}{2} \norm{T_{11} x_1 + T_{12} x_2 - c_1}^2) \, \rmd x_1 = (2\pi)^{n_1 / 2} / \abs{\det T_{11}}$, independent of $x_2$.
+By the Tonelli theorem the marginal density of $\bfx_2$ is therefore proportional to the second factor.
+By [%full](statement:ep-conditional-density), the conditional density of $\bfx_1$ is proportional to the first factor, which is $\exp(-\tfrac{1}{2} \norm{T_{11} (x_1 - T_{11}^\inv (c_1 - T_{12} x_2))}^2)$, the stated Gaussian.
 
 </Proof>
 
-So a block triangular data equation, with the variable to be removed ordered first, *is* the factorisation of the law into a conditional and a marginal. Marginalising $\bfx_1$ means dropping the first block row, and conditioning means keeping it. No matrix is inverted except the triangular $T_{11}$, by back substitution, and only when a mean is needed.
+So a block triangular data equation, with the variable to be removed ordered first, *is* the factorisation of the law into a conditional and a marginal.
+Marginalising $\bfx_1$ means dropping the first block row, and conditioning means keeping it.
+No matrix is inverted except the triangular $T_{11}$, by back substitution, and only when a mean is needed.
 
 # The square-root information filter
 
-The filter's state at each time is a square-root information pair $(T_{k \mid k}, c_{k \mid k})$ for the filtering law, with $T_{k \mid k}$ upper triangular. It is initialised by $T_{0 \mid 0} = P_0^{-1/2}$ and $c_{0 \mid 0} = P_0^{-1/2} m_0$. The data equation $c_{0 \mid 0} = T_{0 \mid 0} x_0 + \nu$ is the prior written as a whitened pseudo-measurement. A flat prior is represented by $T_{0 \mid 0} = 0$, with no rows at all, which the covariance form cannot express.
+The filter's state at each time is a square-root information pair $(T_{k \mid k}, c_{k \mid k})$ for the filtering law, with $T_{k \mid k}$ upper triangular.
+It is initialised by $T_{0 \mid 0} = P_0^{-1/2}$ and $c_{0 \mid 0} = P_0^{-1/2} m_0$.
+The data equation $c_{0 \mid 0} = T_{0 \mid 0} x_0 + \nu$ is the prior written as a whitened pseudo-measurement.
+A flat prior is represented by $T_{0 \mid 0} = 0$, with no rows at all, which the covariance form cannot express.
 
 <Statement {...measUpdate} />
 
@@ -57,39 +81,64 @@ $$
 	\norm{T x - c}^2 + \norm{A x - z}^2 = \norm{T' x - c'}^2 + \norm{e}^2,
 $$
 
-where the equality is orthogonal invariance, as in [%full](statement:nl-qr-update). This proves the first claim. For the second, $T'^\T T' = T^\T T + A^\T A$ is positive definite, so the minimum over $x$ of the left side is $\norm{e}^2$. The left side is also, up to an additive constant independent of $x$ and $y_k$, minus twice the logarithm of the joint density of $(\bfx_k, \bfy_k)$ under the predictive law. Integrating over $x$ by the change of variables used in [%full](statement:sr-block-conditional) shows that $-2 \log p_{\bfy_k}(y_k) = \norm{e}^2 + \text{const}$, the constant not depending on $y_k$. Since $\bfy_k \sim \calN(H \hat x^-, S)$ under the predictive law, $\norm{e}^2 = (y_k - H \hat x^-)^\T S^\inv (y_k - H \hat x^-) + \text{const}$. Taking $y_k = H \hat x^-$ makes both terms on the left vanish at $x = \hat x^-$, so the constant is $0$.
+where the equality is orthogonal invariance, as in [%full](statement:nl-qr-update).
+This proves the first claim.
+For the second, $T'^\T T' = T^\T T + A^\T A$ is positive definite, so the minimum over $x$ of the left side is $\norm{e}^2$.
+The left side is also, up to an additive constant independent of $x$ and $y_k$, minus twice the logarithm of the joint density of $(\bfx_k, \bfy_k)$ under the predictive law.
+Integrating over $x$ by the change of variables used in [%full](statement:sr-block-conditional) shows that $-2 \log p_{\bfy_k}(y_k) = \norm{e}^2 + \text{const}$, the constant not depending on $y_k$.
+Since $\bfy_k \sim \calN(H \hat x^-, S)$ under the predictive law, $\norm{e}^2 = (y_k - H \hat x^-)^\T S^\inv (y_k - H \hat x^-) + \text{const}$.
+Taking $y_k = H \hat x^-$ makes both terms on the left vanish at $x = \hat x^-$, so the constant is $0$.
 
 </Proof>
 
-The measurement update is thus the incremental QR update of [%full](statement:nl-qr-update): stack the whitened measurement rows under the triangular factor and restore triangularity, by Householder reflections or Givens rotations. Its cost is $O(m n^2)$ for $m$ measurement rows. The residual block $e$ comes for free and is the normalised innovation squared of [](chap:kalman-filter), the statistic for checking the filter's consistency. No inverse is ever formed, and the filtering mean is needed only when it is asked for, at the cost of one back substitution, $\hat x_{k \mid k} = T_{k \mid k}^\inv c_{k \mid k}$.
+The measurement update is thus the incremental QR update of [%full](statement:nl-qr-update): stack the whitened measurement rows under the triangular factor and restore triangularity, by Householder reflections or Givens rotations.
+Its cost is $O(m n^2)$ for $m$ measurement rows.
+The residual block $e$ comes for free and is the normalised innovation squared of [](chap:kalman-filter), the statistic for checking the filter's consistency.
+No inverse is ever formed, and the filtering mean is needed only when it is asked for, at the cost of one back substitution, $\hat x_{k \mid k} = T_{k \mid k}^\inv c_{k \mid k}$.
 
 <Statement {...timeUpdate} />
 
 <Proof>
 
-Under the conditional law given the measurements so far, $\bfx_{k-1}$ has density proportional to $\exp(-\tfrac{1}{2} \norm{T x_{k-1} - c}^2)$ and, by the independence of $\bfw_k$, the conditional density of $\bfx_k$ given $\bfx_{k-1}$ is $\varphi(x_k; F x_{k-1} + u, Q)$. Their product, the joint density of $(\bfx_{k-1}, \bfx_k)$, is proportional to the exponential of $-\tfrac{1}{2}$ times
+Under the conditional law given the measurements so far, $\bfx_{k-1}$ has density proportional to $\exp(-\tfrac{1}{2} \norm{T x_{k-1} - c}^2)$ and, by the independence of $\bfw_k$, the conditional density of $\bfx_k$ given $\bfx_{k-1}$ is $\varphi(x_k; F x_{k-1} + u, Q)$.
+Their product, the joint density of $(\bfx_{k-1}, \bfx_k)$, is proportional to the exponential of $-\tfrac{1}{2}$ times
 
 $$
 	\norm{T x_{k-1} - c}^2 + \norm{Q^{-1/2} (x_k - F x_{k-1} - u)}^2 = \norm{\tilde T_{11} x_{k-1} + \tilde T_{12} x_k - \tilde c_1}^2 + \norm{T^- x_k - c^-}^2,
 $$
 
-the equality again by orthogonal invariance. The stacked $2n \times 2n$ matrix on the left is block lower triangular with invertible diagonal blocks, so its triangularisation is invertible and $\tilde T_{11}$ is invertible. [%full](statement:sr-block-conditional) gives both claims.
+the equality again by orthogonal invariance.
+The stacked $2n \times 2n$ matrix on the left is block lower triangular with invertible diagonal blocks, so its triangularisation is invertible and $\tilde T_{11}$ is invertible.
+[%full](statement:sr-block-conditional) gives both claims.
 
 </Proof>
 
-The time update is a marginalisation, carried out by orthogonal transformations. The process model is written as a data equation in the pair $(x_{k-1}, x_k)$, stacked under the previous filtering pair, with $x_{k-1}$ ordered first. Triangularising separates the result into a conditional of the old state given the new and the marginal of the new state. The marginal is the predictive pair $(T^-, c^-)$, which the next measurement update uses. The conditional is precisely the backward kernel of [%full](statement:sm-backward), and a filter that only filters discards it. Bierman calls this step *retiring* the old state. Its cost is that of one QR factorisation of a $2n \times (2n + 1)$ array, $O(n^3)$, comparable to the covariance-form prediction. Unlike some older forms of the square-root time update, it does not require $F$ to be invertible.
+The time update is a marginalisation, carried out by orthogonal transformations.
+The process model is written as a data equation in the pair $(x_{k-1}, x_k)$, stacked under the previous filtering pair, with $x_{k-1}$ ordered first.
+Triangularising separates the result into a conditional of the old state given the new and the marginal of the new state.
+The marginal is the predictive pair $(T^-, c^-)$, which the next measurement update uses.
+The conditional is precisely the backward kernel of [%full](statement:sm-backward), and a filter that only filters discards it.
+Bierman calls this step *retiring* the old state.
+Its cost is that of one QR factorisation of a $2n \times (2n + 1)$ array, $O(n^3)$, comparable to the covariance-form prediction.
+Unlike some older forms of the square-root time update, it does not require $F$ to be invertible.
 
-Two refinements are standard in practice. When $Q$ is singular, as when process noise drives only some components of the state, the process noise is written as $\bfw_k = G \bfw'_k$ with $\bfw'_k$ of lower dimension and positive-definite covariance, and $\bfw'_k$ is added to the array as an auxiliary variable to be retired along with $\bfx_{k-1}$. When some state components are constant parameters (biases, calibration constants), they need no time update at all, and the array is partitioned so that orthogonal transformations touch only the dynamic part.
+Two refinements are standard in practice.
+When $Q$ is singular, as when process noise drives only some components of the state, the process noise is written as $\bfw_k = G \bfw'_k$ with $\bfw'_k$ of lower dimension and positive-definite covariance, and $\bfw'_k$ is added to the array as an auxiliary variable to be retired along with $\bfx_{k-1}$.
+When some state components are constant parameters (biases, calibration constants), they need no time update at all, and the array is partitioned so that orthogonal transformations touch only the dynamic part.
 
 # Smoothing by back substitution
 
-A filter that keeps the conditional rows of each time update has stored, by [%full](statement:sm-backward), everything a smoother needs. After the last measurement update, the smoothed mean at the final time is $\hat x_{N \mid N} = T_{N \mid N}^\inv c_{N \mid N}$. Going backwards, the tower property applied to the conditional law in [%full](statement:sr-time-update) gives
+A filter that keeps the conditional rows of each time update has stored, by [%full](statement:sm-backward), everything a smoother needs.
+After the last measurement update, the smoothed mean at the final time is $\hat x_{N \mid N} = T_{N \mid N}^\inv c_{N \mid N}$.
+Going backwards, the tower property applied to the conditional law in [%full](statement:sr-time-update) gives
 
 $$
 	\hat x_{k-1 \mid N} = \big(\tilde T_{11}^{(k)}\big)^\inv \big(\tilde c_1^{(k)} - \tilde T_{12}^{(k)} \hat x_{k \mid N}\big), \qquad k = N, \dots, 1, @tag(sr-smoother)
 $$
 
-one triangular back substitution per step. This is the *square-root information smoother*. Covariances follow from the law of total covariance as in [%full](statement:bt-smoothed-cov): with $G^{(k)} \defeq -\big(\tilde T_{11}^{(k)}\big)^\inv \tilde T_{12}^{(k)}$,
+one triangular back substitution per step.
+This is the *square-root information smoother*.
+Covariances follow from the law of total covariance as in [%full](statement:bt-smoothed-cov): with $G^{(k)} \defeq -\big(\tilde T_{11}^{(k)}\big)^\inv \tilde T_{12}^{(k)}$,
 
 $$
 	P_{k-1 \mid N} = \big(\tilde T_{11}^{(k)}\big)^\inv \big(\tilde T_{11}^{(k)}\big)^\invT + G^{(k)} P_{k \mid N} G^{(k)\T} .
@@ -101,23 +150,43 @@ The structure of the whole computation is revealed by assembling the stored rows
 
 <Proof>
 
-Write $C(x)$ for the sum of the squared norms of all the data equations held at a given stage: the stored conditional rows, the current filtering pair, and the residual rows $e$ set aside by the measurement updates. Initially $C(x) = \norm{P_0^{-1/2}(x_0 - m_0)}^2$. A time update replaces $\norm{T_{k-1 \mid k-1} x_{k-1} - c_{k-1 \mid k-1}}^2$ by itself plus the whitened transition term, rearranged by an orthogonal transformation. A measurement update adds the whitened measurement term, similarly rearranged. Hence at the end $C(x) = 2 J(x) + \text{const}$ for every trajectory $x$, with $J$ the batch cost [](eq:bt-cost). The residual rows are constant in $x$, so $\norm{\bar T x - \bar c}^2 = 2 J(x) + \text{const}$, where $\bar c$ collects the right-hand sides. Comparing quadratic terms gives $\bar T^\T \bar T = \Lambda$. Changing the signs of whole rows of the arrays changes no norm. After normalisation, $\bar T$ is upper triangular with positive diagonal and satisfies $\bar T^\T \bar T = \Lambda$, so it is the transpose of the Cholesky factor by the uniqueness in [%full](statement:nl-cholesky). By [%full](statement:nl-qr), it is also the triangular factor of any QR factorisation of the whitened system matrix, normalised the same way.
+Write $C(x)$ for the sum of the squared norms of all the data equations held at a given stage: the stored conditional rows, the current filtering pair, and the residual rows $e$ set aside by the measurement updates.
+Initially $C(x) = \norm{P_0^{-1/2}(x_0 - m_0)}^2$.
+A time update replaces $\norm{T_{k-1 \mid k-1} x_{k-1} - c_{k-1 \mid k-1}}^2$ by itself plus the whitened transition term, rearranged by an orthogonal transformation.
+A measurement update adds the whitened measurement term, similarly rearranged.
+Hence at the end $C(x) = 2 J(x) + \text{const}$ for every trajectory $x$, with $J$ the batch cost [](eq:bt-cost).
+The residual rows are constant in $x$, so $\norm{\bar T x - \bar c}^2 = 2 J(x) + \text{const}$, where $\bar c$ collects the right-hand sides.
+Comparing quadratic terms gives $\bar T^\T \bar T = \Lambda$.
+Changing the signs of whole rows of the arrays changes no norm.
+After normalisation, $\bar T$ is upper triangular with positive diagonal and satisfies $\bar T^\T \bar T = \Lambda$, so it is the transpose of the Cholesky factor by the uniqueness in [%full](statement:nl-cholesky).
+By [%full](statement:nl-qr), it is also the triangular factor of any QR factorisation of the whitened system matrix, normalised the same way.
 
 </Proof>
 
-The square-root filter followed by the square-root smoother is therefore *one* QR factorisation of the batch system [](eq:bt-system), with the columns in time order and the rows processed as they arrive. The forward pass computes the triangular factor block row by block row, and the backward pass is its back substitution. This is the square-root counterpart of [%full](statement:bt-elimination), where the forward pass of a Cholesky factorisation was the information filter. It is also the simplest instance of the view taken in Part IV, after Dellaert and Kaess [](cite:dellaert2006): estimation algorithms on sparse models are schedules for sparse factorisations of one least-squares problem. Filtering, smoothing, fixed-lag smoothing and marginalisation differ only in which variables are eliminated when, and which rows are kept.
+The square-root filter followed by the square-root smoother is therefore *one* QR factorisation of the batch system [](eq:bt-system), with the columns in time order and the rows processed as they arrive.
+The forward pass computes the triangular factor block row by block row, and the backward pass is its back substitution.
+This is the square-root counterpart of [%full](statement:bt-elimination), where the forward pass of a Cholesky factorisation was the information filter.
+It is also the simplest instance of the view taken in Part IV, after Dellaert and Kaess [](cite:dellaert2006): estimation algorithms on sparse models are schedules for sparse factorisations of one least-squares problem.
+Filtering, smoothing, fixed-lag smoothing and marginalisation differ only in which variables are eliminated when, and which rows are kept.
 
-A sliding window ([%full](statement:sm-window)) fits the same pattern. To retire the oldest state of a window, stack all rows involving it, order it first, and triangularise. The first block row is the conditional, which may be stored or discarded. The remaining rows are a square-root information pair on the oldest state's neighbours: the *marginalisation prior* in square-root form, dense on those neighbours, which is the fill-in of [%full](statement:sm-fill-in) seen in the factor rather than in the information matrix.
+A sliding window ([%full](statement:sm-window)) fits the same pattern.
+To retire the oldest state of a window, stack all rows involving it, order it first, and triangularise.
+The first block row is the conditional, which may be stored or discarded.
+The remaining rows are a square-root information pair on the oldest state's neighbours: the *marginalisation prior* in square-root form, dense on those neighbours, which is the fill-in of [%full](statement:sm-fill-in) seen in the factor rather than in the information matrix.
 
 # Square-root covariance filters
 
-The dual approach propagates a square root $S$ of the covariance, $P = S S^\T$, instead of a square root of the information. The time update is immediate: $P_{k \mid k-1} = [F S \;\, Q^{1/2}] \, [F S \;\, Q^{1/2}]^\T$. A triangular square root is recovered by an orthogonal transformation $\Theta$ with $[F S \;\, Q^{1/2}] \, \Theta = [S^- \;\, 0]$, which is a QR factorisation of the transposed array. The measurement update is the following *array algorithm*.
+The dual approach propagates a square root $S$ of the covariance, $P = S S^\T$, instead of a square root of the information.
+The time update is immediate: $P_{k \mid k-1} = [F S \;\, Q^{1/2}] \, [F S \;\, Q^{1/2}]^\T$.
+A triangular square root is recovered by an orthogonal transformation $\Theta$ with $[F S \;\, Q^{1/2}] \, \Theta = [S^- \;\, 0]$, which is a QR factorisation of the transposed array.
+The measurement update is the following *array algorithm*.
 
 <Statement {...covArray} />
 
 <Proof>
 
-Since $\Theta \Theta^\T = I$, the two sides of the defining equation have the same Gram matrix $M M^\T$. On the left it is
+Since $\Theta \Theta^\T = I$, the two sides of the defining equation have the same Gram matrix $M M^\T$.
+On the left it is
 
 $$
 	\begin{bmatrix} R + H P^- H^\T & H P^- \\ P^- H^\T & P^- \end{bmatrix},
@@ -143,22 +212,48 @@ $$
 
 </Proof>
 
-Here too the covariance is never formed, and the updated factor $Z$ is obtained from orthogonal transformations of the pre-array, so $Z Z^\T$ is positive semidefinite by construction. Square-root covariance filters are preferred when the state is small, measurements are few, and the prior is well specified. The SRIF is preferred when there are many measurements, a vague or absent prior, or a need to smooth or marginalise. Its update is then the cheap one, and its connection to the batch factorisation is direct.
+Here too the covariance is never formed, and the updated factor $Z$ is obtained from orthogonal transformations of the pre-array, so $Z Z^\T$ is positive semidefinite by construction.
+Square-root covariance filters are preferred when the state is small, measurements are few, and the prior is well specified.
+The SRIF is preferred when there are many measurements, a vague or absent prior, or a need to smooth or marginalise.
+Its update is then the cheap one, and its connection to the batch factorisation is direct.
 
 # Why square roots
 
-The case for square roots is numerical, and it rests on [](chap:numerical-least-squares). A covariance or information matrix has condition number $\kappa^2$ if its square root has condition number $\kappa$ ([%full](statement:nl-squares)). Algorithms that form or update the matrix itself lose accuracy in proportion to $\kappa^2$. Algorithms that update a square root by orthogonal transformations, which are backward stable, lose accuracy in proportion to $\kappa$. The practical consequences are of two kinds.
+The case for square roots is numerical, and it rests on [](chap:numerical-least-squares).
+A covariance or information matrix has condition number $\kappa^2$ if its square root has condition number $\kappa$ ([%full](statement:nl-squares)).
+Algorithms that form or update the matrix itself lose accuracy in proportion to $\kappa^2$.
+Algorithms that update a square root by orthogonal transformations, which are backward stable, lose accuracy in proportion to $\kappa$.
+The practical consequences are of two kinds.
 
-First, *dynamic range*. Estimation problems routinely combine very precise information with very vague information: a precise sensor and a weak prior, or slowly varying parameters estimated alongside fast states. The covariance-form update $P - K S K^\T$ subtracts two nearly equal matrices when a precise measurement follows a vague prior. The information it discards is of relative size about $\kappa(P)$, and the result can lose all accuracy, or even fail to be positive semidefinite, when $\kappa(P) u$ approaches one. Läuchli's matrix ([%full](statement:nl-lauchli)) is the static version of this failure. A square-root filter handles the same problem as long as $\kappa(P)^{1/2} u$ is small, roughly doubling the number of orders of magnitude that can be represented. This is the basis of the frequently quoted rule of thumb that a square-root filter in single precision is about as accurate as a conventional filter in double precision. Bierman [](cite:bierman1977) argues the numerical case for square-root methods at length.
+First, *dynamic range*.
+Estimation problems routinely combine very precise information with very vague information: a precise sensor and a weak prior, or slowly varying parameters estimated alongside fast states.
+The covariance-form update $P - K S K^\T$ subtracts two nearly equal matrices when a precise measurement follows a vague prior.
+The information it discards is of relative size about $\kappa(P)$, and the result can lose all accuracy, or even fail to be positive semidefinite, when $\kappa(P) u$ approaches one.
+Läuchli's matrix ([%full](statement:nl-lauchli)) is the static version of this failure.
+A square-root filter handles the same problem as long as $\kappa(P)^{1/2} u$ is small, roughly doubling the number of orders of magnitude that can be represented.
+This is the basis of the frequently quoted rule of thumb that a square-root filter in single precision is about as accurate as a conventional filter in double precision.
+Bierman [](cite:bierman1977) argues the numerical case for square-root methods at length.
 
-Second, *structure*. A covariance computed as $(I - K H) P$ can drift from symmetry and lose positive semidefiniteness through rounding, after which the filter can diverge. Joseph's form ([%full](statement:kf-joseph)) mitigates this. A square root cannot lose it: $T^\T T$ and $S S^\T$ are positive semidefinite whatever rounding has occurred.
+Second, *structure*.
+A covariance computed as $(I - K H) P$ can drift from symmetry and lose positive semidefiniteness through rounding, after which the filter can diverge.
+Joseph's form ([%full](statement:kf-joseph)) mitigates this.
+A square root cannot lose it: $T^\T T$ and $S S^\T$ are positive semidefinite whatever rounding has occurred.
 
-The price is a modest constant factor in computation. Its size depends on the implementation and the shapes involved, and is often outweighed by the possibility of exploiting triangular structure. In the sparse problems of Part IV, the factor is not merely the numerically safer representation but the natural one, since it is the sparse object that elimination produces.
+The price is a modest constant factor in computation.
+Its size depends on the implementation and the shapes involved, and is often outweighed by the possibility of exploiting triangular structure.
+In the sparse problems of Part IV, the factor is not merely the numerically safer representation but the natural one, since it is the sparse object that elimination produces.
 
 # Summary
 
-A square-root information pair $(T, c)$ represents a Gaussian law, possibly improper, as a whitened data equation $c = T x + \nu$ ([%full](statement:sr-data-equation)). Independent information is combined by stacking data equations, orthogonal transformations leave them equivalent, and a block triangular data equation factors the law into a conditional and a marginal ([%full](statement:sr-block-conditional)).
+A square-root information pair $(T, c)$ represents a Gaussian law, possibly improper, as a whitened data equation $c = T x + \nu$ ([%full](statement:sr-data-equation)).
+Independent information is combined by stacking data equations, orthogonal transformations leave them equivalent, and a block triangular data equation factors the law into a conditional and a marginal ([%full](statement:sr-block-conditional)).
 
-The square-root information filter performs the measurement update as an incremental QR factorisation, obtaining the normalised innovation squared as a by-product ([%full](statement:sr-meas-update)). It performs the time update as a QR factorisation that marginalises the old state and leaves behind its conditional law given the new state ([%full](statement:sr-time-update)). Keeping those conditionals and back-substituting gives the square-root smoother. Together, the filter and smoother compute the QR factorisation of the batch problem, whose triangular factor is the transpose of the Cholesky factor of the trajectory's information matrix ([%full](statement:sr-equivalence)). The dual square-root covariance filter updates a factor of the covariance by an array algorithm ([%full](statement:sr-cov-array)). Square roots halve the logarithm of the condition number that the algorithms must contend with, and they preserve positive semidefiniteness by construction.
+The square-root information filter performs the measurement update as an incremental QR factorisation, obtaining the normalised innovation squared as a by-product ([%full](statement:sr-meas-update)).
+It performs the time update as a QR factorisation that marginalises the old state and leaves behind its conditional law given the new state ([%full](statement:sr-time-update)).
+Keeping those conditionals and back-substituting gives the square-root smoother.
+Together, the filter and smoother compute the QR factorisation of the batch problem, whose triangular factor is the transpose of the Cholesky factor of the trajectory's information matrix ([%full](statement:sr-equivalence)).
+The dual square-root covariance filter updates a factor of the covariance by an array algorithm ([%full](statement:sr-cov-array)).
+Square roots halve the logarithm of the condition number that the algorithms must contend with, and they preserve positive semidefiniteness by construction.
 
-This completes Part II, and with it the theory of linear-Gaussian estimation. Part III turns to nonlinear models, in which the batch problem becomes a nonlinear least-squares problem and every algorithm of this Part reappears as the inner step of an iteration.
+This completes Part II, and with it the theory of linear-Gaussian estimation.
+Part III turns to nonlinear models, in which the batch problem becomes a nonlinear least-squares problem and every algorithm of this Part reappears as the inner step of an iteration.

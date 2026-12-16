@@ -16,7 +16,8 @@ $$
 	Q^\T b = \begin{bmatrix} c \\ e \end{bmatrix}
 $$
 
-with $c \in \bbR^n$. Then for every $x$
+with $c \in \bbR^n$.
+Then for every $x$
 
 $$
 	\norm{A x - b}^2 = \norm{R_1 x - c}^2 + \norm{e}^2,

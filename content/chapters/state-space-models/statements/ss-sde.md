@@ -4,7 +4,8 @@ kind: proposition
 title: Sampling a linear stochastic differential equation
 ---
 
-Let $A \in \bbR^{n \times n}$ and $L \in \bbR^{n \times p}$, let $\boldsymbol\beta$ be a Brownian motion in $\bbR^p$ with $\Cov(\boldsymbol\beta(t) - \boldsymbol\beta(s)) = (t - s) Q_c$, and let $\bfx(0)$ be independent of $\boldsymbol\beta$. Let $\bfx$ be the solution of $\rmd \bfx = A \bfx \, \rmd t + L \, \rmd \boldsymbol\beta$, that is,
+Let $A \in \bbR^{n \times n}$ and $L \in \bbR^{n \times p}$, let $\boldsymbol\beta$ be a Brownian motion in $\bbR^p$ with $\Cov(\boldsymbol\beta(t) - \boldsymbol\beta(s)) = (t - s) Q_c$, and let $\bfx(0)$ be independent of $\boldsymbol\beta$.
+Let $\bfx$ be the solution of $\rmd \bfx = A \bfx \, \rmd t + L \, \rmd \boldsymbol\beta$, that is,
 
 $$
 	\bfx(t) = e^{A (t - s)} \bfx(s) + \int_s^t e^{A (t - r)} L \, \rmd \boldsymbol\beta(r), \qquad 0 \le s \le t.

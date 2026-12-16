@@ -4,7 +4,8 @@ kind: theorem
 title: Bayes estimators
 ---
 
-Let $L : \bbX \times \bbX \to [0, \infty]$ be measurable, and let $\mu_{\bfx \mid \bfy}$ be a regular conditional distribution of $\bfx$ given $\bfy$. Suppose that $\hat x : \bbY \to \bbX$ is measurable and that, for $\mu_{\bfy}$-almost every $y$, the point $\hat x(y)$ minimises
+Let $L : \bbX \times \bbX \to [0, \infty]$ be measurable, and let $\mu_{\bfx \mid \bfy}$ be a regular conditional distribution of $\bfx$ given $\bfy$.
+Suppose that $\hat x : \bbY \to \bbX$ is measurable and that, for $\mu_{\bfy}$-almost every $y$, the point $\hat x(y)$ minimises
 
 $$
 	x' \mapsto \int L(x, x') \, \mu_{\bfx \mid \bfy}(\rmd x \mid y).

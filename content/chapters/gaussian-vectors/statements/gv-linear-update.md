@@ -4,7 +4,8 @@ kind: theorem
 title: The linear-Gaussian update
 ---
 
-Let $\bfx \sim \calN(m_0, P_0)$ in $\bbR^n$ and $\bfv \sim \calN(0, R)$ in $\bbR^k$ be independent, with $R$ positive definite, let $H \in \bbR^{k \times n}$, and let $\bfy = H \bfx + \bfv$. Put
+Let $\bfx \sim \calN(m_0, P_0)$ in $\bbR^n$ and $\bfv \sim \calN(0, R)$ in $\bbR^k$ be independent, with $R$ positive definite, let $H \in \bbR^{k \times n}$, and let $\bfy = H \bfx + \bfv$.
+Put
 
 $$
 	S \defeq H P_0 H^\T + R, \qquad K \defeq P_0 H^\T S^\inv.

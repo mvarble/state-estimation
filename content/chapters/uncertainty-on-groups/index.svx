@@ -13,27 +13,49 @@ title: Uncertainty on groups
 	import * as fusion from './statements/ug-fusion.md';
 </script>
 
-A Gaussian law describes uncertainty in a vector space, where it is determined by a mean and a covariance and is preserved by affine maps. A group has no addition, so neither the mean nor the Gaussian law of a group-valued quantity has an immediate meaning. The estimation literature handles this by putting the Gaussian in the tangent space at a reference element and pushing it onto the group with the exponential. The resulting law, here called a *concentrated Gaussian*, is the standard model of uncertainty for orientations and poses [](cite:barfoot2014), [](cite:sola2018).
+A Gaussian law describes uncertainty in a vector space, where it is determined by a mean and a covariance and is preserved by affine maps.
+A group has no addition, so neither the mean nor the Gaussian law of a group-valued quantity has an immediate meaning.
+The estimation literature handles this by putting the Gaussian in the tangent space at a reference element and pushing it onto the group with the exponential.
+The resulting law, here called a *concentrated Gaussian*, is the standard model of uncertainty for orientations and poses [](cite:barfoot2014), [](cite:sola2018).
 
-This chapter defines the concentrated Gaussian as a push-forward and computes its density with respect to the Haar measure, which differs from the Gaussian density by a Jacobian factor. It then shows how the law transforms under the group operations: change of frame, compounding of independent uncertain motions, and fusion of two estimates. Compounding explains a phenomenon well known from experiments with mobile robots. The positions reached by dead reckoning do not form an elliptical cloud but a curved, banana-shaped one, which a Gaussian in the plane describes badly and a concentrated Gaussian on $\SE(2)$ describes well.
+This chapter defines the concentrated Gaussian as a push-forward and computes its density with respect to the Haar measure, which differs from the Gaussian density by a Jacobian factor.
+It then shows how the law transforms under the group operations: change of frame, compounding of independent uncertain motions, and fusion of two estimates.
+Compounding explains a phenomenon well known from experiments with mobile robots.
+The positions reached by dead reckoning do not form an elliptical cloud but a curved, banana-shaped one, which a Gaussian in the plane describes badly and a concentrated Gaussian on $\SE(2)$ describes well.
 
 The chapter uses [](chap:lie-groups), and the facts about Gaussian vectors from [](chap:gaussian-vectors).
 
 # Concentrated Gaussians
 
-The definition is a push-forward. It requires no density on the group, and no choice of reference measure.
+The definition is a push-forward.
+It requires no density on the group, and no choice of reference measure.
 
 <Statement {...concentrated} />
 
-The location $\bar X$ is not the expectation of $\bfX$, since expectations of $\bbG$-valued quantities are not defined. It is the image of the mean of $\boldsymbol\xi$. When $\Sigma$ is small enough that $\boldsymbol\xi$ lies, with overwhelming probability, in the region where $\Log \circ \Exp$ is the identity, $\bar X$ is characterised by $\EE \Log(\bar X^\inv \bfX) = 0$. That is, $\bar X$ is the point about which the logarithms of the deviations have mean zero. Points with this property are the *Fréchet means* of the law for the metric induced by $\Log$, and computing one from samples is a fixed-point iteration of the kind in [%full](statement:ug-fusion). The word *concentrated* refers to this regime. For rotations, the tangent-space Gaussian puts some mass at angles beyond $\pi$, where the exponential wraps around. The law is still well defined, but it is no longer described by $\Sigma$ in any simple way.
+The location $\bar X$ is not the expectation of $\bfX$, since expectations of $\bbG$-valued quantities are not defined.
+It is the image of the mean of $\boldsymbol\xi$.
+When $\Sigma$ is small enough that $\boldsymbol\xi$ lies, with overwhelming probability, in the region where $\Log \circ \Exp$ is the identity, $\bar X$ is characterised by $\EE \Log(\bar X^\inv \bfX) = 0$.
+That is, $\bar X$ is the point about which the logarithms of the deviations have mean zero.
+Points with this property are the *Fréchet means* of the law for the metric induced by $\Log$, and computing one from samples is a fixed-point iteration of the kind in [%full](statement:ug-fusion).
+The word *concentrated* refers to this regime.
+For rotations, the tangent-space Gaussian puts some mass at angles beyond $\pi$, where the exponential wraps around.
+The law is still well defined, but it is no longer described by $\Sigma$ in any simple way.
 
-The reference measure on a group is the Haar measure, the measure invariant under translation. On the groups of [%full](statement:lg-groups), left and right Haar measures coincide (these groups are unimodular). The relation between Haar measure and the exponential coordinates involves the Jacobian of $\Exp$.
+The reference measure on a group is the Haar measure, the measure invariant under translation.
+On the groups of [%full](statement:lg-groups), left and right Haar measures coincide (these groups are unimodular).
+The relation between Haar measure and the exponential coordinates involves the Jacobian of $\Exp$.
 
 <Statement {...density} />
 
 <Proof>
 
-Left translation by $\bar X$ preserves $\nu$, so it suffices to treat $\bar X = I$. The left-invariant volume form on $\bbG$ is, at each point $X$, the volume form on $T_X \bbG$ obtained by left-translating a fixed volume form on $T_I \bbG = \mathfrak g$. The differential of $\Exp$ at $\tau$, read through the left translation to the identity, is $\delta \mapsto (\Exp(\tau)^\inv D\Exp(\tau)[\delta])^\vee = J_r(\tau) \delta$, by [%full](statement:lg-jr). By the change of variables formula for the diffeomorphism $\Exp : B \to \Exp(B)$, the pull-back of $\nu$ to $B$ is $\abs{\det J_r(\tau)} \, \rmd \tau$. The normalisation is $J_r(0) = I$. For the density, let $A \subseteq \Exp(B)$ be measurable. Then
+Left translation by $\bar X$ preserves $\nu$, so it suffices to treat $\bar X = I$.
+The left-invariant volume form on $\bbG$ is, at each point $X$, the volume form on $T_X \bbG$ obtained by left-translating a fixed volume form on $T_I \bbG = \mathfrak g$.
+The differential of $\Exp$ at $\tau$, read through the left translation to the identity, is $\delta \mapsto (\Exp(\tau)^\inv D\Exp(\tau)[\delta])^\vee = J_r(\tau) \delta$, by [%full](statement:lg-jr).
+By the change of variables formula for the diffeomorphism $\Exp : B \to \Exp(B)$, the pull-back of $\nu$ to $B$ is $\abs{\det J_r(\tau)} \, \rmd \tau$.
+The normalisation is $J_r(0) = I$.
+For the density, let $A \subseteq \Exp(B)$ be measurable.
+Then
 
 $$
 	\rmP(\bfX \in A) = \int_{\Log(A)} q(\tau) \, \rmd \tau = \int_{\Log(A)} \frac{q(\tau)}{\abs{\det J_r(\tau)}} \abs{\det J_r(\tau)} \, \rmd \tau = \int_A \frac{q(\Log X)}{\abs{\det J_r(\Log X)}} \, \nu(\rmd X),
@@ -43,57 +65,102 @@ which is the claim by the Radon–Nikodym theorem.
 
 </Proof>
 
-The theorem is a reminder that a density is always relative to a measure. The concentrated Gaussian has the Gaussian density $\varphi(\tau; 0, \Sigma)$ relative to $\rmd \tau$ in exponential coordinates. Relative to Haar measure on the group, its density carries the factor $\abs{\det J_r}^\inv$. On $\SO(3)$, $\det J_r(\theta) = 2 (1 - \cos\vartheta) / \vartheta^2$, which is $1 - \vartheta^2 / 12 + O(\vartheta^4)$. The factor is negligible for concentrated laws but not in general. The *mode* of a law, its most probable point, depends on the reference measure. The posterior mode on a group computed through exponential coordinates, as in [](chap:estimation-on-groups), is therefore the maximiser of a density relative to a chart-dependent measure. As in [](chap:estimation-problem), it is a convenient summary, not an intrinsic one.
+The theorem is a reminder that a density is always relative to a measure.
+The concentrated Gaussian has the Gaussian density $\varphi(\tau; 0, \Sigma)$ relative to $\rmd \tau$ in exponential coordinates.
+Relative to Haar measure on the group, its density carries the factor $\abs{\det J_r}^\inv$.
+On $\SO(3)$, $\det J_r(\theta) = 2 (1 - \cos\vartheta) / \vartheta^2$, which is $1 - \vartheta^2 / 12 + O(\vartheta^4)$.
+The factor is negligible for concentrated laws but not in general.
+The *mode* of a law, its most probable point, depends on the reference measure.
+The posterior mode on a group computed through exponential coordinates, as in [](chap:estimation-on-groups), is therefore the maximiser of a density relative to a chart-dependent measure.
+As in [](chap:estimation-problem), it is a convenient summary, not an intrinsic one.
 
 # Changes of frame and compounding
 
-Translating a concentrated Gaussian on the left changes its location only. Translating it on the right, or switching between local and global perturbations, transforms the covariance by the adjoint.
+Translating a concentrated Gaussian on the left changes its location only.
+Translating it on the right, or switching between local and global perturbations, transforms the covariance by the adjoint.
 
 <Statement {...sides} />
 
 <Proof>
 
-$\bar X \Exp(\xi) = \Exp(\Ad_{\bar X} \xi) \bar X$ by [%full](statement:lg-adjoint), and $\Ad_{\bar X} \boldsymbol\xi \sim \calN(0, \Ad_{\bar X} \Sigma \Ad_{\bar X}^\T)$ by [%full](statement:gv-affine). Similarly $\bar X \Exp(\xi) Y = \bar X Y \Exp(\Ad_Y^\inv \xi)$, and $(\bar X \Exp(\xi))^\inv = \Exp(-\xi) \bar X^\inv$.
+$\bar X \Exp(\xi) = \Exp(\Ad_{\bar X} \xi) \bar X$ by [%full](statement:lg-adjoint), and $\Ad_{\bar X} \boldsymbol\xi \sim \calN(0, \Ad_{\bar X} \Sigma \Ad_{\bar X}^\T)$ by [%full](statement:gv-affine).
+Similarly $\bar X \Exp(\xi) Y = \bar X Y \Exp(\Ad_Y^\inv \xi)$, and $(\bar X \Exp(\xi))^\inv = \Exp(-\xi) \bar X^\inv$.
 
 </Proof>
 
-Composing two uncertain group elements is the basic operation of dead reckoning. A robot that knows its pose with some uncertainty and then moves by an uncertain increment arrives at an uncertain pose.
+Composing two uncertain group elements is the basic operation of dead reckoning.
+A robot that knows its pose with some uncertainty and then moves by an uncertain increment arrives at an uncertain pose.
 
 <Statement {...compound} />
 
 <Proof>
 
-By [%full](statement:ug-sides), $\bar X_1 \Exp(\xi_1) \bar X_2 \Exp(\xi_2) = \bar X_1 \bar X_2 \Exp(\Ad_{\bar X_2}^\inv \xi_1) \Exp(\xi_2)$. The Baker–Campbell–Hausdorff formula gives $\Log(\Exp(a) \Exp(b)) = a + b + \tfrac{1}{2} [a^\wedge, b^\wedge]^\vee + \dots$ for small $a$ and $b$, where every term after $a + b$ contains both $a$ and $b$. Hence the remainder is $O(\norm{a} \norm{b})$. The covariance is that of the sum of two independent Gaussian vectors.
+By [%full](statement:ug-sides), $\bar X_1 \Exp(\xi_1) \bar X_2 \Exp(\xi_2) = \bar X_1 \bar X_2 \Exp(\Ad_{\bar X_2}^\inv \xi_1) \Exp(\xi_2)$.
+The Baker–Campbell–Hausdorff formula gives $\Log(\Exp(a) \Exp(b)) = a + b + \tfrac{1}{2} [a^\wedge, b^\wedge]^\vee + \dots$ for small $a$ and $b$, where every term after $a + b$ contains both $a$ and $b$.
+Hence the remainder is $O(\norm{a} \norm{b})$.
+The covariance is that of the sum of two independent Gaussian vectors.
 
 </Proof>
 
-The neglected term is of second order, and its effect on the covariance is of fourth order in the standard deviations. Barfoot and Furgale compute it and show that it matters only for quite uncertain poses [](cite:barfoot2014). Iterating the theorem along a trajectory gives the covariance of dead reckoning. With constant increments $\bar U$ and increment noise $\calN(0, Q)$, the recursion is $\Sigma_k = \Ad_{\bar U}^\inv \Sigma_{k-1} \Ad_{\bar U}^\invT + Q$. This is the covariance prediction of a Kalman filter, carried out in the body frame of the current pose. The figure compares the resulting concentrated Gaussian with the samples and with the best Gaussian in the plane.
+The neglected term is of second order, and its effect on the covariance is of fourth order in the standard deviations.
+Barfoot and Furgale compute it and show that it matters only for quite uncertain poses [](cite:barfoot2014).
+Iterating the theorem along a trajectory gives the covariance of dead reckoning.
+With constant increments $\bar U$ and increment noise $\calN(0, Q)$, the recursion is $\Sigma_k = \Ad_{\bar U}^\inv \Sigma_{k-1} \Ad_{\bar U}^\invT + Q$.
+This is the covariance prediction of a Kalman filter, carried out in the body frame of the current pose.
+The figure compares the resulting concentrated Gaussian with the samples and with the best Gaussian in the plane.
 
 <BananaPlot>
 
-A robot drives straight ahead in unit steps from the origin, with odometry noise of standard deviation as shown in each coordinate of every increment. The cloud of final positions curves around the start, because an error in heading early on rotates the remainder of the path. The best Gaussian in the plane, the one matching the mean and covariance of the samples, places much of its mass where no sample lies, in particular in front of the arc and behind it. The concentrated Gaussian of [%full](statement:ug-compound), computed by the recursion in the text, is a Gaussian in the three-dimensional tangent space of $\SE(2)$. The shaded region is the image in the plane of the boundary of its $95\%$ ellipsoid, and it follows the curve. The readout gives the fraction of samples inside each $95\%$ region, using the position for the planar Gaussian and $\Log(\bar X^\inv X)$ for the concentrated one. Raising the heading noise or the number of steps bends the cloud further. With large heading noise the fraction inside the concentrated Gaussian's region falls below $95\%$, because the samples fall short of the location along the direction of travel by more than the first-order covariance allows. This is the effect of the term neglected in [%full](statement:ug-compound), which Barfoot and Furgale compute to fourth order [](cite:barfoot2014).
+A robot drives straight ahead in unit steps from the origin, with odometry noise of standard deviation as shown in each coordinate of every increment.
+The cloud of final positions curves around the start, because an error in heading early on rotates the remainder of the path.
+The best Gaussian in the plane, the one matching the mean and covariance of the samples, places much of its mass where no sample lies, in particular in front of the arc and behind it.
+The concentrated Gaussian of [%full](statement:ug-compound), computed by the recursion in the text, is a Gaussian in the three-dimensional tangent space of $\SE(2)$.
+The shaded region is the image in the plane of the boundary of its $95\%$ ellipsoid, and it follows the curve.
+The readout gives the fraction of samples inside each $95\%$ region, using the position for the planar Gaussian and $\Log(\bar X^\inv X)$ for the concentrated one.
+Raising the heading noise or the number of steps bends the cloud further.
+With large heading noise the fraction inside the concentrated Gaussian's region falls below $95\%$, because the samples fall short of the location along the direction of travel by more than the first-order covariance allows.
+This is the effect of the term neglected in [%full](statement:ug-compound), which Barfoot and Furgale compute to fourth order [](cite:barfoot2014).
 
 </BananaPlot>
 
-The two Gaussians in the figure are equally simple: each has a location and a covariance. They differ in the space in which the law is Gaussian, and so in the family of shapes they can take. The heading noise acts through the group structure, by rotating the remainder of the trajectory. In the tangent space at the final pose it is nearly linear, and in the plane it is not. Estimation on groups exploits this by linearising in the tangent space.
+The two Gaussians in the figure are equally simple: each has a location and a covariance.
+They differ in the space in which the law is Gaussian, and so in the family of shapes they can take.
+The heading noise acts through the group structure, by rotating the remainder of the trajectory.
+In the tangent space at the final pose it is nearly linear, and in the plane it is not.
+Estimation on groups exploits this by linearising in the tangent space.
 
 # Fusion
 
-The last operation is the combination of two independent estimates of the same group element. In a vector space this is the information-weighted average of [](chap:gaussian-vectors). On a group, the information-weighted average must be computed iteratively, and it is the simplest instance of the estimation problems of the next chapter.
+The last operation is the combination of two independent estimates of the same group element.
+In a vector space this is the information-weighted average of [](chap:gaussian-vectors).
+On a group, the information-weighted average must be computed iteratively, and it is the simplest instance of the estimation problems of the next chapter.
 
 <Statement {...fusion} />
 
 <Proof>
 
-With $X$ replaced by $X \Exp(\delta)$, [%full](statement:lg-bch) gives $r_i(X \Exp(\delta)) = r_i + G_i \delta + O(\norm\delta^2)$. The Gauss–Newton step minimises the sum of the squared weighted linearised residuals, which is a linear least-squares problem with the stated solution. At a fixed point the step is zero, and the Laplace approximation ([%full](statement:nls-laplace)) in the coordinates $\delta$ has covariance equal to the inverse of the Gauss–Newton matrix. If $\bar X_1 = \bar X_2$, then both $r_1$ and $r_2$ vanish at $X = \bar X_1$, the step is zero, and $G_i = I$.
+With $X$ replaced by $X \Exp(\delta)$, [%full](statement:lg-bch) gives $r_i(X \Exp(\delta)) = r_i + G_i \delta + O(\norm\delta^2)$.
+The Gauss–Newton step minimises the sum of the squared weighted linearised residuals, which is a linear least-squares problem with the stated solution.
+At a fixed point the step is zero, and the Laplace approximation ([%full](statement:nls-laplace)) in the coordinates $\delta$ has covariance equal to the inverse of the Gauss–Newton matrix.
+If $\bar X_1 = \bar X_2$, then both $r_1$ and $r_2$ vanish at $X = \bar X_1$, the step is zero, and $G_i = I$.
 
 </Proof>
 
-The iteration converges in a few steps when the two estimates are close compared with the scale on which $\Exp$ is curved. Its fixed point depends on the side on which the errors are modelled, since $\Log(\bar X_i^\inv X)$ and $\Log(X \bar X_i^\inv)$ are different functions. This is a modelling decision, not a numerical one. An error model on the side where the physical noise enters gives the better approximation. A sensor's noise is naturally in its own frame, which favours right (local) errors.
+The iteration converges in a few steps when the two estimates are close compared with the scale on which $\Exp$ is curved.
+Its fixed point depends on the side on which the errors are modelled, since $\Log(\bar X_i^\inv X)$ and $\Log(X \bar X_i^\inv)$ are different functions.
+This is a modelling decision, not a numerical one.
+An error model on the side where the physical noise enters gives the better approximation.
+A sensor's noise is naturally in its own frame, which favours right (local) errors.
 
 # Summary
 
-A concentrated Gaussian on a matrix Lie group is the push-forward of a Gaussian in the tangent space at a location $\bar X$ under $\xi \mapsto \bar X \Exp(\xi)$. Its location is a Fréchet mean, not an expectation. Its density with respect to Haar measure is the tangent-space Gaussian density divided by $\abs{\det J_r}$, by the change of variables formula. Left translation moves the location. Right translation and the switch between local and global errors conjugate the covariance by the adjoint. Compounding independent concentrated Gaussians gives, to first order, a concentrated Gaussian with covariance $\Ad_{\bar X_2}^\inv \Sigma_1 \Ad_{\bar X_2}^\invT + \Sigma_2$, which describes the curved clouds of dead reckoning far better than a Gaussian in position. Fusing estimates requires a Gauss–Newton iteration on the group, with the inverse right Jacobians of the residuals as the linearisation.
+A concentrated Gaussian on a matrix Lie group is the push-forward of a Gaussian in the tangent space at a location $\bar X$ under $\xi \mapsto \bar X \Exp(\xi)$.
+Its location is a Fréchet mean, not an expectation.
+Its density with respect to Haar measure is the tangent-space Gaussian density divided by $\abs{\det J_r}$, by the change of variables formula.
+Left translation moves the location.
+Right translation and the switch between local and global errors conjugate the covariance by the adjoint.
+Compounding independent concentrated Gaussians gives, to first order, a concentrated Gaussian with covariance $\Ad_{\bar X_2}^\inv \Sigma_1 \Ad_{\bar X_2}^\invT + \Sigma_2$, which describes the curved clouds of dead reckoning far better than a Gaussian in position.
+Fusing estimates requires a Gauss–Newton iteration on the group, with the inverse right Jacobians of the residuals as the linearisation.
 
 | estimation term | meaning |
 | --- | --- |

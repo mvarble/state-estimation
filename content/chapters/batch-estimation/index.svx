@@ -13,15 +13,26 @@ title: Batch estimation of a trajectory
 	import * as smoothedCov from './statements/bt-smoothed-cov.md';
 </script>
 
-A linear-Gaussian state-space model is, after all, one large linear-Gaussian model. Its unknown is the whole trajectory $\bfx_{0:N}$, and its posterior given all the measurements is a single Gaussian law, the joint smoothing law of [%full](statement:ss-problems). This chapter computes that law directly, as the solution of one least-squares problem over the whole trajectory, as in [](chap:linear-least-squares). The approach is called *batch* estimation, because it processes all measurements at once. It is the conceptually simplest approach, and the one that generalises most directly to nonlinear problems and to the factor graphs of Part IV.
+A linear-Gaussian state-space model is, after all, one large linear-Gaussian model.
+Its unknown is the whole trajectory $\bfx_{0:N}$, and its posterior given all the measurements is a single Gaussian law, the joint smoothing law of [%full](statement:ss-problems).
+This chapter computes that law directly, as the solution of one least-squares problem over the whole trajectory, as in [](chap:linear-least-squares).
+The approach is called *batch* estimation, because it processes all measurements at once.
+It is the conceptually simplest approach, and the one that generalises most directly to nonlinear problems and to the factor graphs of Part IV.
 
-The batch problem has special structure. Its information matrix is block tridiagonal, reflecting the Markov property, while its covariance is dense. The Cholesky factorisation of a block-tridiagonal matrix costs time linear in the length of the trajectory. When the factorisation is interpreted probabilistically, by [%full](statement:nl-cholesky-conditionals), something remarkable appears: the forward elimination computes the filtering laws, and the back substitution computes the smoothed means and covariances. The Kalman filter and the Rauch–Tung–Striebel smoother, the subjects of the next two chapters, are thus already contained in one sparse Cholesky factorisation. They are its two halves.
+The batch problem has special structure.
+Its information matrix is block tridiagonal, reflecting the Markov property, while its covariance is dense.
+The Cholesky factorisation of a block-tridiagonal matrix costs time linear in the length of the trajectory.
+When the factorisation is interpreted probabilistically, by [%full](statement:nl-cholesky-conditionals), something remarkable appears: the forward elimination computes the filtering laws, and the back substitution computes the smoothed means and covariances.
+The Kalman filter and the Rauch–Tung–Striebel smoother, the subjects of the next two chapters, are thus already contained in one sparse Cholesky factorisation.
+They are its two halves.
 
-The chapter uses the linear-Gaussian state-space model of [](chap:state-space-models), the information form of [](chap:gaussian-vectors), and the Cholesky factorisation of [](chap:numerical-least-squares). Barfoot [Chapter 3](cite:barfoot2024) takes the same route.
+The chapter uses the linear-Gaussian state-space model of [](chap:state-space-models), the information form of [](chap:gaussian-vectors), and the Cholesky factorisation of [](chap:numerical-least-squares).
+Barfoot [Chapter 3](cite:barfoot2024) takes the same route.
 
 # The lifted form
 
-Throughout this chapter the model is the linear-Gaussian state-space model of [%full](statement:ss-lg) on the times $0, \dots, N$, with $P_0 \succ 0$ and every $Q_k \succ 0$. By [](eq:ss-cost), the negative logarithm of the posterior density of the trajectory is, up to a constant,
+Throughout this chapter the model is the linear-Gaussian state-space model of [%full](statement:ss-lg) on the times $0, \dots, N$, with $P_0 \succ 0$ and every $Q_k \succ 0$.
+By [](eq:ss-cost), the negative logarithm of the posterior density of the trajectory is, up to a constant,
 
 $$
 	J(x_{0:N}) = \tfrac{1}{2} \norm{x_0 - m_0}_{P_0}^2 + \sum_{k=1}^N \Big( \tfrac{1}{2} \norm{x_k - F_k x_{k-1} - u_k}_{Q_k}^2 + \tfrac{1}{2} \norm{y_k - H_k x_k}_{R_k}^2 \Big). @tag(bt-cost)
@@ -33,19 +44,27 @@ To bring it into the form of [](chap:linear-least-squares), stack the states int
 
 <Proof>
 
-$D$ is block unit lower triangular, hence invertible, and the stated inverse is checked by multiplying: block row $j$ of $D$ times block column $k$ of the claimed inverse is $F_{j \leftarrow k} - F_j F_{j-1 \leftarrow k} = 0$ for $j > k$. The model equations say exactly that $D \bfx = \nu + \bar{\bfw}$ with $\bar{\bfw} \defeq (\bfx_0 - m_0, \bfw_1, \dots, \bfw_N)$, which has law $\calN(0, \bar Q)$, so $\bfx = D^\inv (\nu + \bar{\bfw})$, and [%full](statement:gv-affine) gives the prior law. Its information matrix is $(D^\inv \bar Q D^\invT)^\inv = D^\T \bar Q^\inv D$. The measurements are $\bfy = \bar H \bfx + \bar{\bfv}$ with $\bar{\bfv} \sim \calN(0, \bar R)$ independent of $\bfx$, and the information form of [%full](statement:gv-linear-update) gives the posterior.
+$D$ is block unit lower triangular, hence invertible, and the stated inverse is checked by multiplying: block row $j$ of $D$ times block column $k$ of the claimed inverse is $F_{j \leftarrow k} - F_j F_{j-1 \leftarrow k} = 0$ for $j > k$.
+The model equations say exactly that $D \bfx = \nu + \bar{\bfw}$ with $\bar{\bfw} \defeq (\bfx_0 - m_0, \bfw_1, \dots, \bfw_N)$, which has law $\calN(0, \bar Q)$, so $\bfx = D^\inv (\nu + \bar{\bfw})$, and [%full](statement:gv-affine) gives the prior law.
+Its information matrix is $(D^\inv \bar Q D^\invT)^\inv = D^\T \bar Q^\inv D$.
+The measurements are $\bfy = \bar H \bfx + \bar{\bfv}$ with $\bar{\bfv} \sim \calN(0, \bar R)$ independent of $\bfx$, and the information form of [%full](statement:gv-linear-update) gives the posterior.
 
 </Proof>
 
-The prior information matrix $D^\T \bar Q^\inv D$ is the Gram matrix of the whitened differences $\bar Q^{-1/2} D x$. In terms of [](chap:linear-least-squares), the cost [](eq:bt-cost) is $\tfrac{1}{2} \norm{A x - b}^2$ with the whitened system
+The prior information matrix $D^\T \bar Q^\inv D$ is the Gram matrix of the whitened differences $\bar Q^{-1/2} D x$.
+In terms of [](chap:linear-least-squares), the cost [](eq:bt-cost) is $\tfrac{1}{2} \norm{A x - b}^2$ with the whitened system
 
 $$
 	A = \begin{bmatrix} \bar Q^{-1/2} D \\ \bar R^{-1/2} \bar H \end{bmatrix}, \qquad b = \begin{bmatrix} \bar Q^{-1/2} \nu \\ \bar R^{-1/2} y \end{bmatrix}. @tag(bt-system)
 $$
 
-Here the prior and the transitions are pseudo-measurements, exactly as the prior was in [](chap:linear-least-squares). The transition from $k - 1$ to $k$ is a measurement of $x_k - F_k x_{k-1}$, whose value is $u_k$ and whose noise covariance is $Q_k$. Each block row of $A$ involves at most two consecutive states. The posterior mean is the least-squares solution, the minimiser of [](eq:bt-cost), and the posterior information matrix is $\Lambda = A^\T A$.
+Here the prior and the transitions are pseudo-measurements, exactly as the prior was in [](chap:linear-least-squares).
+The transition from $k - 1$ to $k$ is a measurement of $x_k - F_k x_{k-1}$, whose value is $u_k$ and whose noise covariance is $Q_k$.
+Each block row of $A$ involves at most two consecutive states.
+The posterior mean is the least-squares solution, the minimiser of [](eq:bt-cost), and the posterior information matrix is $\Lambda = A^\T A$.
 
-A dense solution of this problem would cost $O(N^3 n^3)$ operations and $O(N^2 n^2)$ storage. Both are prohibitive for long trajectories, and both are unnecessary.
+A dense solution of this problem would cost $O(N^3 n^3)$ operations and $O(N^2 n^2)$ storage.
+Both are prohibitive for long trajectories, and both are unnecessary.
 
 # Sparse information, dense covariance
 
@@ -53,35 +72,60 @@ A dense solution of this problem would cost $O(N^3 n^3)$ operations and $O(N^2 n
 
 <Proof>
 
-Expand the cost [](eq:bt-cost). The transition term $\tfrac{1}{2} \norm{x_k - F_k x_{k-1} - u_k}_{Q_k}^2$ contributes $Q_k^\inv$ to block $(k, k)$, $F_k^\T Q_k^\inv F_k$ to block $(k-1, k-1)$, $-Q_k^\inv F_k$ to block $(k, k-1)$ and its transpose to block $(k-1, k)$, and $Q_k^\inv u_k$ and $-F_k^\T Q_k^\inv u_k$ to $\eta_k$ and $\eta_{k-1}$. The measurement term contributes $H_k^\T R_k^\inv H_k$ to block $(k, k)$ and $H_k^\T R_k^\inv y_k$ to $\eta_k$, and the prior term contributes $P_0^\inv$ and $P_0^\inv m_0$ at $k = 0$. No term involves two states that are not consecutive.
+Expand the cost [](eq:bt-cost).
+The transition term $\tfrac{1}{2} \norm{x_k - F_k x_{k-1} - u_k}_{Q_k}^2$ contributes $Q_k^\inv$ to block $(k, k)$, $F_k^\T Q_k^\inv F_k$ to block $(k-1, k-1)$, $-Q_k^\inv F_k$ to block $(k, k-1)$ and its transpose to block $(k-1, k)$, and $Q_k^\inv u_k$ and $-F_k^\T Q_k^\inv u_k$ to $\eta_k$ and $\eta_{k-1}$.
+The measurement term contributes $H_k^\T R_k^\inv H_k$ to block $(k, k)$ and $H_k^\T R_k^\inv y_k$ to $\eta_k$, and the prior term contributes $P_0^\inv$ and $P_0^\inv m_0$ at $k = 0$.
+No term involves two states that are not consecutive.
 
 </Proof>
 
-The block tridiagonal structure is the Markov property seen through [%full](statement:gv-sparsity). Under the posterior, $\bfx_j$ and $\bfx_k$ with $\abs{j - k} \ge 2$ are conditionally independent given all the other states, so the corresponding block of the information matrix vanishes. The covariance, by contrast, is dense. Already under the prior, $\Cov(\bfx_j, \bfx_k) = F_{j \leftarrow k} P_k$ by [%full](statement:ss-lg-moments), which is generally nonzero for all $j$ and $k$. The posterior covariance $\Lambda^\inv$ is similarly dense: in a random walk, the position at the first time is correlated with the position at the last. Information is local, while correlation propagates along the chain.
+The block tridiagonal structure is the Markov property seen through [%full](statement:gv-sparsity).
+Under the posterior, $\bfx_j$ and $\bfx_k$ with $\abs{j - k} \ge 2$ are conditionally independent given all the other states, so the corresponding block of the information matrix vanishes.
+The covariance, by contrast, is dense.
+Already under the prior, $\Cov(\bfx_j, \bfx_k) = F_{j \leftarrow k} P_k$ by [%full](statement:ss-lg-moments), which is generally nonzero for all $j$ and $k$.
+The posterior covariance $\Lambda^\inv$ is similarly dense: in a random walk, the position at the first time is correlated with the position at the last.
+Information is local, while correlation propagates along the chain.
 
 <SparsityPlot>
 
-The posterior of a constant-velocity trajectory ([%full](statement:ss-cv), step $1$, sixteen times, position measured at times $1$ to $15$ with noise standard deviation $r$, and a vague prior at time $0$). Each cell is a $1 \times 1$ entry, the grid marks the $2 \times 2$ blocks of one time step, and opacity shows the magnitude after scaling to unit diagonal. Left: the information matrix, block tridiagonal whatever the parameters. Right: its inverse, the posterior covariance, which is dense. Small process noise $q$ makes the trajectory nearly a straight line and the correlations long-ranged; large $q$ or precise measurements make them decay quickly, but they never vanish.
+The posterior of a constant-velocity trajectory ([%full](statement:ss-cv), step $1$, sixteen times, position measured at times $1$ to $15$ with noise standard deviation $r$, and a vague prior at time $0$).
+Each cell is a $1 \times 1$ entry, the grid marks the $2 \times 2$ blocks of one time step, and opacity shows the magnitude after scaling to unit diagonal.
+Left: the information matrix, block tridiagonal whatever the parameters.
+Right: its inverse, the posterior covariance, which is dense.
+Small process noise $q$ makes the trajectory nearly a straight line and the correlations long-ranged; large $q$ or precise measurements make them decay quickly, but they never vanish.
 
 </SparsityPlot>
 
-This contrast is the basic computational fact of the subject. Everything is cheap in information form and expensive in covariance form, as long as only the mean and a few covariance blocks are needed and not the whole covariance matrix.
+This contrast is the basic computational fact of the subject.
+Everything is cheap in information form and expensive in covariance form, as long as only the mean and a few covariance blocks are needed and not the whole covariance matrix.
 
 # Elimination along the chain
 
-The posterior mean solves $\Lambda x = \eta$. As in [](chap:numerical-least-squares), this is done by a Cholesky factorisation, which for a block-tridiagonal matrix is especially simple.
+The posterior mean solves $\Lambda x = \eta$.
+As in [](chap:numerical-least-squares), this is done by a Cholesky factorisation, which for a block-tridiagonal matrix is especially simple.
 
 <Statement {...blockCholesky} />
 
 <Proof>
 
-Apply the recursion of [%full](statement:nl-cholesky) with the first block in the role of the scalar pivot. Factor $\Lambda_{00} = L_{00} L_{00}^\T$. The first block column of $L$ is $\Lambda_{\cdot, 0} L_{00}^\invT$, which is nonzero only in blocks $0$ and $1$ because $\Lambda_{j0} = 0$ for $j \ge 2$, and $L_{10} L_{10}^\T = \Lambda_{10} \Lambda_{00}^\inv \Lambda_{01}$. The Schur complement of $\Lambda_{00}$ in $\Lambda$ differs from the trailing submatrix only in its first block, which becomes $\Lambda_{11} - \Lambda_{10} S_0^\inv \Lambda_{01} = S_1$. So it is again block tridiagonal, positive definite by [%full](statement:gv-schur-factor), with leading block $S_1$. Induction on $N$ completes the proof. Each step factors one $n \times n$ block and forms a few $n \times n$ products, at cost $O(n^3)$.
+Apply the recursion of [%full](statement:nl-cholesky) with the first block in the role of the scalar pivot.
+Factor $\Lambda_{00} = L_{00} L_{00}^\T$.
+The first block column of $L$ is $\Lambda_{\cdot, 0} L_{00}^\invT$, which is nonzero only in blocks $0$ and $1$ because $\Lambda_{j0} = 0$ for $j \ge 2$, and $L_{10} L_{10}^\T = \Lambda_{10} \Lambda_{00}^\inv \Lambda_{01}$.
+The Schur complement of $\Lambda_{00}$ in $\Lambda$ differs from the trailing submatrix only in its first block, which becomes $\Lambda_{11} - \Lambda_{10} S_0^\inv \Lambda_{01} = S_1$.
+So it is again block tridiagonal, positive definite by [%full](statement:gv-schur-factor), with leading block $S_1$.
+Induction on $N$ completes the proof.
+Each step factors one $n \times n$ block and forms a few $n \times n$ products, at cost $O(n^3)$.
 
 </Proof>
 
-No *fill-in* occurs: the factor has nonzero blocks only where $\Lambda$ does. The mean is then found by forward substitution $L z = \eta$ and back substitution $L^\T x = z$, each at cost $O(N n^2)$. The total cost, $O(N n^3)$ time and $O(N n^2)$ storage, is linear in the length of the trajectory.
+No *fill-in* occurs: the factor has nonzero blocks only where $\Lambda$ does.
+The mean is then found by forward substitution $L z = \eta$ and back substitution $L^\T x = z$, each at cost $O(N n^2)$.
+The total cost, $O(N n^3)$ time and $O(N n^2)$ storage, is linear in the length of the trajectory.
 
-The factorisation was described as an algorithm. By [%full](statement:nl-cholesky-conditionals) and part 2 of [%full](statement:gv-information), it is also a sequence of probabilistic operations: eliminating the block $x_0$ is integrating out $\bfx_0$, and the Schur complement that remains is the information matrix of the marginal posterior of $\bfx_{1:N}$. Eliminating in the natural order $0, 1, \dots, N$ therefore marches forward in time, integrating out the past. The next theorem identifies what is computed at each step.
+The factorisation was described as an algorithm.
+By [%full](statement:nl-cholesky-conditionals) and part 2 of [%full](statement:gv-information), it is also a sequence of probabilistic operations: eliminating the block $x_0$ is integrating out $\bfx_0$, and the Schur complement that remains is the information matrix of the marginal posterior of $\bfx_{1:N}$.
+Eliminating in the natural order $0, 1, \dots, N$ therefore marches forward in time, integrating out the past.
+The next theorem identifies what is computed at each step.
 
 <Statement {...elimination} />
 
@@ -93,35 +137,54 @@ $$
 	\Big[ p_0(x_0) \prod_{j \le k} f_j(x_{j-1}, x_j) \, g_j(x_j, y_j) \Big] \cdot \Big[ \prod_{j > k} f_j(x_{j-1}, x_j) \, g_j(x_j, y_j) \Big].
 $$
 
-The first bracket is the joint density of $(\bfx_{0:k}, \bfy_{1:k})$, by [%full](statement:ss-joint) for the model stopped at time $k$. Integrating out $x_{0:k-1}$ (Tonelli) therefore turns it into $p_{\bfx_k, \bfy_{1:k}}(x_k, y_{1:k})$, which as a function of $x_k$ is proportional to the filtering density $\varphi(x_k; \hat x_{k \mid k}, P_{k \mid k})$. The second bracket does not involve $x_{0:k-1}$. Hence the marginal posterior density of $\bfx_{k:N}$ is proportional to
+The first bracket is the joint density of $(\bfx_{0:k}, \bfy_{1:k})$, by [%full](statement:ss-joint) for the model stopped at time $k$.
+Integrating out $x_{0:k-1}$ (Tonelli) therefore turns it into $p_{\bfx_k, \bfy_{1:k}}(x_k, y_{1:k})$, which as a function of $x_k$ is proportional to the filtering density $\varphi(x_k; \hat x_{k \mid k}, P_{k \mid k})$.
+The second bracket does not involve $x_{0:k-1}$.
+Hence the marginal posterior density of $\bfx_{k:N}$ is proportional to
 
 $$
 	\varphi(x_k; \hat x_{k \mid k}, P_{k \mid k}) \, \varphi(x_{k+1}; F_{k+1} x_k + u_{k+1}, Q_{k+1}) \cdot (\text{terms without } x_k). @tag(bt-marginal)
 $$
 
-By [%full](statement:ep-conditional-density), the conditional density of $\bfx_k$ given $\bfx_{k+1:N} = x_{k+1:N}$ and the measurements is proportional, in $x_k$, to the first two factors. This is the posterior of a Gaussian prior $\calN(\hat x_{k \mid k}, P_{k \mid k})$ updated by the linear-Gaussian “measurement” $x_{k+1} - u_{k+1} = F_{k+1} x_k + \text{noise}$ with noise covariance $Q_{k+1}$. By [%full](statement:gv-linear-update), its information matrix is $P_{k \mid k}^\inv + F_{k+1}^\T Q_{k+1}^\inv F_{k+1}$ and its mean is
+By [%full](statement:ep-conditional-density), the conditional density of $\bfx_k$ given $\bfx_{k+1:N} = x_{k+1:N}$ and the measurements is proportional, in $x_k$, to the first two factors.
+This is the posterior of a Gaussian prior $\calN(\hat x_{k \mid k}, P_{k \mid k})$ updated by the linear-Gaussian “measurement” $x_{k+1} - u_{k+1} = F_{k+1} x_k + \text{noise}$ with noise covariance $Q_{k+1}$.
+By [%full](statement:gv-linear-update), its information matrix is $P_{k \mid k}^\inv + F_{k+1}^\T Q_{k+1}^\inv F_{k+1}$ and its mean is
 
 $$
 	\hat x_{k \mid k} + P_{k \mid k} F_{k+1}^\T \big( F_{k+1} P_{k \mid k} F_{k+1}^\T + Q_{k+1} \big)^\inv \big( x_{k+1} - u_{k+1} - F_{k+1} \hat x_{k \mid k} \big),
 $$
 
-which is the stated law. For $k = N$ the marginal of $\bfx_N$ is the filtering law itself.
+which is the stated law.
+For $k = N$ the marginal of $\bfx_N$ is the filtering law itself.
 
-By [%full](statement:bt-block-cholesky) and part 2 of [%full](statement:gv-information), the Schur complement remaining after eliminating $x_{0:k-1}$ is the information matrix of the marginal posterior of $\bfx_{k:N}$, and its leading block is $S_k$. By part 1 of [%full](statement:gv-information), that leading block is the information matrix of the conditional law of $\bfx_k$ given $\bfx_{k+1:N}$, just computed. This proves the formula for $S_k$.
+By [%full](statement:bt-block-cholesky) and part 2 of [%full](statement:gv-information), the Schur complement remaining after eliminating $x_{0:k-1}$ is the information matrix of the marginal posterior of $\bfx_{k:N}$, and its leading block is $S_k$.
+By part 1 of [%full](statement:gv-information), that leading block is the information matrix of the conditional law of $\bfx_k$ given $\bfx_{k+1:N}$, just computed.
+This proves the formula for $S_k$.
 
-Finally, the conditional mean of $\bfx_k$ given $\bfx_{k+1:N}$ and the measurements depends on $\bfx_{k+1}$ only, and affinely. Taking conditional expectations given the measurements (the tower property) gives the recursion for the smoothed means.
+Finally, the conditional mean of $\bfx_k$ given $\bfx_{k+1:N}$ and the measurements depends on $\bfx_{k+1}$ only, and affinely.
+Taking conditional expectations given the measurements (the tower property) gives the recursion for the smoothed means.
 
 </Proof>
 
-The theorem deserves to be read slowly. The forward pass of the factorisation computes, block by block, the pivots $S_k$. Subtracting the known term $F_{k+1}^\T Q_{k+1}^\inv F_{k+1}$ leaves $P_{k \mid k}^\inv$, the information matrix of the filtering law. Written out, the recursion of [%full](statement:bt-block-cholesky) becomes
+The theorem deserves to be read slowly.
+The forward pass of the factorisation computes, block by block, the pivots $S_k$.
+Subtracting the known term $F_{k+1}^\T Q_{k+1}^\inv F_{k+1}$ leaves $P_{k \mid k}^\inv$, the information matrix of the filtering law.
+Written out, the recursion of [%full](statement:bt-block-cholesky) becomes
 
 $$
 	P_{k \mid k}^\inv = \underbrace{\Big( Q_k^\inv - Q_k^\inv F_k S_{k-1}^\inv F_k^\T Q_k^\inv \Big)}_{= P_{k \mid k-1}^\inv \text{ by Woodbury}} + H_k^\T R_k^\inv H_k ,
 $$
 
-where the identification of the bracket is the Woodbury identity ([%full](statement:gv-woodbury)) applied to $(Q_k + F_k P_{k-1 \mid k-1} F_k^\T)^\inv$. This is a *prediction* (propagate the previous filtering law through the dynamics) followed by an *update* (add the information of the new measurement). The same holds for the forward substitution, which produces the information vectors of the filtering laws. The forward pass of the Cholesky factorisation is therefore, line by line, a filter: the *information filter* of [](chap:kalman-filter).
+where the identification of the bracket is the Woodbury identity ([%full](statement:gv-woodbury)) applied to $(Q_k + F_k P_{k-1 \mid k-1} F_k^\T)^\inv$.
+This is a *prediction* (propagate the previous filtering law through the dynamics) followed by an *update* (add the information of the new measurement).
+The same holds for the forward substitution, which produces the information vectors of the filtering laws.
+The forward pass of the Cholesky factorisation is therefore, line by line, a filter: the *information filter* of [](chap:kalman-filter).
 
-The back substitution starts from the filtering mean at the final time, which is also the smoothed mean there, since at the final time all measurements have been used. It then steps backwards, correcting each filtering mean by the gain $G_k$ times the difference between the smoothed and the predicted next state. This is the *Rauch–Tung–Striebel smoother* [](cite:rauch1965), whose gain $G_k$ is the *smoother gain*. In the language of [%full](statement:nl-cholesky-conditionals), the Cholesky factor stores a chain of conditional laws, of $\bfx_k$ given $\bfx_{k+1}$, and back substitution evaluates their means from the last to the first. In the language of Part IV, it is a *Bayes network* that is a chain.
+The back substitution starts from the filtering mean at the final time, which is also the smoothed mean there, since at the final time all measurements have been used.
+It then steps backwards, correcting each filtering mean by the gain $G_k$ times the difference between the smoothed and the predicted next state.
+This is the *Rauch–Tung–Striebel smoother* [](cite:rauch1965), whose gain $G_k$ is the *smoother gain*.
+In the language of [%full](statement:nl-cholesky-conditionals), the Cholesky factor stores a chain of conditional laws, of $\bfx_k$ given $\bfx_{k+1}$, and back substitution evaluates their means from the last to the first.
+In the language of Part IV, it is a *Bayes network* that is a chain.
 
 Covariances follow by the same reasoning.
 
@@ -129,7 +192,9 @@ Covariances follow by the same reasoning.
 
 <Proof>
 
-Write $\EE_y$ and $\Cov_y$ for conditional expectation and covariance given $\bfy_{1:N} = y$. By the theorem, $\bfx_k = \hat x_{k \mid k} + G_k (\bfx_{k+1} - \hat x_{k+1 \mid k}) + \bfe_k$, where under the posterior $\bfe_k$ has law $\calN(0, S_k^\inv)$ conditionally on $\bfx_{k+1:N}$, hence is independent of $\bfx_{k+1}$. So, by the law of total covariance,
+Write $\EE_y$ and $\Cov_y$ for conditional expectation and covariance given $\bfy_{1:N} = y$.
+By the theorem, $\bfx_k = \hat x_{k \mid k} + G_k (\bfx_{k+1} - \hat x_{k+1 \mid k}) + \bfe_k$, where under the posterior $\bfe_k$ has law $\calN(0, S_k^\inv)$ conditionally on $\bfx_{k+1:N}$, hence is independent of $\bfx_{k+1}$.
+So, by the law of total covariance,
 
 $$
 	P_{k \mid N} = S_k^\inv + G_k P_{k+1 \mid N} G_k^\T
@@ -155,18 +220,39 @@ and substituting gives the formula.
 
 </Proof>
 
-The recursion computes the diagonal blocks and the first off-diagonal blocks of the posterior covariance, the blocks matching the nonzero pattern of $\Lambda$, in $O(N n^3)$ operations, without forming the dense $\Lambda^\inv$. Any further block follows from $\Cov_y(\bfx_j, \bfx_k) = G_j G_{j+1} \cdots G_{k-1} P_{k \mid N}$ for $j < k$, by iterating the same argument. These are the blocks that most applications need.
+The recursion computes the diagonal blocks and the first off-diagonal blocks of the posterior covariance, the blocks matching the nonzero pattern of $\Lambda$, in $O(N n^3)$ operations, without forming the dense $\Lambda^\inv$.
+Any further block follows from $\Cov_y(\bfx_j, \bfx_k) = G_j G_{j+1} \cdots G_{k-1} P_{k \mid N}$ for $j < k$, by iterating the same argument.
+These are the blocks that most applications need.
 
 # Other orders and other factorisations
 
-Nothing forced the natural order. Eliminating in the order $N, N-1, \dots, 0$ is equally efficient, again produces no fill-in, and computes by the same argument, up to a known term, a *backward* information filter: the information about $\bfx_k$ carried by the measurements $\bfy_{k:N}$ from time $k$ onwards. It is the second ingredient of the *two-filter smoother* of [](chap:smoothing). Eliminating the middle state first and working outwards is also possible. For a chain, every order that eliminates an end of the remaining chain at each step produces no fill-in. Eliminating an interior state creates one block of fill-in, a new link between its two neighbours, and the remaining problem is again a chain. For more complicated dependency structures the order matters greatly, which is the subject of [](chap:elimination).
+Nothing forced the natural order.
+Eliminating in the order $N, N-1, \dots, 0$ is equally efficient, again produces no fill-in, and computes by the same argument, up to a known term, a *backward* information filter: the information about $\bfx_k$ carried by the measurements $\bfy_{k:N}$ from time $k$ onwards.
+It is the second ingredient of the *two-filter smoother* of [](chap:smoothing).
+Eliminating the middle state first and working outwards is also possible.
+For a chain, every order that eliminates an end of the remaining chain at each step produces no fill-in.
+Eliminating an interior state creates one block of fill-in, a new link between its two neighbours, and the remaining problem is again a chain.
+For more complicated dependency structures the order matters greatly, which is the subject of [](chap:elimination).
 
-Nor is Cholesky necessary. The QR factorisation of the whitened system [](eq:bt-system), with rows ordered by time, produces the same triangular factor (up to signs) without forming $\Lambda$, as in [%full](statement:nl-qr). Its sparsity is the same, and processing the rows time step by time step gives the *square-root information filter and smoother* of [](chap:square-root-estimation).
+Nor is Cholesky necessary.
+The QR factorisation of the whitened system [](eq:bt-system), with rows ordered by time, produces the same triangular factor (up to signs) without forming $\Lambda$, as in [%full](statement:nl-qr).
+Its sparsity is the same, and processing the rows time step by time step gives the *square-root information filter and smoother* of [](chap:square-root-estimation).
 
-Finally, the batch formulation is what generalises. For nonlinear models, the cost [](eq:bt-cost) becomes a nonlinear least-squares problem in the trajectory. Gauss–Newton's method ([](chap:nonlinear-least-squares)) then solves a sequence of linear problems of exactly the form treated here, each with a block-tridiagonal information matrix, each by one sparse factorisation. When the state includes landmarks observed from many times, the information matrix is no longer tridiagonal, but it remains sparse. Its pattern is the graph of the model, and Part IV develops the general theory.
+Finally, the batch formulation is what generalises.
+For nonlinear models, the cost [](eq:bt-cost) becomes a nonlinear least-squares problem in the trajectory.
+Gauss–Newton's method ([](chap:nonlinear-least-squares)) then solves a sequence of linear problems of exactly the form treated here, each with a block-tridiagonal information matrix, each by one sparse factorisation.
+When the state includes landmarks observed from many times, the information matrix is no longer tridiagonal, but it remains sparse.
+Its pattern is the graph of the model, and Part IV develops the general theory.
 
 # Summary
 
-In a linear-Gaussian state-space model, the joint smoothing law of the trajectory is the Gaussian whose mean minimises the least-squares cost [](eq:bt-cost) and whose information matrix is the Gram matrix of the whitened lifted system ([%full](statement:bt-lifted)). That information matrix is block tridiagonal, the Markov property expressed through the zeros of a precision matrix, while the covariance is dense ([%full](statement:bt-tridiagonal)). Its Cholesky factor is block bidiagonal, with no fill-in, and costs $O(N n^3)$ ([%full](statement:bt-block-cholesky)).
+In a linear-Gaussian state-space model, the joint smoothing law of the trajectory is the Gaussian whose mean minimises the least-squares cost [](eq:bt-cost) and whose information matrix is the Gram matrix of the whitened lifted system ([%full](statement:bt-lifted)).
+That information matrix is block tridiagonal, the Markov property expressed through the zeros of a precision matrix, while the covariance is dense ([%full](statement:bt-tridiagonal)).
+Its Cholesky factor is block bidiagonal, with no fill-in, and costs $O(N n^3)$ ([%full](statement:bt-block-cholesky)).
 
-Forward elimination in time order integrates out the past one state at a time. Its pivots are the filtering information matrices plus a known term, and its recursion is a prediction followed by a measurement update, the information filter. Back substitution evaluates the chain of conditional laws of $\bfx_k$ given $\bfx_{k+1}$ and yields the smoothed means by the Rauch–Tung–Striebel recursion ([%full](statement:bt-elimination)). The smoothed covariances follow by the law of total covariance ([%full](statement:bt-smoothed-cov)). Filtering and smoothing are thus the two halves of one sparse factorisation. The next chapter studies the first half on its own, as an algorithm that runs forward in time as the measurements arrive.
+Forward elimination in time order integrates out the past one state at a time.
+Its pivots are the filtering information matrices plus a known term, and its recursion is a prediction followed by a measurement update, the information filter.
+Back substitution evaluates the chain of conditional laws of $\bfx_k$ given $\bfx_{k+1}$ and yields the smoothed means by the Rauch–Tung–Striebel recursion ([%full](statement:bt-elimination)).
+The smoothed covariances follow by the law of total covariance ([%full](statement:bt-smoothed-cov)).
+Filtering and smoothing are thus the two halves of one sparse factorisation.
+The next chapter studies the first half on its own, as an algorithm that runs forward in time as the measurements arrive.

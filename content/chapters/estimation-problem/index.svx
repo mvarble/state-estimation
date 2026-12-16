@@ -18,28 +18,45 @@ title: The estimation problem
 	import * as gaussScalar from './statements/ep-gauss-scalar.md';
 </script>
 
-State estimation begins with a probability model. In it, a quantity of interest (the *state*) and the data available about it (the *measurements*) are both uncertain quantities on one probability space. The goal is to say what the measurements reveal about the state. This chapter sets up that model, fixes the notation used for the rest of the book, and states the two facts on which everything later rests. The first is Bayes' formula for densities, which turns a model specified as “a prior law for the state and a law for the measurements given the state” into the conditional law of the state given the measurements. The second is the decision-theoretic description of estimators, which says what it means for a function of the measurements to be a good guess of the state, and identifies the guesses that later chapters compute: the conditional mean and the posterior mode.
+State estimation begins with a probability model.
+In it, a quantity of interest (the *state*) and the data available about it (the *measurements*) are both uncertain quantities on one probability space.
+The goal is to say what the measurements reveal about the state.
+This chapter sets up that model, fixes the notation used for the rest of the book, and states the two facts on which everything later rests.
+The first is Bayes' formula for densities, which turns a model specified as “a prior law for the state and a law for the measurements given the state” into the conditional law of the state given the measurements.
+The second is the decision-theoretic description of estimators, which says what it means for a function of the measurements to be a good guess of the state, and identifies the guesses that later chapters compute: the conditional mean and the posterior mode.
 
-The probability itself is assumed: laws, densities, the Radon–Nikodym theorem, conditional expectation, and regular conditional distributions on standard Borel spaces. What is new here is the vocabulary of estimation, which is introduced with its probabilistic meaning made explicit, and the notation, which is stricter than is usual in the subject.
+The probability itself is assumed: laws, densities, the Radon–Nikodym theorem, conditional expectation, and regular conditional distributions on standard Borel spaces.
+What is new here is the vocabulary of estimation, which is introduced with its probabilistic meaning made explicit, and the notation, which is stricter than is usual in the subject.
 
 # The probability model
 
-Everything in this book takes place on a single probability space $(\Omega, \scrF, \rmP)$. Nothing is ever said about $\Omega$ itself. As usual in probability, only the laws of the measurable maps defined on it matter.
+Everything in this book takes place on a single probability space $(\Omega, \scrF, \rmP)$.
+Nothing is ever said about $\Omega$ itself.
+As usual in probability, only the laws of the measurable maps defined on it matter.
 
 <Statement {...quantity} />
 
-The word “quantity” is chosen deliberately in place of “random variable”. The state of a robot at a given instant (its position and orientation, say) is not random in any physical sense. It is a definite thing that the estimator does not know. The probability model encodes the estimator's uncertainty about it, and the term *uncertain quantity* keeps that reading in view without changing any of the mathematics.
+The word “quantity” is chosen deliberately in place of “random variable”.
+The state of a robot at a given instant (its position and orientation, say) is not random in any physical sense.
+It is a definite thing that the estimator does not know.
+The probability model encodes the estimator's uncertainty about it, and the term *uncertain quantity* keeps that reading in view without changing any of the mathematics.
 
-The book uses a fixed typographical convention, which makes it possible to tell at a glance what kind of object a symbol denotes. For each letter, say “x”:
+The book uses a fixed typographical convention, which makes it possible to tell at a glance what kind of object a symbol denotes.
+For each letter, say “x”:
 
 - $\bbX$ is a space, equipped with a σ-algebra $\scrX$; in most of the book $\bbX = \bbR^n$ with its Borel sets, and in Part V it is a Lie group;
 - $x \in \bbX$ is a point of that space, an ordinary deterministic value;
 - $\bfx : \Omega \to \bbX$ is an uncertain quantity taking values in $\bbX$;
 - $\mu_{\bfx}$ is the law of $\bfx$, and $p_{\bfx}$ is its density with respect to a reference measure fixed in advance.
 
-Thus “$\bfx = x$” is an event, the set of $\omega$ with $\bfx(\omega) = x$, and the expression $p_{\bfx}(x)$ is the value of the density of $\bfx$ at the point $x$. Pairs of quantities are quantities: $(\bfx, \bfy) : \Omega \to \bbX \times \bbY$ is measurable for the product σ-algebra $\scrX \otimes \scrY$, and its law $\mu_{\bfx, \bfy}$ is the *joint law* of $\bfx$ and $\bfy$. When $\bbX = \bbR^n$ and $\bbY = \bbR^m$, the pair $(x, y)$ is also the column vector of $\bbR^{n + m}$ with $x$ above $y$: throughout the book, a tuple written with commas stacks its entries.
+Thus “$\bfx = x$” is an event, the set of $\omega$ with $\bfx(\omega) = x$, and the expression $p_{\bfx}(x)$ is the value of the density of $\bfx$ at the point $x$.
+Pairs of quantities are quantities: $(\bfx, \bfy) : \Omega \to \bbX \times \bbY$ is measurable for the product σ-algebra $\scrX \otimes \scrY$, and its law $\mu_{\bfx, \bfy}$ is the *joint law* of $\bfx$ and $\bfy$.
+When $\bbX = \bbR^n$ and $\bbY = \bbR^m$, the pair $(x, y)$ is also the column vector of $\bbR^{n + m}$ with $x$ above $y$: throughout the book, a tuple written with commas stacks its entries.
 
-A measure $\mu$ is written with a placeholder for its argument, as $\mu(\rmd x)$. The placeholder makes integrals and Radon–Nikodym derivatives easy to write: $\int f(x) \, \mu(\rmd x)$ is the integral of $f$ against $\mu$, and “$\nu(\rmd x) = p(x) \, \mu(\rmd x)$” says that $\nu$ has density $p$ with respect to $\mu$. Lebesgue measure on $\bbR^n$ is then simply $\rmd x$. With this convention the change-of-variables formula for image measures (sometimes called the law of the unconscious statistician) reads
+A measure $\mu$ is written with a placeholder for its argument, as $\mu(\rmd x)$.
+The placeholder makes integrals and Radon–Nikodym derivatives easy to write: $\int f(x) \, \mu(\rmd x)$ is the integral of $f$ against $\mu$, and “$\nu(\rmd x) = p(x) \, \mu(\rmd x)$” says that $\nu$ has density $p$ with respect to $\mu$.
+Lebesgue measure on $\bbR^n$ is then simply $\rmd x$.
+With this convention the change-of-variables formula for image measures (sometimes called the law of the unconscious statistician) reads
 
 $$
 	\EE f(\bfx) = \int_\Omega f\big(\bfx(\omega)\big) \, \rmP(\rmd \omega) = \int_{\bbX} f(x) \, \mu_{\bfx}(\rmd x) @tag(ep-image-measure)
@@ -49,24 +66,44 @@ for every measurable $f : \bbX \to [0, \infty]$, and for every $f$ for which eit
 
 ## The objects of an estimation problem
 
-An estimation problem has two uncertain quantities with distinguished roles. The *state* $\bfx$, with values in a *state space* $\bbX$, is what is to be determined. The *measurement* $\bfy$, with values in a *measurement space* $\bbY$, is what is observed. In later chapters both are large composite objects. The state may be a whole trajectory of a vehicle together with the positions of landmarks it has seen, and the measurement may be all the sensor readings it has taken. Then $\bbX$ and $\bbY$ are high-dimensional, but nothing in the present chapter depends on their structure.
+An estimation problem has two uncertain quantities with distinguished roles.
+The *state* $\bfx$, with values in a *state space* $\bbX$, is what is to be determined.
+The *measurement* $\bfy$, with values in a *measurement space* $\bbY$, is what is observed.
+In later chapters both are large composite objects.
+The state may be a whole trajectory of a vehicle together with the positions of landmarks it has seen, and the measurement may be all the sensor readings it has taken.
+Then $\bbX$ and $\bbY$ are high-dimensional, but nothing in the present chapter depends on their structure.
 
-The problem is this. A value $y \in \bbY$ of $\bfy$ is observed. What should be concluded about $\bfx$? Probability answers with the conditional law of $\bfx$ given $\bfy$, evaluated at $y$. Estimation asks further for a single point of $\bbX$ that summarises that law, and for a description of how much uncertainty remains. The rest of this chapter makes each of these precise.
+The problem is this.
+A value $y \in \bbY$ of $\bfy$ is observed.
+What should be concluded about $\bfx$?
+Probability answers with the conditional law of $\bfx$ given $\bfy$, evaluated at $y$.
+Estimation asks further for a single point of $\bbX$ that summarises that law, and for a description of how much uncertainty remains.
+The rest of this chapter makes each of these precise.
 
 # Densities and reference measures
 
-Almost every law in this book has a density, and almost every computation is a computation with densities. It is worth being exact about what a density is, because the abuses of notation common in the estimation literature come precisely from forgetting it.
+Almost every law in this book has a density, and almost every computation is a computation with densities.
+It is worth being exact about what a density is, because the abuses of notation common in the estimation literature come precisely from forgetting it.
 
 <Statement {...density} />
 
 Three features of this definition matter later.
 
 <!-- notation: deliberate -->
-First, a density is a *function*. It is a single object $p_{\bfx}$, defined (up to a $\lambda$-null set) on all of $\bbX$, and $p_{\bfx}(x)$ is its value at one point. Accordingly this book never names a density by its argument. The widespread convention in which $p(x)$ and $p(y)$ denote the densities of two different quantities, and $p(x \mid y)$ yet a third function, is replaced throughout by subscripts naming the quantity: $p_{\bfx}$, $p_{\bfy}$, $p_{\bfx \mid \bfy}$. Then $p_{\bfx}(x)$ and $p_{\bfx}(x')$ are the same function at two points, and the expression $p_{\bfx}(y)$, though unusual, is perfectly meaningful.
+First, a density is a *function*.
+It is a single object $p_{\bfx}$, defined (up to a $\lambda$-null set) on all of $\bbX$, and $p_{\bfx}(x)$ is its value at one point.
+Accordingly this book never names a density by its argument.
+The widespread convention in which $p(x)$ and $p(y)$ denote the densities of two different quantities, and $p(x \mid y)$ yet a third function, is replaced throughout by subscripts naming the quantity: $p_{\bfx}$, $p_{\bfy}$, $p_{\bfx \mid \bfy}$.
+Then $p_{\bfx}(x)$ and $p_{\bfx}(x')$ are the same function at two points, and the expression $p_{\bfx}(y)$, though unusual, is perfectly meaningful.
 
-Second, a density is determined only $\lambda$-almost everywhere. Its value at a single point therefore has no meaning until a version has been chosen. In nearly all of what follows the densities have continuous versions, and those are used without comment, but the posterior mode below is a point evaluation and depends on this choice.
+Second, a density is determined only $\lambda$-almost everywhere.
+Its value at a single point therefore has no meaning until a version has been chosen.
+In nearly all of what follows the densities have continuous versions, and those are used without comment, but the posterior mode below is a point evaluation and depends on this choice.
 
-Third, a density depends on the reference measure $\lambda$. On $\bbR^n$ the reference measure is always Lebesgue measure unless something else is said. But “the” density of a quantity changes if the quantity is described in different coordinates, as the next proposition shows. On a Lie group (Part V) there is no Lebesgue measure at all, and the choice of reference measure becomes a genuine modelling decision.
+Third, a density depends on the reference measure $\lambda$.
+On $\bbR^n$ the reference measure is always Lebesgue measure unless something else is said.
+But “the” density of a quantity changes if the quantity is described in different coordinates, as the next proposition shows.
+On a Lie group (Part V) there is no Lebesgue measure at all, and the choice of reference measure becomes a genuine modelling decision.
 
 <Statement {...changeOfVariables} />
 
@@ -78,29 +115,44 @@ $$
 	\mu_{\bfy}(B) = \rmP\big(g(\bfx) \in B\big) = \mu_{\bfx}\big(g^\inv(B)\big) = \int_{g^\inv(B)} p_{\bfx}(x) \, \rmd x.
 $$
 
-The change-of-variables theorem for $C^1$ diffeomorphisms between open subsets of $\bbR^n$, applied with the substitution $x = g^\inv(y)$, rewrites the last integral as $\int_B p_{\bfx}(g^\inv(y)) \abs{\det D g^\inv(y)} \, \rmd y$. Since $\bfy$ takes values in $V$, $\mu_{\bfy}(\bbR^n \setminus V) = 0$.
+The change-of-variables theorem for $C^1$ diffeomorphisms between open subsets of $\bbR^n$, applied with the substitution $x = g^\inv(y)$, rewrites the last integral as $\int_B p_{\bfx}(g^\inv(y)) \abs{\det D g^\inv(y)} \, \rmd y$.
+Since $\bfy$ takes values in $V$, $\mu_{\bfy}(\bbR^n \setminus V) = 0$.
 
 </Proof>
 
-The factor $\abs{\det Dg^\inv(y)}$ is the whole point. A density is not a function on the state space that can be read in any coordinates. It is a ratio of two measures, and changing coordinates changes the reference measure's description, so it changes the ratio. Quantities computed from integrals of densities, such as probabilities and expectations, are unaffected. Quantities computed from point values of densities, such as their maxima, are not. [](sec:the-posterior-mode) shows what this means for estimators.
+The factor $\abs{\det Dg^\inv(y)}$ is the whole point.
+A density is not a function on the state space that can be read in any coordinates.
+It is a ratio of two measures, and changing coordinates changes the reference measure's description, so it changes the ratio.
+Quantities computed from integrals of densities, such as probabilities and expectations, are unaffected.
+Quantities computed from point values of densities, such as their maxima, are not.
+[](sec:the-posterior-mode) shows what this means for estimators.
 
 # Conditioning
 
-The conditional law of $\bfx$ given $\bfy$ is formalised by a regular conditional distribution. This is a map $\mu_{\bfx \mid \bfy} : \scrX \times \bbY \to [0, 1]$, written with its placeholder as $\mu_{\bfx \mid \bfy}(\rmd x \mid y)$, with the following properties. For each $y$, the map $A \mapsto \mu_{\bfx \mid \bfy}(A \mid y)$ is a probability measure. For each $A$, the map $y \mapsto \mu_{\bfx \mid \bfy}(A \mid y)$ is measurable. And
+The conditional law of $\bfx$ given $\bfy$ is formalised by a regular conditional distribution.
+This is a map $\mu_{\bfx \mid \bfy} : \scrX \times \bbY \to [0, 1]$, written with its placeholder as $\mu_{\bfx \mid \bfy}(\rmd x \mid y)$, with the following properties.
+For each $y$, the map $A \mapsto \mu_{\bfx \mid \bfy}(A \mid y)$ is a probability measure.
+For each $A$, the map $y \mapsto \mu_{\bfx \mid \bfy}(A \mid y)$ is measurable.
+And
 
 $$
 	\rmP(\bfx \in A, \, \bfy \in B) = \int_B \mu_{\bfx \mid \bfy}(A \mid y) \, \mu_{\bfy}(\rmd y), \qquad A \in \scrX, \; B \in \scrY. @tag(ep-rcd)
 $$
 
-When $\bbX$ is a standard Borel space, which every space in this book is, a regular conditional distribution exists and is unique up to a $\mu_{\bfy}$-null set of $y$. It also satisfies the *disintegration formula*
+When $\bbX$ is a standard Borel space, which every space in this book is, a regular conditional distribution exists and is unique up to a $\mu_{\bfy}$-null set of $y$.
+It also satisfies the *disintegration formula*
 
 $$
 	\EE f(\bfx, \bfy) = \int_{\bbY} \int_{\bbX} f(x, y) \, \mu_{\bfx \mid \bfy}(\rmd x \mid y) \, \mu_{\bfy}(\rmd y) @tag(ep-disintegration)
 $$
 
-for every measurable $f \ge 0$. This follows from [](eq:ep-rcd) by the monotone class theorem, starting from indicators of measurable rectangles $A \times B$. In particular, $\EE[f(\bfx) \mid \bfy] = \int f(x) \, \mu_{\bfx \mid \bfy}(\rmd x \mid \bfy)$ almost surely.
+for every measurable $f \ge 0$.
+This follows from [](eq:ep-rcd) by the monotone class theorem, starting from indicators of measurable rectangles $A \times B$.
+In particular, $\EE[f(\bfx) \mid \bfy] = \int f(x) \, \mu_{\bfx \mid \bfy}(\rmd x \mid \bfy)$ almost surely.
 
-The phrase “the law of $\bfx$ given $\bfy = y$” refers to the measure $\mu_{\bfx \mid \bfy}(\cdot \mid y)$ for a fixed $y$. Since the event $\{\bfy = y\}$ usually has probability zero, this measure is meaningful only through a choice of version. The choice is harmless when, as in all the models of this book, there is a version continuous in $y$ in a suitable sense, and that version is then the one meant.
+The phrase “the law of $\bfx$ given $\bfy = y$” refers to the measure $\mu_{\bfx \mid \bfy}(\cdot \mid y)$ for a fixed $y$.
+Since the event $\{\bfy = y\}$ usually has probability zero, this measure is meaningful only through a choice of version.
+The choice is harmless when, as in all the models of this book, there is a version continuous in $y$ in a suitable sense, and that version is then the one meant.
 
 With densities, conditioning becomes a pointwise computation.
 
@@ -114,13 +166,16 @@ $$
 	\mu_{\bfy}(B) = \mu_{\bfx, \bfy}(\bbR^n \times B) = \int_B \int p_{\bfx, \bfy}(x, y) \, \rmd x \, \rmd y.
 $$
 
-For part 2, measurability of $y \mapsto \mu_{\bfx \mid \bfy}(A \mid y)$ is again Fubini–Tonelli, and each $\mu_{\bfx \mid \bfy}(\cdot \mid y)$ is a probability measure by part 1. Let $N \defeq \{y : p_{\bfy}(y) = 0\}$. Then
+For part 2, measurability of $y \mapsto \mu_{\bfx \mid \bfy}(A \mid y)$ is again Fubini–Tonelli, and each $\mu_{\bfx \mid \bfy}(\cdot \mid y)$ is a probability measure by part 1.
+Let $N \defeq \{y : p_{\bfy}(y) = 0\}$.
+Then
 
 $$
 	\int_N \int p_{\bfx, \bfy}(x, y) \, \rmd x \, \rmd y = \int_N p_{\bfy}(y) \, \rmd y = 0,
 $$
 
-so $p_{\bfx, \bfy}$ vanishes almost everywhere on $\bbR^n \times N$. Hence, for Borel $A$ and $B$,
+so $p_{\bfx, \bfy}$ vanishes almost everywhere on $\bbR^n \times N$.
+Hence, for Borel $A$ and $B$,
 
 $$
 	\begin{aligned}
@@ -129,20 +184,28 @@ $$
 	\end{aligned}
 $$
 
-which is $\rmP(\bfx \in A, \bfy \in B)$. This is [](eq:ep-rcd).
+which is $\rmP(\bfx \in A, \bfy \in B)$.
+This is [](eq:ep-rcd).
 
 </Proof>
 
-The function $p_{\bfx \mid \bfy}$ is a function of two arguments. Its value $p_{\bfx \mid \bfy}(x \mid y)$ is read “the conditional density of $\bfx$ given $\bfy$, evaluated at $x$ given $y$”, and the vertical bar in the argument list is only a separator. Holding $y$ fixed gives a probability density in $x$. Holding $x$ fixed gives a function of $y$ that has no particular normalisation. The second reading is the one that matters next.
+The function $p_{\bfx \mid \bfy}$ is a function of two arguments.
+Its value $p_{\bfx \mid \bfy}(x \mid y)$ is read “the conditional density of $\bfx$ given $\bfy$, evaluated at $x$ given $y$”, and the vertical bar in the argument list is only a separator.
+Holding $y$ fixed gives a probability density in $x$.
+Holding $x$ fixed gives a function of $y$ that has no particular normalisation.
+The second reading is the one that matters next.
 
 # Bayes' formula
 
-An estimation problem is rarely specified by giving the joint law of the state and the measurement directly. It is built from two pieces, each of which is a modelling statement about the world:
+An estimation problem is rarely specified by giving the joint law of the state and the measurement directly.
+It is built from two pieces, each of which is a modelling statement about the world:
 
 - a law $\mu_{\bfx}$ for the state, describing what is believed about it before any measurement is taken; and
 - a regular conditional distribution $\mu_{\bfy \mid \bfx}$ of the measurement given the state, describing how the sensor behaves when the state is known.
 
-These determine the joint law by $\mu_{\bfx, \bfy}(\rmd x, \rmd y) = \mu_{\bfy \mid \bfx}(\rmd y \mid x) \, \mu_{\bfx}(\rmd x)$, a measure on $\bbX \times \bbY$ built from a measure and a kernel. The task is to reverse the conditioning, passing from $\mu_{\bfy \mid \bfx}$ and $\mu_{\bfx}$ to $\mu_{\bfx \mid \bfy}$. When densities exist, the reversal is a formula.
+These determine the joint law by $\mu_{\bfx, \bfy}(\rmd x, \rmd y) = \mu_{\bfy \mid \bfx}(\rmd y \mid x) \, \mu_{\bfx}(\rmd x)$, a measure on $\bbX \times \bbY$ built from a measure and a kernel.
+The task is to reverse the conditioning, passing from $\mu_{\bfy \mid \bfx}$ and $\mu_{\bfx}$ to $\mu_{\bfx \mid \bfy}$.
+When densities exist, the reversal is a formula.
 
 <Statement {...bayes} />
 
@@ -154,28 +217,41 @@ $$
 	\rmP(\bfx \in A, \bfy \in B) = \int_A \mu_{\bfy \mid \bfx}(B \mid x) \, \mu_{\bfx}(\rmd x) = \int_A \int_B p_{\bfy \mid \bfx}(y \mid x) \, \rmd y \, p_{\bfx}(x) \, \rmd x.
 $$
 
-Measurable rectangles generate the product σ-algebra and form a π-system, so the joint law has the stated density. The remaining claims are the preceding proposition applied to this joint density.
+Measurable rectangles generate the product σ-algebra and form a π-system, so the joint law has the stated density.
+The remaining claims are the preceding proposition applied to this joint density.
 
 </Proof>
 
-Bayes' formula is the computational heart of the subject, and the subject has a name for every part of it. They are collected here with their probabilistic meanings, since the names are used constantly and some of them are misleading.
+Bayes' formula is the computational heart of the subject, and the subject has a name for every part of it.
+They are collected here with their probabilistic meanings, since the names are used constantly and some of them are misleading.
 
-- The law $\mu_{\bfx}$ is the *prior*, and $p_{\bfx}$ the *prior density*. It is the marginal law of the state.
-- For an observed $y$, the function $\ell_y : x \mapsto p_{\bfy \mid \bfx}(y \mid x)$ is the *likelihood* of $y$. It is the conditional density of the measurement, read as a function of the conditioning argument. It is in general *not* a probability density in $x$: it need not be integrable, and when it is, its integral need not be one. Calling it “the probability of $x$” is a common and serious error.
-- The conditional law $\mu_{\bfx \mid \bfy}(\cdot \mid y)$ is the *posterior*, and $p_{\bfx \mid \bfy}(\cdot \mid y)$ the *posterior density*. In the robotics literature the posterior is also called the *belief* about the state.
-- The normalising constant $p_{\bfy}(y)$ is the *evidence* or *marginal likelihood*. It is the density of the measurement's marginal law at the observed value. It does not depend on $x$, which is why most of what follows ignores it.
+- The law $\mu_{\bfx}$ is the *prior*, and $p_{\bfx}$ the *prior density*.
+  It is the marginal law of the state.
+- For an observed $y$, the function $\ell_y : x \mapsto p_{\bfy \mid \bfx}(y \mid x)$ is the *likelihood* of $y$.
+  It is the conditional density of the measurement, read as a function of the conditioning argument.
+  It is in general *not* a probability density in $x$: it need not be integrable, and when it is, its integral need not be one.
+  Calling it “the probability of $x$” is a common and serious error.
+- The conditional law $\mu_{\bfx \mid \bfy}(\cdot \mid y)$ is the *posterior*, and $p_{\bfx \mid \bfy}(\cdot \mid y)$ the *posterior density*.
+  In the robotics literature the posterior is also called the *belief* about the state.
+- The normalising constant $p_{\bfy}(y)$ is the *evidence* or *marginal likelihood*.
+  It is the density of the measurement's marginal law at the observed value.
+  It does not depend on $x$, which is why most of what follows ignores it.
 
-In this language, Bayes' formula says that the posterior density is proportional to the likelihood times the prior density. The constant of proportionality is the reciprocal of the evidence.
+In this language, Bayes' formula says that the posterior density is proportional to the likelihood times the prior density.
+The constant of proportionality is the reciprocal of the evidence.
 
 # Measurement models
 
-The commonest way to specify $\mu_{\bfy \mid \bfx}$ is through a *measurement model*. This is an equation $\bfy = h(\bfx) + \bfv$, in which $h : \bbX \to \bbY$ is a known function (the *measurement function*) and $\bfv$ is an uncertain quantity independent of $\bfx$ (the *measurement noise*). The model says that the sensor would report $h(x)$ if the state were $x$, except for a perturbation whose law is known and which does not depend on the state.
+The commonest way to specify $\mu_{\bfy \mid \bfx}$ is through a *measurement model*.
+This is an equation $\bfy = h(\bfx) + \bfv$, in which $h : \bbX \to \bbY$ is a known function (the *measurement function*) and $\bfv$ is an uncertain quantity independent of $\bfx$ (the *measurement noise*).
+The model says that the sensor would report $h(x)$ if the state were $x$, except for a perturbation whose law is known and which does not depend on the state.
 
 <Statement {...additiveNoise} />
 
 <Proof>
 
-Since $\bfx$ and $\bfv$ are independent, their joint law is $\mu_{\bfx} \otimes \mu_{\bfv}$. For Borel $A$ and $B$, Fubini–Tonelli and the translation invariance of Lebesgue measure give
+Since $\bfx$ and $\bfv$ are independent, their joint law is $\mu_{\bfx} \otimes \mu_{\bfv}$.
+For Borel $A$ and $B$, Fubini–Tonelli and the translation invariance of Lebesgue measure give
 
 $$
 	\begin{aligned}
@@ -188,19 +264,33 @@ which is [](eq:ep-rcd) for the proposed kernel.
 
 </Proof>
 
-The quantity $y - h(x)$ is the *residual* (also called the *innovation* or the *error*, depending on the context) of the measurement $y$ at the state $x$. When the noise is Gaussian, the likelihood is a decreasing function of a weighted norm of the residual. Most of this book follows from that observation.
+The quantity $y - h(x)$ is the *residual* (also called the *innovation* or the *error*, depending on the context) of the measurement $y$ at the state $x$.
+When the noise is Gaussian, the likelihood is a decreasing function of a weighted norm of the residual.
+Most of this book follows from that observation.
 
-The independence of $\bfx$ and $\bfv$ is a real assumption, and an important one. It says that the noise does not depend on the state. A sensor whose accuracy degrades with distance violates it. So does a measurement whose noise correlates with the process that moves the state. Such models can be accommodated, by letting the law of the noise depend on $x$ or by enlarging the state, but they are not covered by the proposition above.
+The independence of $\bfx$ and $\bfv$ is a real assumption, and an important one.
+It says that the noise does not depend on the state.
+A sensor whose accuracy degrades with distance violates it.
+So does a measurement whose noise correlates with the process that moves the state.
+Such models can be accommodated, by letting the law of the noise depend on $x$ or by enlarging the state, but they are not covered by the proposition above.
 
 # Estimators and loss
 
-The posterior is the complete answer to “what do the measurements say about the state?”, but it is an infinite-dimensional object. A practical estimator must summarise it, usually by a point of $\bbX$ and some measure of spread.
+The posterior is the complete answer to “what do the measurements say about the state?”, but it is an infinite-dimensional object.
+A practical estimator must summarise it, usually by a point of $\bbX$ and some measure of spread.
 
 <Statement {...estimator} />
 
-The hat is placed on the function. $\hat x$ is a map from measurements to states, $\hat x(\bfy)$ is the uncertain quantity obtained by composing it with the measurement, and $\hat x(y)$ is the point reported when $y$ is observed. In the estimation literature all three are usually written $\hat{\bfx}$, or even $\hat x$, without distinction. Here they are kept apart, because the arguments below compare the *estimator* (a function) across all possible measurements, while a computation for an observed measurement produces only an estimated *value*.
+The hat is placed on the function.
+$\hat x$ is a map from measurements to states, $\hat x(\bfy)$ is the uncertain quantity obtained by composing it with the measurement, and $\hat x(y)$ is the point reported when $y$ is observed.
+In the estimation literature all three are usually written $\hat{\bfx}$, or even $\hat x$, without distinction.
+Here they are kept apart, because the arguments below compare the *estimator* (a function) across all possible measurements, while a computation for an observed measurement produces only an estimated *value*.
 
-What makes one estimator better than another is a *loss function* $L : \bbX \times \bbX \to [0, \infty]$. Here $L(x, x')$ is the cost of reporting $x'$ when the state is $x$, and the *risk* of $\hat x$ is $\EE \, L(\bfx, \hat x(\bfy))$. In statistics this is called the *Bayes risk*, because the expectation is taken over the joint law of state and measurement, prior included. An estimator that minimises the risk is a *Bayes estimator*. The disintegration formula reduces the minimisation over functions to one minimisation for each $y$.
+What makes one estimator better than another is a *loss function* $L : \bbX \times \bbX \to [0, \infty]$.
+Here $L(x, x')$ is the cost of reporting $x'$ when the state is $x$, and the *risk* of $\hat x$ is $\EE \, L(\bfx, \hat x(\bfy))$.
+In statistics this is called the *Bayes risk*, because the expectation is taken over the joint law of state and measurement, prior included.
+An estimator that minimises the risk is a *Bayes estimator*.
+The disintegration formula reduces the minimisation over functions to one minimisation for each $y$.
 
 <Statement {...bayesEstimator} />
 
@@ -212,92 +302,168 @@ $$
 	\EE \, L\big(\bfx, \tilde x(\bfy)\big) = \int \Big( \int L\big(x, \tilde x(y)\big) \, \mu_{\bfx \mid \bfy}(\rmd x \mid y) \Big) \, \mu_{\bfy}(\rmd y).
 $$
 
-By hypothesis, the inner integral is no smaller than it is with $\hat x(y)$ in place of $\tilde x(y)$, for $\mu_{\bfy}$-almost every $y$. Integrating over $y$ gives the claim.
+By hypothesis, the inner integral is no smaller than it is with $\hat x(y)$ in place of $\tilde x(y)$, for $\mu_{\bfy}$-almost every $y$.
+Integrating over $y$ gives the claim.
 
 </Proof>
 
-So the Bayes estimator for a loss is obtained by minimising the *posterior expected loss* for the observed $y$ alone. Neither the other values $\bfy$ might have taken nor the evidence enter into the computation. Different losses give different estimators. The most important is the squared loss.
+So the Bayes estimator for a loss is obtained by minimising the *posterior expected loss* for the observed $y$ alone.
+Neither the other values $\bfy$ might have taken nor the evidence enter into the computation.
+Different losses give different estimators.
+The most important is the squared loss.
 
 <Statement {...mmse} />
 
 <Proof>
 
-Since $\EE \norm{\bfx}^2 < \infty$, the disintegration formula shows that $\int \norm{x}^2 \mu_{\bfx \mid \bfy}(\rmd x \mid y) < \infty$ for $\mu_{\bfy}$-almost every $y$. For such $y$, write $m(y)$ for the posterior mean. Expanding the square about $m(y)$, the cross term integrates to zero, and
+Since $\EE \norm{\bfx}^2 < \infty$, the disintegration formula shows that $\int \norm{x}^2 \mu_{\bfx \mid \bfy}(\rmd x \mid y) < \infty$ for $\mu_{\bfy}$-almost every $y$.
+For such $y$, write $m(y)$ for the posterior mean.
+Expanding the square about $m(y)$, the cross term integrates to zero, and
 
 $$
 	\int \norm{x - x'}^2 \, \mu_{\bfx \mid \bfy}(\rmd x \mid y) = \int \norm{x - m(y)}^2 \, \mu_{\bfx \mid \bfy}(\rmd x \mid y) + \norm{m(y) - x'}^2.
 $$
 
-The right-hand side is minimised exactly at $x' = m(y)$, where its value is $\tr \Sigma(y)$. The theorem and the disintegration formula give the rest, and $\hat x(\bfy) = \EE[\bfx \mid \bfy]$ by the remark after [](eq:ep-disintegration).
+The right-hand side is minimised exactly at $x' = m(y)$, where its value is $\tr \Sigma(y)$.
+The theorem and the disintegration formula give the rest, and $\hat x(\bfy) = \EE[\bfx \mid \bfy]$ by the remark after [](eq:ep-disintegration).
 
 </Proof>
 
-In the estimation literature this estimator is the *minimum mean-squared error* (MMSE) estimator. In probabilistic terms it is the conditional expectation. The decomposition in the proof is the familiar statement that the mean squared error is the posterior variance plus the squared bias of the reported point relative to the posterior mean. The *posterior covariance* $\Sigma(y)$ is the matrix the subject means by “the uncertainty of the estimate”. The proof shows exactly in what sense it measures uncertainty: its trace is the expected squared error of the best estimator, conditionally on the measurement.
+In the estimation literature this estimator is the *minimum mean-squared error* (MMSE) estimator.
+In probabilistic terms it is the conditional expectation.
+The decomposition in the proof is the familiar statement that the mean squared error is the posterior variance plus the squared bias of the reported point relative to the posterior mean.
+The *posterior covariance* $\Sigma(y)$ is the matrix the subject means by “the uncertainty of the estimate”.
+The proof shows exactly in what sense it measures uncertainty: its trace is the expected squared error of the best estimator, conditionally on the measurement.
 
 # The posterior mode
 
-The conditional mean is an integral, and in high dimension integrals are expensive. The estimator that is computed almost everywhere in practice is instead a maximiser.
+The conditional mean is an integral, and in high dimension integrals are expensive.
+The estimator that is computed almost everywhere in practice is instead a maximiser.
 
 <Statement {...map} />
 
-The evidence does not depend on $x$, so by Bayes' formula a MAP estimator maximises the posterior density in its first argument. It is the posterior *mode*. Since the logarithm is increasing, maximising the posterior density is the same as minimising
+The evidence does not depend on $x$, so by Bayes' formula a MAP estimator maximises the posterior density in its first argument.
+It is the posterior *mode*.
+Since the logarithm is increasing, maximising the posterior density is the same as minimising
 
 $$
 	J_y(x) \defeq -\log p_{\bfy \mid \bfx}(y \mid x) - \log p_{\bfx}(x), @tag(ep-cost)
 $$
 
-which is called the *cost function* or *objective*. It is the negative logarithm of the unnormalised posterior density, and it is where estimation turns into optimisation. Each factor of the model contributes one additive term. With the additive-noise model and Gaussian noise these terms are squared norms of residuals, and minimising $J_y$ is a least-squares problem. That is the subject of [](chap:linear-least-squares).
+which is called the *cost function* or *objective*.
+It is the negative logarithm of the unnormalised posterior density, and it is where estimation turns into optimisation.
+Each factor of the model contributes one additive term.
+With the additive-noise model and Gaussian noise these terms are squared norms of residuals, and minimising $J_y$ is a least-squares problem.
+That is the subject of [](chap:linear-least-squares).
 
-A MAP estimator is often motivated as the Bayes estimator for a “0–1 loss”: the limit as $\varepsilon \to 0$ of the Bayes estimators for $L_\varepsilon(x, x') = \ind\{\norm{x - x'} > \varepsilon\}$. The motivation is suggestive, but it is not a theorem without further regularity, and it hides the real difficulty. The mode of a density is a property of a point value. As noted in [](sec:densities-and-reference-measures), point values of densities depend both on the version chosen and on the coordinates in which the state is described. Here is an example of the second dependence.
+A MAP estimator is often motivated as the Bayes estimator for a “0–1 loss”: the limit as $\varepsilon \to 0$ of the Bayes estimators for $L_\varepsilon(x, x') = \ind\{\norm{x - x'} > \varepsilon\}$.
+The motivation is suggestive, but it is not a theorem without further regularity, and it hides the real difficulty.
+The mode of a density is a property of a point value.
+As noted in [](sec:densities-and-reference-measures), point values of densities depend both on the version chosen and on the coordinates in which the state is described.
+Here is an example of the second dependence.
 
-Let $\bfx$ take values in $(0, \infty)$ with density $p_{\bfx}(x) = x e^{-x}$, whose mode is $x = 1$. Describe the same quantity in logarithmic coordinates, $\bfz \defeq \log \bfx$. By [%full](statement:ep-change-of-variables) with $g = \log$, $\bfz$ has density
+Let $\bfx$ take values in $(0, \infty)$ with density $p_{\bfx}(x) = x e^{-x}$, whose mode is $x = 1$.
+Describe the same quantity in logarithmic coordinates, $\bfz \defeq \log \bfx$.
+By [%full](statement:ep-change-of-variables) with $g = \log$, $\bfz$ has density
 
 $$
 	p_{\bfz}(z) = e^{z} e^{-e^{z}} \cdot e^{z} = e^{2z - e^z}.
 $$
 
-Its mode is where $2 - e^z = 0$, that is, $z = \log 2$. Mapping back, the mode in $z$-coordinates corresponds to $x = 2$, not to $x = 1$. The two descriptions are of the same uncertain quantity, yet their “most probable values” differ.
+Its mode is where $2 - e^z = 0$, that is, $z = \log 2$.
+Mapping back, the mode in $z$-coordinates corresponds to $x = 2$, not to $x = 1$.
+The two descriptions are of the same uncertain quantity, yet their “most probable values” differ.
 
-The mean does not commute with nonlinear changes of coordinates either: $\EE \log \bfx \neq \log \EE \bfx$ in general, by Jensen's inequality. But the two failures are of different kinds. The mean is an integral against the law, so once a linear structure on the space is fixed, it depends on nothing else, and it commutes with every affine change of coordinates. The mode depends in addition on the reference measure, through the density. It moves under any nonaffine change of coordinates, because the Jacobian factor of [%full](statement:ep-change-of-variables) changes the density's shape. And on a space with no canonical reference measure it is not defined until one has been chosen.
+The mean does not commute with nonlinear changes of coordinates either: $\EE \log \bfx \neq \log \EE \bfx$ in general, by Jensen's inequality.
+But the two failures are of different kinds.
+The mean is an integral against the law, so once a linear structure on the space is fixed, it depends on nothing else, and it commutes with every affine change of coordinates.
+The mode depends in addition on the reference measure, through the density.
+It moves under any nonaffine change of coordinates, because the Jacobian factor of [%full](statement:ep-change-of-variables) changes the density's shape.
+And on a space with no canonical reference measure it is not defined until one has been chosen.
 
-The lesson is not that MAP estimation is wrong, but that it is a statement about a density, and so about a reference measure. In linear-Gaussian problems the posterior is symmetric about its mean, and the mode, the mean and the median coincide in any affine coordinates. Then the issue disappears, and this is one of the reasons Gaussian models are so convenient. For nonlinear problems, and above all on Lie groups (Part V), the choice of coordinates in which the cost [](eq:ep-cost) is written is part of the definition of the estimator.
+The lesson is not that MAP estimation is wrong, but that it is a statement about a density, and so about a reference measure.
+In linear-Gaussian problems the posterior is symmetric about its mean, and the mode, the mean and the median coincide in any affine coordinates.
+Then the issue disappears, and this is one of the reasons Gaussian models are so convenient.
+For nonlinear problems, and above all on Lie groups (Part V), the choice of coordinates in which the cost [](eq:ep-cost) is written is part of the definition of the estimator.
 
 ## Maximum likelihood
 
-A *maximum likelihood* estimator maximises the likelihood alone. In the Bayesian setting it is the MAP estimator for a prior with constant density. When $\bbX = \bbR^n$ no such probability exists, and one speaks of an *improper prior*: Lebesgue measure itself, used as though it were a law. Maximum likelihood is also the central method of non-Bayesian statistics. There the state is treated as an unknown parameter $\theta$ rather than an uncertain quantity, and the model is a family of laws $\{\mu^{\theta}_{\bfy} : \theta \in \Theta\}$ for the measurement. This book is Bayesian in its formulation, but maximum likelihood arises constantly in practice. Some parts of the state may have no meaningful prior: the position of a landmark seen for the first time, or the absolute position of a map when only relative measurements are available. [](chap:rank-deficiency) and [](chap:gauge) study what happens when such a “flat prior” leaves the likelihood without a unique maximiser.
+A *maximum likelihood* estimator maximises the likelihood alone.
+In the Bayesian setting it is the MAP estimator for a prior with constant density.
+When $\bbX = \bbR^n$ no such probability exists, and one speaks of an *improper prior*: Lebesgue measure itself, used as though it were a law.
+Maximum likelihood is also the central method of non-Bayesian statistics.
+There the state is treated as an unknown parameter $\theta$ rather than an uncertain quantity, and the model is a family of laws $\{\mu^{\theta}_{\bfy} : \theta \in \Theta\}$ for the measurement.
+This book is Bayesian in its formulation, but maximum likelihood arises constantly in practice.
+Some parts of the state may have no meaningful prior: the position of a landmark seen for the first time, or the absolute position of a map when only relative measurements are available.
+[](chap:rank-deficiency) and [](chap:gauge) study what happens when such a “flat prior” leaves the likelihood without a unique maximiser.
 
 # A first example
 
-The simplest nontrivial estimation problem already shows most of the structure that later chapters elaborate. In it, a real state with a Gaussian prior is measured once with additive Gaussian noise. Here $\bfx \sim \calN(m, \sigma^2)$ means that $\bfx$ has the Gaussian law with mean $m$ and variance $\sigma^2 > 0$, whose Lebesgue density is $x \mapsto (2\pi\sigma^2)^{-1/2} \exp(-(x - m)^2 / (2\sigma^2))$. [](chap:gaussian-vectors) treats the multivariate case in full.
+The simplest nontrivial estimation problem already shows most of the structure that later chapters elaborate.
+In it, a real state with a Gaussian prior is measured once with additive Gaussian noise.
+Here $\bfx \sim \calN(m, \sigma^2)$ means that $\bfx$ has the Gaussian law with mean $m$ and variance $\sigma^2 > 0$, whose Lebesgue density is $x \mapsto (2\pi\sigma^2)^{-1/2} \exp(-(x - m)^2 / (2\sigma^2))$.
+[](chap:gaussian-vectors) treats the multivariate case in full.
 
 <Statement {...gaussScalar} />
 
 <Proof>
 
-By [%full](statement:ep-additive-noise), $p_{\bfy \mid \bfx}(y \mid x) = (2 \pi \sigma^2)^{-1/2} \exp(-(y - x)^2 / (2\sigma^2))$. By Bayes' formula, for fixed $y$ the posterior density is proportional in $x$ to
+By [%full](statement:ep-additive-noise), $p_{\bfy \mid \bfx}(y \mid x) = (2 \pi \sigma^2)^{-1/2} \exp(-(y - x)^2 / (2\sigma^2))$.
+By Bayes' formula, for fixed $y$ the posterior density is proportional in $x$ to
 
 $$
 	\exp\Big( -\frac{(x - m_0)^2}{2 \sigma_0^2} - \frac{(y - x)^2}{2 \sigma^2} \Big) = \exp\Big( -\frac{1}{2} \Big( \frac{1}{\sigma_0^2} + \frac{1}{\sigma^2} \Big) x^2 + \Big( \frac{m_0}{\sigma_0^2} + \frac{y}{\sigma^2} \Big) x + c(y) \Big),
 $$
 
-where $c(y)$ does not depend on $x$. Completing the square in $x$ shows that this is proportional to $\exp(-(x - m(y))^2 / (2 s^2))$ with $s$ and $m(y)$ as stated. A probability density proportional to a Gaussian density is that Gaussian density. The second expression for $m(y)$ is algebra: $s^2 / \sigma^2 = \sigma_0^2 / (\sigma_0^2 + \sigma^2)$, and $s^2 / \sigma_0^2 = 1 - \sigma_0^2 / (\sigma_0^2 + \sigma^2)$.
+where $c(y)$ does not depend on $x$.
+Completing the square in $x$ shows that this is proportional to $\exp(-(x - m(y))^2 / (2 s^2))$ with $s$ and $m(y)$ as stated.
+A probability density proportional to a Gaussian density is that Gaussian density.
+The second expression for $m(y)$ is algebra: $s^2 / \sigma^2 = \sigma_0^2 / (\sigma_0^2 + \sigma^2)$, and $s^2 / \sigma_0^2 = 1 - \sigma_0^2 / (\sigma_0^2 + \sigma^2)$.
 
 </Proof>
 
 Every term in this small computation has a name that will recur, and every feature of it generalises.
 
-- **Precisions add.** The reciprocal of a variance is called a *precision*, and in estimation an *information*. The posterior precision $1 / s^2$ is the sum of the prior precision and the measurement precision. [](chap:gaussian-vectors) shows that in the multivariate case the inverse covariance matrices add in the same way. The matrix $\Sigma^\inv$ is called the *information matrix*, and the “information form” of an estimator is the bookkeeping that keeps track of it.
-- **The mean is a precision-weighted average.** $m(y)$ is the average of the prior mean and the measurement, each weighted by its precision.
-- **The update is a correction.** The second form, $m(y) = m_0 + k \, (y - m_0)$ with $k = \sigma_0^2 / (\sigma_0^2 + \sigma^2) \in (0, 1)$, reads differently. Before the measurement, the best guess is $m_0$, and the measurement was expected to be $m_0$. The difference $y - m_0$ between what was observed and what was expected is the *innovation*. The guess is corrected by a fraction $k$ of it, called the *gain*. This is exactly the form of the Kalman filter's update ([](chap:kalman-filter)).
-- **The posterior variance does not depend on the data.** $s^2$ is the same for every $y$. This is special to linear-Gaussian models, and it is what makes their uncertainty computable before any measurement is taken.
-- **Mean and mode coincide.** The posterior is Gaussian, so the MAP estimator and the MMSE estimator are the same function, $\hat x(y) = m(y)$. Minimising the cost [](eq:ep-cost), here $(x - m_0)^2 / (2\sigma_0^2) + (y - x)^2 / (2\sigma^2)$ plus a constant, is a one-variable least-squares problem whose solution is the posterior mean.
+- **Precisions add.**
+  The reciprocal of a variance is called a *precision*, and in estimation an *information*.
+  The posterior precision $1 / s^2$ is the sum of the prior precision and the measurement precision.
+  [](chap:gaussian-vectors) shows that in the multivariate case the inverse covariance matrices add in the same way.
+  The matrix $\Sigma^\inv$ is called the *information matrix*, and the “information form” of an estimator is the bookkeeping that keeps track of it.
+- **The mean is a precision-weighted average.**
+  $m(y)$ is the average of the prior mean and the measurement, each weighted by its precision.
+- **The update is a correction.**
+  The second form, $m(y) = m_0 + k \, (y - m_0)$ with $k = \sigma_0^2 / (\sigma_0^2 + \sigma^2) \in (0, 1)$, reads differently.
+  Before the measurement, the best guess is $m_0$, and the measurement was expected to be $m_0$.
+  The difference $y - m_0$ between what was observed and what was expected is the *innovation*.
+  The guess is corrected by a fraction $k$ of it, called the *gain*.
+  This is exactly the form of the Kalman filter's update ([](chap:kalman-filter)).
+- **The posterior variance does not depend on the data.**
+  $s^2$ is the same for every $y$.
+  This is special to linear-Gaussian models, and it is what makes their uncertainty computable before any measurement is taken.
+- **Mean and mode coincide.**
+  The posterior is Gaussian, so the MAP estimator and the MMSE estimator are the same function, $\hat x(y) = m(y)$.
+  Minimising the cost [](eq:ep-cost), here $(x - m_0)^2 / (2\sigma_0^2) + (y - x)^2 / (2\sigma^2)$ plus a constant, is a one-variable least-squares problem whose solution is the posterior mean.
 
-Nonlinearity destroys several of these features. Suppose the state $\bfx \in \bbR^2$ has the prior $\calN(0, \sigma_0^2 I)$, and suppose it is measured by a range sensor, $\bfy = \norm{\bfx} + \bfv$, with $\bfv \sim \calN(0, \sigma^2)$ independent of $\bfx$ and $\sigma \ll \sigma_0$. Given $\bfy = y$ with $y$ large compared with $\sigma$, the posterior density concentrates on a thin annulus about the circle of radius $y$. Its mean lies well inside the annulus, near the origin, where the posterior density is tiny. It is not unique, either: by rotational symmetry the posterior density takes the same value at every point of the circle of radius $\approx y$, and the MAP estimator is a whole circle of points. Neither summary is a good description of the posterior, and the posterior covariance, while correct, describes an ellipse that has little to do with an annulus. Part III is largely about how much can be rescued in such situations.
+Nonlinearity destroys several of these features.
+Suppose the state $\bfx \in \bbR^2$ has the prior $\calN(0, \sigma_0^2 I)$, and suppose it is measured by a range sensor, $\bfy = \norm{\bfx} + \bfv$, with $\bfv \sim \calN(0, \sigma^2)$ independent of $\bfx$ and $\sigma \ll \sigma_0$.
+Given $\bfy = y$ with $y$ large compared with $\sigma$, the posterior density concentrates on a thin annulus about the circle of radius $y$.
+Its mean lies well inside the annulus, near the origin, where the posterior density is tiny.
+It is not unique, either: by rotational symmetry the posterior density takes the same value at every point of the circle of radius $\approx y$, and the MAP estimator is a whole circle of points.
+Neither summary is a good description of the posterior, and the posterior covariance, while correct, describes an ellipse that has little to do with an annulus.
+Part III is largely about how much can be rescued in such situations.
 
 # Summary
 
-The setting of this book is a probability space $(\Omega, \scrF, \rmP)$ carrying uncertain quantities: measurable maps $\bfx : \Omega \to \bbX$ with laws $\mu_{\bfx}$ and, relative to a fixed reference measure, densities $p_{\bfx}$. Densities are functions, are named by the quantity they belong to, and depend on the reference measure: [%full](statement:ep-change-of-variables).
+The setting of this book is a probability space $(\Omega, \scrF, \rmP)$ carrying uncertain quantities: measurable maps $\bfx : \Omega \to \bbX$ with laws $\mu_{\bfx}$ and, relative to a fixed reference measure, densities $p_{\bfx}$.
+Densities are functions, are named by the quantity they belong to, and depend on the reference measure: [%full](statement:ep-change-of-variables).
 
-An estimation problem specifies a prior law for the state $\bfx$ and a conditional law for the measurement $\bfy$ given the state, most often through a measurement model $\bfy = h(\bfx) + \bfv$ with independent noise. Bayes' formula, [%full](statement:ep-bayes), turns these into the posterior: the conditional law of the state given the measurement, with density proportional to likelihood times prior density.
+An estimation problem specifies a prior law for the state $\bfx$ and a conditional law for the measurement $\bfy$ given the state, most often through a measurement model $\bfy = h(\bfx) + \bfv$ with independent noise.
+Bayes' formula, [%full](statement:ep-bayes), turns these into the posterior: the conditional law of the state given the measurement, with density proportional to likelihood times prior density.
 
-An estimator is a measurable function of the measurement. For a given loss, the best estimator minimises the posterior expected loss separately for each observed value ([%full](statement:ep-bayes-estimator)). For the squared loss, it is the conditional mean, with expected squared error equal to the expected trace of the posterior covariance ([%full](statement:ep-mmse)). The MAP estimator maximises the posterior density, that is, it minimises the cost function [](eq:ep-cost). It is what is usually computed, and it is a property of a density, so it depends on coordinates. For a Gaussian prior and Gaussian measurement noise with a linear measurement function, all of these coincide, precisions add, and the update is a gain times an innovation. The next chapter develops that case in full generality.
+An estimator is a measurable function of the measurement.
+For a given loss, the best estimator minimises the posterior expected loss separately for each observed value ([%full](statement:ep-bayes-estimator)).
+For the squared loss, it is the conditional mean, with expected squared error equal to the expected trace of the posterior covariance ([%full](statement:ep-mmse)).
+The MAP estimator maximises the posterior density, that is, it minimises the cost function [](eq:ep-cost).
+It is what is usually computed, and it is a property of a density, so it depends on coordinates.
+For a Gaussian prior and Gaussian measurement noise with a linear measurement function, all of these coincide, precisions add, and the update is a gain times an innovation.
+The next chapter develops that case in full generality.

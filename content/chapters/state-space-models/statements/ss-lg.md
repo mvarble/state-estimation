@@ -16,4 +16,5 @@ $$
 	\bfy_k = H_k \bfx_k + \bfv_k
 $$
 
-for $k = 1, \dots, N$, where $\bfx_0 \sim \calN(m_0, P_0)$, $\bfw_k \sim \calN(0, Q_k)$ and $\bfv_k \sim \calN(0, R_k)$, and all of $\bfx_0, \bfw_1, \dots, \bfw_N, \bfv_1, \dots, \bfv_N$ are independent. $F_k$ is the *transition matrix*, $u_k$ the *input*, $\bfw_k$ the *process noise* with covariance $Q_k$, and $\bfv_k$ the *measurement noise* with covariance $R_k$.
+for $k = 1, \dots, N$, where $\bfx_0 \sim \calN(m_0, P_0)$, $\bfw_k \sim \calN(0, Q_k)$ and $\bfv_k \sim \calN(0, R_k)$, and all of $\bfx_0, \bfw_1, \dots, \bfw_N, \bfv_1, \dots, \bfv_N$ are independent.
+$F_k$ is the *transition matrix*, $u_k$ the *input*, $\bfw_k$ the *process noise* with covariance $Q_k$, and $\bfv_k$ the *measurement noise* with covariance $R_k$.

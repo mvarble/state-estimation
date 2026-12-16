@@ -16,7 +16,9 @@ $$
 	J_l(\tau) = \sum_{k=0}^\infty \frac{(\ad_\tau)^k}{(k+1)!} = J_r(-\tau) = \Ad_{\Exp(\tau)} J_r(\tau) ,
 $$
 
-where $\ad_\tau \in \bbR^{m \times m}$ is the matrix of $\delta \mapsto [\tau^\wedge, \delta^\wedge]^\vee$. Thus $\Exp(\tau + \delta) = \Exp(\tau) \Exp(J_r(\tau) \delta + o(\norm\delta))$. On $\SO(3)$, $\ad_\theta = \theta^\wedge$ and, with $\vartheta = \norm{\theta}$,
+where $\ad_\tau \in \bbR^{m \times m}$ is the matrix of $\delta \mapsto [\tau^\wedge, \delta^\wedge]^\vee$.
+Thus $\Exp(\tau + \delta) = \Exp(\tau) \Exp(J_r(\tau) \delta + o(\norm\delta))$.
+On $\SO(3)$, $\ad_\theta = \theta^\wedge$ and, with $\vartheta = \norm{\theta}$,
 
 $$
 	J_r(\theta) = I - \frac{1 - \cos\vartheta}{\vartheta^2} \theta^\wedge + \frac{\vartheta - \sin\vartheta}{\vartheta^3} (\theta^\wedge)^2

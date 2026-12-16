@@ -13,91 +13,182 @@ title: Bayes trees and incremental smoothing
 	import * as incremental from './statements/tr-incremental.md';
 </script>
 
-Variable elimination, as presented in [](chap:elimination), produces one conditional per variable. In practice, variables come in groups that share a separator. In a pose graph eliminated by nested dissection, for instance, a whole separator line is eliminated last, and each of its variables is conditioned on the ones after it. Grouping such variables into *cliques* turns the elimination tree into a tree of cliques, the *Bayes tree* of Kaess and coauthors [](cite:kaess2012). Its nodes are joint conditionals for small groups of variables given small separators.
+Variable elimination, as presented in [](chap:elimination), produces one conditional per variable.
+In practice, variables come in groups that share a separator.
+In a pose graph eliminated by nested dissection, for instance, a whole separator line is eliminated last, and each of its variables is conditioned on the ones after it.
+Grouping such variables into *cliques* turns the elimination tree into a tree of cliques, the *Bayes tree* of Kaess and coauthors [](cite:kaess2012).
+Its nodes are joint conditionals for small groups of variables given small separators.
 
-The Bayes tree organises three computations. The first is *multifrontal* elimination, which eliminates a clique's variables together by one dense factorisation. The second is the computation of marginals of small groups of variables without inverting the information matrix. The third, and the reason the structure was introduced into estimation, is *incremental* updating: when new measurements arrive, only a small part of the tree changes, and the rest can be kept. The incremental smoother iSAM2 is built on this observation [](cite:kaess2012).
+The Bayes tree organises three computations.
+The first is *multifrontal* elimination, which eliminates a clique's variables together by one dense factorisation.
+The second is the computation of marginals of small groups of variables without inverting the information matrix.
+The third, and the reason the structure was introduced into estimation, is *incremental* updating: when new measurements arrive, only a small part of the tree changes, and the rest can be kept.
+The incremental smoother iSAM2 is built on this observation [](cite:kaess2012).
 
-The chapter uses [](chap:factor-graphs) and [](chap:elimination). Statements are for Gaussian factor graphs, and the nonlinear case is taken up at the end.
+The chapter uses [](chap:factor-graphs) and [](chap:elimination).
+Statements are for Gaussian factor graphs, and the nonlinear case is taken up at the end.
 
 # Bayes trees
 
-A Bayes network is a factorisation into conditionals of single variables. A Bayes tree is a factorisation into conditionals of groups of variables, arranged in a tree so that each conditional depends only on variables higher up.
+A Bayes network is a factorisation into conditionals of single variables.
+A Bayes tree is a factorisation into conditionals of groups of variables, arranged in a tree so that each conditional depends only on variables higher up.
 
 <Statement {...bayesTree} />
 
-The represented function is a probability density. Integrating out the frontal variables of a leaf clique removes its conditional, since it is a probability density in those variables and no other conditional involves them: they are frontal only there, and the separators of other cliques lie among their ancestors' variables. Repeating from the leaves upward shows that the product integrates to one, by Fubini–Tonelli. The same argument shows that the conditionals of the cliques in any subtree containing the root represent the marginal law of the variables in that subtree.
+The represented function is a probability density.
+Integrating out the frontal variables of a leaf clique removes its conditional, since it is a probability density in those variables and no other conditional involves them: they are frontal only there, and the separators of other cliques lie among their ancestors' variables.
+Repeating from the leaves upward shows that the product integrates to one, by Fubini–Tonelli.
+The same argument shows that the conditionals of the cliques in any subtree containing the root represent the marginal law of the variables in that subtree.
 
-The name is inherited from the theory of junction trees, of which a Bayes tree is a directed version. Condition 2, together with the partition, implies the *running intersection property*: the cliques containing a given variable, as frontal or separator, form a connected subtree. A Bayes tree is built from the output of elimination as follows.
+The name is inherited from the theory of junction trees, of which a Bayes tree is a directed version.
+Condition 2, together with the partition, implies the *running intersection property*: the cliques containing a given variable, as frontal or separator, form a connected subtree.
+A Bayes tree is built from the output of elimination as follows.
 
 <Statement {...construct} />
 
 <Proof>
 
-Three facts from the proof of [%full](statement:el-etree-props) are used. If $u$ is the parent of $v$, then $S_v \subseteq \{u\} \cup S_u$. Each $S_v$ is complete in the filled graph. And $v$ is adjacent in the filled graph to every element of $S_v$.
+Three facts from the proof of [%full](statement:el-etree-props) are used.
+If $u$ is the parent of $v$, then $S_v \subseteq \{u\} \cup S_u$.
+Each $S_v$ is complete in the filled graph.
+And $v$ is adjacent in the filled graph to every element of $S_v$.
 
-When a clique is created for $v$, its variables are $\{v\} \cup S_v$, which is complete. A later step adds $w$ to the frontal set of $C$ only if $F_C \cup S_C = S_w$, which keeps the set complete. So each $F_C \cup S_C$ is complete, and the frontal sets partition the variables, since each variable is placed in exactly one clique. For condition 2, suppose a new clique is created for $v_t$ below the clique $C$ containing its parent $u$. The set $\{u\} \cup S_u$ is contained in $F_C \cup S_C$: this holds when $u$ starts a clique, and also when $u$ joins one, by the joining condition. Hence $S_{v_t} \subseteq \{u\} \cup S_u \subseteq F_C \cup S_C$, and later additions to $F_C$ only enlarge the right side.
+When a clique is created for $v$, its variables are $\{v\} \cup S_v$, which is complete.
+A later step adds $w$ to the frontal set of $C$ only if $F_C \cup S_C = S_w$, which keeps the set complete.
+So each $F_C \cup S_C$ is complete, and the frontal sets partition the variables, since each variable is placed in exactly one clique.
+For condition 2, suppose a new clique is created for $v_t$ below the clique $C$ containing its parent $u$.
+The set $\{u\} \cup S_u$ is contained in $F_C \cup S_C$: this holds when $u$ starts a clique, and also when $u$ joins one, by the joining condition.
+Hence $S_{v_t} \subseteq \{u\} \cup S_u \subseteq F_C \cup S_C$, and later additions to $F_C$ only enlarge the right side.
 
-A clique's frontal variables, from first to last in the ordering, are $w_1, \dots, w_r$. The separator of each $w_i$ with $i < r$ is $\{w_{i+1}, \dots, w_r\} \cup S_C$, by the joining condition. So the product of their conditionals is a conditional density of $x_{F_C}$ given $x_{S_C}$, by the chain rule. The product over all cliques is the product of all the Bayes network's conditionals, which represents the law by [%full](statement:el-bayes-net).
+A clique's frontal variables, from first to last in the ordering, are $w_1, \dots, w_r$.
+The separator of each $w_i$ with $i < r$ is $\{w_{i+1}, \dots, w_r\} \cup S_C$, by the joining condition.
+So the product of their conditionals is a conditional density of $x_{F_C}$ given $x_{S_C}$, by the chain rule.
+The product over all cliques is the product of all the Bayes network's conditionals, which represents the law by [%full](statement:el-bayes-net).
 
-Finally, let $K$ be complete in the filled graph and let $v$ be its first variable in the ordering. Each other element of $K$ is adjacent to $v$ in the filled graph and later than $v$. The proof of [%full](statement:el-fill) shows that such vertices lie in $S_v$. So $K \subseteq \{v\} \cup S_v \subseteq F_C \cup S_C$ for the clique $C$ containing $v$.
+Finally, let $K$ be complete in the filled graph and let $v$ be its first variable in the ordering.
+Each other element of $K$ is adjacent to $v$ in the filled graph and later than $v$.
+The proof of [%full](statement:el-fill) shows that such vertices lie in $S_v$.
+So $K \subseteq \{v\} \cup S_v \subseteq F_C \cup S_C$ for the clique $C$ containing $v$.
 
 </Proof>
 
-The cliques of the theorem are the maximal complete subsets of the filled graph, or *fundamental supernodes* in the language of sparse matrices [](cite:kaess2012). Their frontal sets are the maximal chains of the elimination tree along which consecutive variables have nested separators. The Bayes tree is thus the elimination tree with such chains collapsed. Two degenerate cases are instructive. For a chain eliminated in time order, every clique has one frontal variable and the tree is a path: it is the Bayes network of the smoother itself. For a dense problem, there is a single clique, and its conditional is the whole posterior.
+The cliques of the theorem are the maximal complete subsets of the filled graph, or *fundamental supernodes* in the language of sparse matrices [](cite:kaess2012).
+Their frontal sets are the maximal chains of the elimination tree along which consecutive variables have nested separators.
+The Bayes tree is thus the elimination tree with such chains collapsed.
+Two degenerate cases are instructive.
+For a chain eliminated in time order, every clique has one frontal variable and the tree is a path: it is the Bayes network of the smoother itself.
+For a dense problem, there is a single clique, and its conditional is the whole posterior.
 
 # Multifrontal elimination
 
-Grouping variables into cliques also groups the arithmetic. The variables of a frontal set are eliminated together by one factorisation of a dense matrix, called the *frontal matrix*, instead of one small factorisation each.
+Grouping variables into cliques also groups the arithmetic.
+The variables of a frontal set are eliminated together by one factorisation of a dense matrix, called the *frontal matrix*, instead of one small factorisation each.
 
 <Statement {...multifrontal} />
 
 <Proof>
 
-By [%full](statement:el-etree-props), the factors consumed when the frontal variables of $C$ are eliminated one at a time are the original factors whose first variable lies in $F_C$, together with the new factors produced by eliminating the children's frontal variables. Eliminating $w_1, \dots, w_r$ in turn applies orthogonal transformations to these rows that zero the columns of $w_1$, then of $w_2$, and so on. The composition is an orthogonal $Q$ that brings the stack to the stated form. By [%full](statement:el-eliminate), applied repeatedly, the rows $[R_F \;\; T_F \;\; d_F]$ are the conditionals of $w_1, \dots, w_r$, and the remaining rows are the new factor. Conversely, any QR factorisation of the frontal matrix with the frontal columns first produces these quantities up to an orthogonal change of rows within each part. Such a change alters neither the Gaussian conditional represented nor the new factor.
+By [%full](statement:el-etree-props), the factors consumed when the frontal variables of $C$ are eliminated one at a time are the original factors whose first variable lies in $F_C$, together with the new factors produced by eliminating the children's frontal variables.
+Eliminating $w_1, \dots, w_r$ in turn applies orthogonal transformations to these rows that zero the columns of $w_1$, then of $w_2$, and so on.
+The composition is an orthogonal $Q$ that brings the stack to the stated form.
+By [%full](statement:el-eliminate), applied repeatedly, the rows $[R_F \;\; T_F \;\; d_F]$ are the conditionals of $w_1, \dots, w_r$, and the remaining rows are the new factor.
+Conversely, any QR factorisation of the frontal matrix with the frontal columns first produces these quantities up to an orthogonal change of rows within each part.
+Such a change alters neither the Gaussian conditional represented nor the new factor.
 
 </Proof>
 
-The *multifrontal method* is this computation applied to every clique, from the leaves to the root. Each clique's work is a dense factorisation, which runs at the speed of dense linear algebra rather than at the speed of scattered single-variable steps. Disjoint subtrees are independent and can be processed in parallel. Stopping before the root gives a partial version. If the eliminated variables form a union of subtrees, so that every eliminated variable's descendants are also eliminated, the result is a Bayes tree on the eliminated variables together with a factor graph on the rest. The rest of the factor graph consists of the uneliminated factors and the new factors passed up from the subtrees' roots, and by [%full](statement:el-partial) it represents the marginal of the remaining variables. This is the operation that factor-graph libraries call *partial multifrontal elimination*, `eliminatePartialMultifrontal` in GTSAM, for instance. It is the multifrontal counterpart of marginalising out a set of variables.
+The *multifrontal method* is this computation applied to every clique, from the leaves to the root.
+Each clique's work is a dense factorisation, which runs at the speed of dense linear algebra rather than at the speed of scattered single-variable steps.
+Disjoint subtrees are independent and can be processed in parallel.
+Stopping before the root gives a partial version.
+If the eliminated variables form a union of subtrees, so that every eliminated variable's descendants are also eliminated, the result is a Bayes tree on the eliminated variables together with a factor graph on the rest.
+The rest of the factor graph consists of the uneliminated factors and the new factors passed up from the subtrees' roots, and by [%full](statement:el-partial) it represents the marginal of the remaining variables.
+This is the operation that factor-graph libraries call *partial multifrontal elimination*, `eliminatePartialMultifrontal` in GTSAM, for instance.
+It is the multifrontal counterpart of marginalising out a set of variables.
 
 # Marginals
 
-A frequent request is the covariance of one variable, or the joint covariance of a few, given all the data: the uncertainty of the current pose, or the correlation between two landmarks that might be the same. Inverting the information matrix computes every such covariance at once, which is wasteful for large problems, since the inverse is dense even when the information matrix is sparse. The Bayes tree computes the marginal of any clique's variables in one pass from the root.
+A frequent request is the covariance of one variable, or the joint covariance of a few, given all the data: the uncertainty of the current pose, or the correlation between two landmarks that might be the same.
+Inverting the information matrix computes every such covariance at once, which is wasteful for large problems, since the inverse is dense even when the information matrix is sparse.
+The Bayes tree computes the marginal of any clique's variables in one pass from the root.
 
 <Statement {...marginals} />
 
 <Proof>
 
-The variables of $S_C$ lie in the parent clique by condition 2 of [%full](statement:tr-bayes-tree), so the joint law of $\bfx_{S_C}$ is part of the joint law of the parent clique's variables. By the clique conditional, $\bfx_{F_C}$ is an affine function of $\bfx_{S_C}$ plus the independent noise $R_C^\inv \bfz_C$. The formulas follow by taking the mean and covariance of this affine function, using the independence of $\bfz_C$ and $\bfx_{S_C}$.
+The variables of $S_C$ lie in the parent clique by condition 2 of [%full](statement:tr-bayes-tree), so the joint law of $\bfx_{S_C}$ is part of the joint law of the parent clique's variables.
+By the clique conditional, $\bfx_{F_C}$ is an affine function of $\bfx_{S_C}$ plus the independent noise $R_C^\inv \bfz_C$.
+The formulas follow by taking the mean and covariance of this affine function, using the independence of $\bfz_C$ and $\bfx_{S_C}$.
 
 </Proof>
 
-The formulas are those of [%full](statement:gv-affine) for an affine map of a Gaussian vector plus independent noise. Their recursive application starts at the root, whose clique conditional is its marginal, and moves down to the clique of interest. Along the way it computes only the covariance blocks among variables of the cliques passed through. The cost is governed by the clique sizes along the path, not by the size of the problem. The joint covariance of two variables in different cliques needs more work, because the blocks connecting them are not computed by the pass. One way is to eliminate again with those two variables last, so that they share the root clique. Another is a recursion on the entries of the inverse restricted to the filled pattern, a classical technique for covariance recovery from a sparse factor.
+The formulas are those of [%full](statement:gv-affine) for an affine map of a Gaussian vector plus independent noise.
+Their recursive application starts at the root, whose clique conditional is its marginal, and moves down to the clique of interest.
+Along the way it computes only the covariance blocks among variables of the cliques passed through.
+The cost is governed by the clique sizes along the path, not by the size of the problem.
+The joint covariance of two variables in different cliques needs more work, because the blocks connecting them are not computed by the pass.
+One way is to eliminate again with those two variables last, so that they share the root clique.
+Another is a recursion on the entries of the inverse restricted to the filled pattern, a classical technique for covariance recovery from a sparse factor.
 
 # Incremental updates
 
-In an online problem, measurements arrive continually, and each new measurement adds a factor to the graph. Re-solving from scratch at every step costs at least time linear in the size of the problem, and the size grows without bound. The point of the Bayes tree is that a new factor changes few of the conditionals.
+In an online problem, measurements arrive continually, and each new measurement adds a factor to the graph.
+Re-solving from scratch at every step costs at least time linear in the size of the problem, and the size grows without bound.
+The point of the Bayes tree is that a new factor changes few of the conditionals.
 
 <Statement {...incremental} />
 
 <Proof>
 
-The cliques that are not affected form a union of subtrees hanging below affected cliques, the orphans. Their conditionals depend only on original factors whose first variable lies in them, by [%full](statement:el-etree-props) applied to the variables of each orphan. They are unchanged in the new law. The affected cliques form a subtree containing the root, so by the remark after [%full](statement:tr-bayes-tree) the product of their conditionals represents the old marginal law of their variables. The new factors involve only variables of affected cliques. Hence the new law is the product of the orphans' conditionals and of a law on the affected variables, namely the one represented by the factor graph of step 2. Eliminating that factor graph gives a Bayes tree for the latter. An orphan's separator lies among the variables of its old parent clique, by condition 2. That clique's conditional, read as a factor, is a factor of the graph eliminated in step 2, so the separator is complete in the new filled graph. By the last part of [%full](statement:tr-construct), it is contained in the variables of the clique where step 3 attaches the orphan. Condition 2 therefore holds after attaching, and the product of all conditionals is the new law.
+The cliques that are not affected form a union of subtrees hanging below affected cliques, the orphans.
+Their conditionals depend only on original factors whose first variable lies in them, by [%full](statement:el-etree-props) applied to the variables of each orphan.
+They are unchanged in the new law.
+The affected cliques form a subtree containing the root, so by the remark after [%full](statement:tr-bayes-tree) the product of their conditionals represents the old marginal law of their variables.
+The new factors involve only variables of affected cliques.
+Hence the new law is the product of the orphans' conditionals and of a law on the affected variables, namely the one represented by the factor graph of step 2.
+Eliminating that factor graph gives a Bayes tree for the latter.
+An orphan's separator lies among the variables of its old parent clique, by condition 2.
+That clique's conditional, read as a factor, is a factor of the graph eliminated in step 2, so the separator is complete in the new filled graph.
+By the last part of [%full](statement:tr-construct), it is contained in the variables of the clique where step 3 attaches the orphan.
+Condition 2 therefore holds after attaching, and the product of all conditionals is the new law.
 
 </Proof>
 
-The work of an update is proportional to the size of the affected part of the tree. A measurement involving only recent variables affects the cliques holding them and their ancestors. If the ordering puts recent variables near the root, this is a short path, and the update costs time independent of the length of the trajectory. A loop closure that relates the current pose to one from long ago affects the cliques from the old pose to the root, which may be a substantial part of the tree. Afterwards, the re-eliminated top of the tree is ordered afresh, again with recent variables last, so that the next ordinary update is cheap again. iSAM2 uses a constrained version of COLAMD for this purpose [](cite:kaess2012). The figure shows the effect of the ordering on the affected part of the tree.
+The work of an update is proportional to the size of the affected part of the tree.
+A measurement involving only recent variables affects the cliques holding them and their ancestors.
+If the ordering puts recent variables near the root, this is a short path, and the update costs time independent of the length of the trajectory.
+A loop closure that relates the current pose to one from long ago affects the cliques from the old pose to the root, which may be a substantial part of the tree.
+Afterwards, the re-eliminated top of the tree is ordered afresh, again with recent variables last, so that the next ordinary update is cheap again. iSAM2 uses a constrained version of COLAMD for this purpose [](cite:kaess2012).
+The figure shows the effect of the ordering on the affected part of the tree.
 
 <BayesTreePlot>
 
-The Bayes tree of a grid-like pose graph, as in the figure of [](sec:orderings), and the cliques affected when a factor joining the latest pose to an earlier pose is added. With the time ordering, the tree is a path and the latest pose is the root: a factor on two recent poses affects almost nothing, but a factor reaching far into the past affects the whole path from the old pose to the root. Unconstrained minimum degree produces a shallower, bushier tree, but it may place the latest pose deep in the tree, so that even a local factor affects a long path. Constraining the ordering so that the most recent row of the grid is eliminated last keeps recent variables near the root while preserving the bushiness elsewhere. Hovering over a clique lists its frontal and separator variables.
+The Bayes tree of a grid-like pose graph, as in the figure of [](sec:orderings), and the cliques affected when a factor joining the latest pose to an earlier pose is added.
+With the time ordering, the tree is a path and the latest pose is the root: a factor on two recent poses affects almost nothing, but a factor reaching far into the past affects the whole path from the old pose to the root.
+Unconstrained minimum degree produces a shallower, bushier tree, but it may place the latest pose deep in the tree, so that even a local factor affects a long path.
+Constraining the ordering so that the most recent row of the grid is eliminated last keeps recent variables near the root while preserving the bushiness elsewhere.
+Hovering over a clique lists its frontal and separator variables.
 
 </BayesTreePlot>
 
-For nonlinear problems, the linearisation adds a second layer. The Bayes tree holds the conditionals of the problem linearised at some estimate. When new measurements move the estimate, the linearisation of the old factors becomes stale, and relinearising every factor would touch the whole tree. iSAM2 relinearises *fluidly*: it relinearises a variable only when its accumulated change exceeds a threshold, treats the factors involving relinearised variables as new factors, and updates the tree by the procedure of the theorem. Within the affected part, the conditionals are recomputed from the original nonlinear factors, linearised afresh, together with the factors passed up from the orphans. The estimate itself is updated by back substitution from the root. The substitution stops descending into a subtree once the changes it propagates fall below a threshold, a *partial state update* [](cite:kaess2012). The method is a form of Gauss–Newton in which each iteration is applied incrementally and only where it matters. Its accuracy is controlled by the two thresholds, and it is the standard algorithm for online smoothing with factor graphs.
+For nonlinear problems, the linearisation adds a second layer.
+The Bayes tree holds the conditionals of the problem linearised at some estimate.
+When new measurements move the estimate, the linearisation of the old factors becomes stale, and relinearising every factor would touch the whole tree. iSAM2 relinearises *fluidly*: it relinearises a variable only when its accumulated change exceeds a threshold, treats the factors involving relinearised variables as new factors, and updates the tree by the procedure of the theorem.
+Within the affected part, the conditionals are recomputed from the original nonlinear factors, linearised afresh, together with the factors passed up from the orphans.
+The estimate itself is updated by back substitution from the root.
+The substitution stops descending into a subtree once the changes it propagates fall below a threshold, a *partial state update* [](cite:kaess2012).
+The method is a form of Gauss–Newton in which each iteration is applied incrementally and only where it matters.
+Its accuracy is controlled by the two thresholds, and it is the standard algorithm for online smoothing with factor graphs.
 
 # Summary
 
-A Bayes tree groups the conditionals produced by elimination into cliques, each a joint conditional for a set of frontal variables given a separator contained in its parent's variables. It is built from a Bayes network by collapsing chains of the elimination tree with nested separators, and its cliques are the maximal cliques of the filled graph. Multifrontal elimination computes each clique's conditional, and the factor it passes to its parent, by one dense QR factorisation of a frontal matrix. Partial multifrontal elimination of a union of subtrees is marginalisation. Marginals of a clique's variables are computed by a single pass from the root, using the affine form of the conditionals. Adding factors changes only the cliques containing their variables and those cliques' ancestors. The rest of the tree is reattached unchanged, and the cost of an update is set by the ordering. iSAM2 combines this with selective relinearisation for nonlinear problems.
+A Bayes tree groups the conditionals produced by elimination into cliques, each a joint conditional for a set of frontal variables given a separator contained in its parent's variables.
+It is built from a Bayes network by collapsing chains of the elimination tree with nested separators, and its cliques are the maximal cliques of the filled graph.
+Multifrontal elimination computes each clique's conditional, and the factor it passes to its parent, by one dense QR factorisation of a frontal matrix.
+Partial multifrontal elimination of a union of subtrees is marginalisation.
+Marginals of a clique's variables are computed by a single pass from the root, using the affine form of the conditionals.
+Adding factors changes only the cliques containing their variables and those cliques' ancestors.
+The rest of the tree is reattached unchanged, and the cost of an update is set by the ordering. iSAM2 combines this with selective relinearisation for nonlinear problems.
 
 | estimation term | meaning |
 | --- | --- |

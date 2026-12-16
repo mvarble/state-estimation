@@ -10,7 +10,8 @@ $$
 	\Exp(\theta) = I + \sin\vartheta \, u^\wedge + (1 - \cos\vartheta) (u^\wedge)^2 ,
 $$
 
-and $\Exp$ restricted to the open ball $\norm{\theta} < \pi$ is a diffeomorphism onto $\{ R \in \SO(3) : \tr R > -1 \}$, with inverse given by $\vartheta = \arccos\big(\tfrac{1}{2}(\tr R - 1)\big)$ and $\theta^\wedge = \frac{\vartheta}{2 \sin \vartheta} (R - R^\T)$ for $R \ne I$. For $\SE(3)$,
+and $\Exp$ restricted to the open ball $\norm{\theta} < \pi$ is a diffeomorphism onto $\{ R \in \SO(3) : \tr R > -1 \}$, with inverse given by $\vartheta = \arccos\big(\tfrac{1}{2}(\tr R - 1)\big)$ and $\theta^\wedge = \frac{\vartheta}{2 \sin \vartheta} (R - R^\T)$ for $R \ne I$.
+For $\SE(3)$,
 
 $$
 	\Exp(\rho, \theta) = \begin{bmatrix} \Exp(\theta) & V(\theta) \rho \\ 0 & 1 \end{bmatrix} ,

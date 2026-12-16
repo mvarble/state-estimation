@@ -4,7 +4,8 @@ kind: corollary
 title: The conditional mean
 ---
 
-Let $\bbX = \bbR^n$, let $\EE \norm{\bfx}^2 < \infty$, and take the squared loss $L(x, x') = \norm{x - x'}^2$. Then the estimator
+Let $\bbX = \bbR^n$, let $\EE \norm{\bfx}^2 < \infty$, and take the squared loss $L(x, x') = \norm{x - x'}^2$.
+Then the estimator
 
 $$
 	\hat x(y) \defeq \int x \, \mu_{\bfx \mid \bfy}(\rmd x \mid y)

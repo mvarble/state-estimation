@@ -10,7 +10,8 @@ $$
 	\begin{bmatrix} \bfx \\ \bfy \end{bmatrix} \sim \calN\left( \begin{bmatrix} a \\ b \end{bmatrix}, \begin{bmatrix} \Sigma_{xx} & \Sigma_{xy} \\ \Sigma_{yx} & \Sigma_{yy} \end{bmatrix} \right),
 $$
 
-and suppose $\Sigma_{yy}$ is positive definite. Then $\bfy \sim \calN(b, \Sigma_{yy})$, and a regular conditional distribution of $\bfx$ given $\bfy$ is
+and suppose $\Sigma_{yy}$ is positive definite.
+Then $\bfy \sim \calN(b, \Sigma_{yy})$, and a regular conditional distribution of $\bfx$ given $\bfy$ is
 
 $$
 	\mu_{\bfx \mid \bfy}(\cdot \mid y) = \calN\big( a + \Sigma_{xy} \Sigma_{yy}^\inv (y - b), \; \Sigma_{xx} - \Sigma_{xy} \Sigma_{yy}^\inv \Sigma_{yx} \big).

@@ -4,7 +4,8 @@ kind: theorem
 title: Marginals from a Gaussian Bayes tree
 ---
 
-Let a Gaussian Bayes tree have clique conditionals $\bfx_{F_C} = R_C^\inv (d_C - T_C \bfx_{S_C}) + R_C^\inv \bfz_C$, where $\bfz_C \sim \calN(0, I)$ is independent of $\bfx_{S_C}$. Then the mean and covariance of $\bfx_{F_C \cup S_C}$ are computed from those of $\bfx_{S_C}$, which involve only variables of the parent clique: the mean of $\bfx_{F_C}$ by
+Let a Gaussian Bayes tree have clique conditionals $\bfx_{F_C} = R_C^\inv (d_C - T_C \bfx_{S_C}) + R_C^\inv \bfz_C$, where $\bfz_C \sim \calN(0, I)$ is independent of $\bfx_{S_C}$.
+Then the mean and covariance of $\bfx_{F_C \cup S_C}$ are computed from those of $\bfx_{S_C}$, which involve only variables of the parent clique: the mean of $\bfx_{F_C}$ by
 
 $$
 	m_F = R_C^\inv (d_C - T_C m_S),

@@ -4,7 +4,8 @@ kind: proposition
 title: The joint density of a state-space model
 ---
 
-In a state-space model with $\bbX = \bbR^n$ and $\bbY_k = \bbR^{m_k}$, suppose that $\mu_0(\rmd x) = p_0(x) \, \rmd x$, $\kappa_k(x, \rmd x') = f_k(x, x') \, \rmd x'$ and $\gamma_k(x, \rmd y) = g_k(x, y) \, \rmd y$ for jointly measurable functions $p_0$, $f_k$, $g_k$. Then $(\bfx_{0:N}, \bfy_{1:N})$ has the density
+In a state-space model with $\bbX = \bbR^n$ and $\bbY_k = \bbR^{m_k}$, suppose that $\mu_0(\rmd x) = p_0(x) \, \rmd x$, $\kappa_k(x, \rmd x') = f_k(x, x') \, \rmd x'$ and $\gamma_k(x, \rmd y) = g_k(x, y) \, \rmd y$ for jointly measurable functions $p_0$, $f_k$, $g_k$.
+Then $(\bfx_{0:N}, \bfy_{1:N})$ has the density
 
 $$
 	p_{\bfx_{0:N}, \bfy_{1:N}}(x_{0:N}, y_{1:N}) = p_0(x_0) \prod_{k=1}^N f_k(x_{k-1}, x_k) \, g_k(x_k, y_k),

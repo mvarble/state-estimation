@@ -15,9 +15,21 @@ title: Factor graphs
 	import * as slam from './statements/fg-slam.md';
 </script>
 
-Every posterior density in this book so far has been a product of small pieces. In a state-space model ([%full](statement:ss-joint)), the joint density is a prior on the initial state, times one transition density for each step, times one measurement density for each measurement. Each piece involves one or two of the states. The batch problem of [](chap:batch-estimation) owed its block tridiagonal information matrix to exactly this, and the Kalman filter and smoothers of [](chap:kalman-filter) and [](chap:smoothing) exploited it by working along the chain. Many estimation problems have the same kind of structure without the chain. A robot that returns to a place it has seen before produces a measurement relating its current pose to a pose from long ago. A camera network produces measurements relating each camera to the points it sees. The pieces are still small, but the pattern in which they overlap is now an arbitrary graph.
+Every posterior density in this book so far has been a product of small pieces.
+In a state-space model ([%full](statement:ss-joint)), the joint density is a prior on the initial state, times one transition density for each step, times one measurement density for each measurement.
+Each piece involves one or two of the states.
+The batch problem of [](chap:batch-estimation) owed its block tridiagonal information matrix to exactly this, and the Kalman filter and smoothers of [](chap:kalman-filter) and [](chap:smoothing) exploited it by working along the chain.
+Many estimation problems have the same kind of structure without the chain.
+A robot that returns to a place it has seen before produces a measurement relating its current pose to a pose from long ago.
+A camera network produces measurements relating each camera to the points it sees.
+The pieces are still small, but the pattern in which they overlap is now an arbitrary graph.
 
-A *factor graph* records this pattern. It is nothing more than a factorisation of a function into factors with declared arguments, but making the factorisation explicit has three consequences, developed in this chapter and the next two. First, conditional independences of the law can be read off the graph. Second, for Gaussian factors the graph is the sparsity pattern of the least-squares problem, so it governs the cost of solving it. Third, the algorithms of sparse linear algebra become operations on the graph with a probabilistic meaning. This is the point of view of Dellaert and Kaess [](cite:dellaert2017), which this part of the book follows, and the one taken by software libraries for estimation built on factor graphs.
+A *factor graph* records this pattern.
+It is nothing more than a factorisation of a function into factors with declared arguments, but making the factorisation explicit has three consequences, developed in this chapter and the next two.
+First, conditional independences of the law can be read off the graph.
+Second, for Gaussian factors the graph is the sparsity pattern of the least-squares problem, so it governs the cost of solving it.
+Third, the algorithms of sparse linear algebra become operations on the graph with a probabilistic meaning.
+This is the point of view of Dellaert and Kaess [](cite:dellaert2017), which this part of the book follows, and the one taken by software libraries for estimation built on factor graphs.
 
 The chapter uses [](chap:estimation-problem), [](chap:gaussian-vectors), [](chap:linear-least-squares) and [](chap:nonlinear-least-squares).
 
@@ -27,45 +39,71 @@ The definition separates two things that a product formula leaves implicit: whic
 
 <Statement {...factorGraph} />
 
-A factor need not be a density, and the product need not be normalised. The law represented is determined by the factors only up to the constant $Z$, which is never computed in practice. The scope is part of the data: two factor graphs with the same product but different scopes are different factor graphs, and the scopes are what the algorithms use. The variables $\bbX_i$ may have different dimensions, a pose and a landmark for instance, and the index $i$ refers to a whole block.
+A factor need not be a density, and the product need not be normalised.
+The law represented is determined by the factors only up to the constant $Z$, which is never computed in practice.
+The scope is part of the data: two factor graphs with the same product but different scopes are different factor graphs, and the scopes are what the algorithms use.
+The variables $\bbX_i$ may have different dimensions, a pose and a landmark for instance, and the index $i$ refers to a whole block.
 
-Factor graphs arise from conditioning. The measurements are fixed at their observed values, and each measurement density becomes a function of the unknowns alone.
+Factor graphs arise from conditioning.
+The measurements are fixed at their observed values, and each measurement density becomes a function of the unknowns alone.
 
 <Statement {...measurementFactor} />
 
 <Proof>
 
-By the conditional independence of the measurements given $\bfx$, the conditional law of $\bfy_{1:K}$ given $\bfx = x$ has the density $y_{1:K} \mapsto \prod_a g_a(x_{S_a}, y_a)$. Bayes' formula ([%full](statement:ep-bayes)) gives the conditional density of $\bfx$ given $\bfy_{1:K} = y_{1:K}$ as a constant multiple of $x \mapsto p_{\bfx}(x) \prod_a g_a(x_{S_a}, y_a)$. The Gaussian case is the Gaussian density of $\bfv_a$ evaluated at $y_a - h_a(x_{S_a})$, with the constant dropped.
+By the conditional independence of the measurements given $\bfx$, the conditional law of $\bfy_{1:K}$ given $\bfx = x$ has the density $y_{1:K} \mapsto \prod_a g_a(x_{S_a}, y_a)$.
+Bayes' formula ([%full](statement:ep-bayes)) gives the conditional density of $\bfx$ given $\bfy_{1:K} = y_{1:K}$ as a constant multiple of $x \mapsto p_{\bfx}(x) \prod_a g_a(x_{S_a}, y_a)$.
+The Gaussian case is the Gaussian density of $\bfv_a$ evaluated at $y_a - h_a(x_{S_a})$, with the constant dropped.
 
 </Proof>
 
-The *likelihood factor* $x_{S_a} \mapsto g_a(x_{S_a}, y_a)$ is a function of the unknowns, with the datum $y_a$ as a fixed parameter. It is not a density in $x$, and it does not integrate to one. Estimation texts usually draw the measurements in a factor graph as if they were variables, and then remove them again. In the definition used here, the measurements do not appear at all: each one has been absorbed into the factor it creates. A state-space model conditioned on $\bfy_{1:N} = y_{1:N}$ is thus the factor graph on $x_0, \dots, x_N$ with a prior factor of scope $\{0\}$, a transition factor $(x_{k-1}, x_k) \mapsto f_k(x_{k-1}, x_k)$ of scope $\{k-1, k\}$ for each step, and a likelihood factor $x_k \mapsto g_k(x_k, y_k)$ of scope $\{k\}$ for each measurement. Its graph is a chain with a pendant factor at each variable.
+The *likelihood factor* $x_{S_a} \mapsto g_a(x_{S_a}, y_a)$ is a function of the unknowns, with the datum $y_a$ as a fixed parameter.
+It is not a density in $x$, and it does not integrate to one.
+Estimation texts usually draw the measurements in a factor graph as if they were variables, and then remove them again.
+In the definition used here, the measurements do not appear at all: each one has been absorbed into the factor it creates.
+A state-space model conditioned on $\bfy_{1:N} = y_{1:N}$ is thus the factor graph on $x_0, \dots, x_N$ with a prior factor of scope $\{0\}$, a transition factor $(x_{k-1}, x_k) \mapsto f_k(x_{k-1}, x_k)$ of scope $\{k-1, k\}$ for each step, and a likelihood factor $x_k \mapsto g_k(x_k, y_k)$ of scope $\{k\}$ for each measurement.
+Its graph is a chain with a pendant factor at each variable.
 
 # Conditional independence
 
-The Markov graph of a factor graph joins two variables when they appear together in some factor. It determines which groups of variables are independent given others.
+The Markov graph of a factor graph joins two variables when they appear together in some factor.
+It determines which groups of variables are independent given others.
 
 <Statement {...markov} />
 
 <Proof>
 
-Let $A'$ be the set of vertices outside $C$ that can be joined to a vertex of $A$ by a path avoiding $C$, and let $B'$ be the remaining vertices outside $C$. Then $A \subseteq A'$, and $B \subseteq B'$ by the separation hypothesis. Every scope is a complete subgraph of the Markov graph, so no scope meets both $A'$ and $B'$: an element of each would be adjacent, and the one in $B'$ would then belong to $A'$. Grouping the factors by whether their scopes meet $A'$ gives $\psi(x) = g(x_{A'}, x_C) \, h(x_{B'}, x_C)$ for nonnegative measurable $g$ and $h$. For each $c$ with $0 < \int g(u, c) \, \rmd u \int h(v, c) \, \rmd v < \infty$, which holds for almost every value of $\bfx_C$, the conditional density of $(\bfx_{A'}, \bfx_{B'})$ given $\bfx_C = c$ is therefore
+Let $A'$ be the set of vertices outside $C$ that can be joined to a vertex of $A$ by a path avoiding $C$, and let $B'$ be the remaining vertices outside $C$.
+Then $A \subseteq A'$, and $B \subseteq B'$ by the separation hypothesis.
+Every scope is a complete subgraph of the Markov graph, so no scope meets both $A'$ and $B'$: an element of each would be adjacent, and the one in $B'$ would then belong to $A'$.
+Grouping the factors by whether their scopes meet $A'$ gives $\psi(x) = g(x_{A'}, x_C) \, h(x_{B'}, x_C)$ for nonnegative measurable $g$ and $h$.
+For each $c$ with $0 < \int g(u, c) \, \rmd u \int h(v, c) \, \rmd v < \infty$, which holds for almost every value of $\bfx_C$, the conditional density of $(\bfx_{A'}, \bfx_{B'})$ given $\bfx_C = c$ is therefore
 
 $$
 	(u, v) \mapsto \frac{g(u, c)}{\int g(u', c) \, \rmd u'} \cdot \frac{h(v, c)}{\int h(v', c) \, \rmd v'},
 $$
 
-by Fubini–Tonelli. This is a product, so $\bfx_{A'}$ and $\bfx_{B'}$ are conditionally independent given $\bfx_C$, and so are the sub-vectors $\bfx_A$ and $\bfx_B$.
+by Fubini–Tonelli.
+This is a product, so $\bfx_{A'}$ and $\bfx_{B'}$ are conditionally independent given $\bfx_C$, and so are the sub-vectors $\bfx_A$ and $\bfx_B$.
 
 </Proof>
 
-For Gaussian laws, the theorem specialises to [%full](statement:gv-sparsity): two blocks not adjacent in the Markov graph are separated by all the other blocks, so they are conditionally independent given them, and the corresponding block of the information matrix vanishes. The converse of the theorem, that a positive density with these conditional independences factorises over the cliques of the graph, is the Hammersley–Clifford theorem. It is not needed here, because in estimation the factorisation is given and the independences are derived.
+For Gaussian laws, the theorem specialises to [%full](statement:gv-sparsity): two blocks not adjacent in the Markov graph are separated by all the other blocks, so they are conditionally independent given them, and the corresponding block of the information matrix vanishes.
+The converse of the theorem, that a positive density with these conditional independences factorises over the cliques of the graph, is the Hammersley–Clifford theorem.
+It is not needed here, because in estimation the factorisation is given and the independences are derived.
 
 A second kind of graphical model will be produced by the elimination algorithms of the next chapter.
 
 <Statement {...bayesNet} />
 
-The factor $c_i(x_{\pi_i}, x_i)$ is a function of the two arguments $x_{\pi_i}$ and $x_i$, a probability density in the second for each value of the first, written in the order of the kernel $\kappa_i$ as in [](chap:state-space-models). The product is a probability density by Fubini–Tonelli, integrating the variables out in an order in which every variable comes after its parents (one exists because the graph is acyclic). Under the represented law, $c_i$ is a version of the conditional density of $\bfx_i$ given $\bfx_{\pi_i}$. A Bayes network is a factor graph whose factors happen to be normalised conditionals arranged without cycles. Unlike a general factor graph, it can be sampled directly, one variable at a time in an order compatible with the parents, and the mode of a Gaussian one can be computed in the same order by substitution. The model of [%full](statement:ss-model) is a Bayes network on $(\bfx_{0:N}, \bfy_{1:N})$ before conditioning on the measurements. Conditioning turns it into a factor graph on $\bfx_{0:N}$, which is no longer a Bayes network: the likelihood factors are not conditionals of $\bfx$. Elimination, in the next chapter, turns it back into one.
+The factor $c_i(x_{\pi_i}, x_i)$ is a function of the two arguments $x_{\pi_i}$ and $x_i$, a probability density in the second for each value of the first, written in the order of the kernel $\kappa_i$ as in [](chap:state-space-models).
+The product is a probability density by Fubini–Tonelli, integrating the variables out in an order in which every variable comes after its parents (one exists because the graph is acyclic).
+Under the represented law, $c_i$ is a version of the conditional density of $\bfx_i$ given $\bfx_{\pi_i}$.
+A Bayes network is a factor graph whose factors happen to be normalised conditionals arranged without cycles.
+Unlike a general factor graph, it can be sampled directly, one variable at a time in an order compatible with the parents, and the mode of a Gaussian one can be computed in the same order by substitution.
+The model of [%full](statement:ss-model) is a Bayes network on $(\bfx_{0:N}, \bfy_{1:N})$ before conditioning on the measurements.
+Conditioning turns it into a factor graph on $\bfx_{0:N}$, which is no longer a Bayes network: the likelihood factors are not conditionals of $\bfx$.
+Elimination, in the next chapter, turns it back into one.
 
 # Gaussian factor graphs
 
@@ -75,39 +113,74 @@ When every factor is the exponential of minus half a squared affine residual, th
 
 <Proof>
 
-The identity for $-\log \psi$ is the definition of $A$ and $b$: the sum over factors of $\tfrac{1}{2} \norm{\sum_{i \in S_a} A_{a i} x_i - b_a}^2$ is half the squared norm of the stacked residual. Expanding, $\tfrac{1}{2} \norm{A x - b}^2 = \tfrac{1}{2} (x - m)^\T \Lambda (x - m) + \text{const}$ with $m = \Lambda^\inv A^\T b$, which is the solution of the normal equations of [](chap:linear-least-squares), and this is the exponent of $\calN(m, \Lambda^\inv)$. Block $(i, j)$ of $A^\T A$ is $\sum_a A_{a i}^\T A_{a j}$, and the summand is zero unless $i, j \in S_a$.
+The identity for $-\log \psi$ is the definition of $A$ and $b$: the sum over factors of $\tfrac{1}{2} \norm{\sum_{i \in S_a} A_{a i} x_i - b_a}^2$ is half the squared norm of the stacked residual.
+Expanding, $\tfrac{1}{2} \norm{A x - b}^2 = \tfrac{1}{2} (x - m)^\T \Lambda (x - m) + \text{const}$ with $m = \Lambda^\inv A^\T b$, which is the solution of the normal equations of [](chap:linear-least-squares), and this is the exponent of $\calN(m, \Lambda^\inv)$.
+Block $(i, j)$ of $A^\T A$ is $\sum_a A_{a i}^\T A_{a j}$, and the summand is zero unless $i, j \in S_a$.
 
 </Proof>
 
-The proposition is the dictionary on which the rest of the part rests. A Gaussian factor is a block row of a least-squares problem. The variables are block columns. The factor graph is the block sparsity pattern of $A$: factor $a$ is joined to variable $i$ exactly when block $(a, i)$ may be nonzero. The Markov graph is the block sparsity pattern of $\Lambda = A^\T A$. The posterior mean is the least-squares solution, and the posterior covariance is the inverse of the normal matrix. A measurement with noise covariance $\Sigma_a$ enters through its whitened form, as in [%full](statement:fg-measurement-factor): multiplying the residual by $\Sigma_a^{-1/2}$ makes the noise standard, so that all block rows are measured in the same units and can be stacked.
+The proposition is the dictionary on which the rest of the part rests.
+A Gaussian factor is a block row of a least-squares problem.
+The variables are block columns.
+The factor graph is the block sparsity pattern of $A$: factor $a$ is joined to variable $i$ exactly when block $(a, i)$ may be nonzero.
+The Markov graph is the block sparsity pattern of $\Lambda = A^\T A$.
+The posterior mean is the least-squares solution, and the posterior covariance is the inverse of the normal matrix.
+A measurement with noise covariance $\Sigma_a$ enters through its whitened form, as in [%full](statement:fg-measurement-factor): multiplying the residual by $\Sigma_a^{-1/2}$ makes the noise standard, so that all block rows are measured in the same units and can be stacked.
 
 <FactorGraphPlot>
 
-A factor graph for landmark SLAM with six poses and three landmarks, and the block sparsity patterns of its Jacobian $A$ (one block row per factor, one block column per variable) and of its information matrix $\Lambda = A^\T A$. Pointing at a factor (a square) highlights its block row of $A$ and the blocks of $\Lambda$ to which it contributes, which are those indexed by pairs in its scope. Pointing at a variable (a circle) highlights its neighbours in the Markov graph and its block row and column of $\Lambda$. The factor joining $x_5$ to $\ell_1$, a landmark first seen from $x_0$, closes a loop: it relates the end of the trajectory to its beginning, and it is the only reason that the blocks of $\Lambda$ coupling $x_5$ to $\ell_1$ are nonzero.
+A factor graph for landmark SLAM with six poses and three landmarks, and the block sparsity patterns of its Jacobian $A$ (one block row per factor, one block column per variable) and of its information matrix $\Lambda = A^\T A$.
+Pointing at a factor (a square) highlights its block row of $A$ and the blocks of $\Lambda$ to which it contributes, which are those indexed by pairs in its scope.
+Pointing at a variable (a circle) highlights its neighbours in the Markov graph and its block row and column of $\Lambda$.
+The factor joining $x_5$ to $\ell_1$, a landmark first seen from $x_0$, closes a loop: it relates the end of the trajectory to its beginning, and it is the only reason that the blocks of $\Lambda$ coupling $x_5$ to $\ell_1$ are nonzero.
 
 </FactorGraphPlot>
 
-The number of nonzero blocks in $A$ is the number of edges of the factor graph. For the problems of interest this grows linearly with the number of variables, since each measurement involves a bounded number of them. A dense method for the least-squares problem, which ignores this, costs a cubic number of operations in the number of variables. The next chapter shows that eliminating variables one at a time in a good order exploits the sparsity, and that the cost is then governed by how the graph is connected.
+The number of nonzero blocks in $A$ is the number of edges of the factor graph.
+For the problems of interest this grows linearly with the number of variables, since each measurement involves a bounded number of them.
+A dense method for the least-squares problem, which ignores this, costs a cubic number of operations in the number of variables.
+The next chapter shows that eliminating variables one at a time in a good order exploits the sparsity, and that the cost is then governed by how the graph is connected.
 
 # Nonlinear factor graphs
 
-In most problems, the measurement functions are nonlinear, and the factors are exponentials of squared nonlinear residuals. Maximising the represented density is then a nonlinear least-squares problem, and Gauss–Newton reduces it to a sequence of Gaussian factor graphs.
+In most problems, the measurement functions are nonlinear, and the factors are exponentials of squared nonlinear residuals.
+Maximising the represented density is then a nonlinear least-squares problem, and Gauss–Newton reduces it to a sequence of Gaussian factor graphs.
 
 <Statement {...linearised} />
 
-The cost $\tfrac{1}{2} \sum_a \norm{r_a(x_{S_a})}^2 = -\log \psi(x)$ is the objective of [%full](statement:nls-problem) with the residual vector $r = (r_a)_a$. Its Jacobian at $\bar x$ is the block matrix with blocks $\partial_i r_a(\bar x_{S_a})$, so the Gauss–Newton step of [](chap:nonlinear-least-squares) is the posterior mode $\delta$ of the linearised factor graph. One iteration of Gauss–Newton on a factor graph is therefore: linearise every factor at the current estimate, solve the resulting Gaussian factor graph, and add the solution to the estimate. The Levenberg–Marquardt step is the mode of the same Gaussian factor graph with an additional factor $\exp(-\tfrac{\lambda}{2} \norm{\delta}^2)$ on each variable, which does not change the Markov graph. A robust loss, as in [](sec:robust-estimation), multiplies each linearised factor's residual by a weight, again without changing the graph.
+The cost $\tfrac{1}{2} \sum_a \norm{r_a(x_{S_a})}^2 = -\log \psi(x)$ is the objective of [%full](statement:nls-problem) with the residual vector $r = (r_a)_a$.
+Its Jacobian at $\bar x$ is the block matrix with blocks $\partial_i r_a(\bar x_{S_a})$, so the Gauss–Newton step of [](chap:nonlinear-least-squares) is the posterior mode $\delta$ of the linearised factor graph.
+One iteration of Gauss–Newton on a factor graph is therefore: linearise every factor at the current estimate, solve the resulting Gaussian factor graph, and add the solution to the estimate.
+The Levenberg–Marquardt step is the mode of the same Gaussian factor graph with an additional factor $\exp(-\tfrac{\lambda}{2} \norm{\delta}^2)$ on each variable, which does not change the Markov graph.
+A robust loss, as in [](sec:robust-estimation), multiplies each linearised factor's residual by a weight, again without changing the graph.
 
-Two features of the linearisation are important for what follows. The graph of the linearised problem is the same at every iteration, because the scopes do not depend on the linearisation point. All the symbolic work of a sparse solver, which consists of choosing an elimination order and computing which entries of the factors will be nonzero, can therefore be done once and reused. Second, the linearised factor graph represents, through [%full](statement:fg-gaussian), a Gaussian law on the increment. At the posterior mode, that law is the Laplace approximation of [%full](statement:nls-laplace), so the covariances reported by a factor-graph solver are those of the Laplace approximation. The examples that matter most in practice are the following.
+Two features of the linearisation are important for what follows.
+The graph of the linearised problem is the same at every iteration, because the scopes do not depend on the linearisation point.
+All the symbolic work of a sparse solver, which consists of choosing an elimination order and computing which entries of the factors will be nonzero, can therefore be done once and reused.
+Second, the linearised factor graph represents, through [%full](statement:fg-gaussian), a Gaussian law on the increment.
+At the posterior mode, that law is the Laplace approximation of [%full](statement:nls-laplace), so the covariances reported by a factor-graph solver are those of the Laplace approximation.
+The examples that matter most in practice are the following.
 
 <Statement {...slam} />
 
-The figure above shows a small landmark SLAM problem. In a pose graph, the loop closures are what make the problem interesting. Without them, the Markov graph is a chain and the problem is a smoother, solved in linear time by the methods of [](chap:smoothing). With them, the graph has cycles, and both the cost of solving it and the correlations in its posterior depend on how the cycles are arranged. *Bundle adjustment*, the estimation of camera poses and three-dimensional points from images, has the same bipartite structure as landmark SLAM, with cameras in place of poses, points in place of landmarks, and no odometry. Its residuals and Jacobians on the group of rigid motions are the subject of [](chap:estimation-on-groups).
+The figure above shows a small landmark SLAM problem.
+In a pose graph, the loop closures are what make the problem interesting.
+Without them, the Markov graph is a chain and the problem is a smoother, solved in linear time by the methods of [](chap:smoothing).
+With them, the graph has cycles, and both the cost of solving it and the correlations in its posterior depend on how the cycles are arranged.
+*Bundle adjustment*, the estimation of camera poses and three-dimensional points from images, has the same bipartite structure as landmark SLAM, with cameras in place of poses, points in place of landmarks, and no odometry.
+Its residuals and Jacobians on the group of rigid motions are the subject of [](chap:estimation-on-groups).
 
 # Summary
 
-A factor graph is a product of nonnegative functions, each with a declared set of arguments. Conditioning on measurements turns each measurement density into a likelihood factor on the unknowns, so every posterior in this book is represented by a factor graph. The variables that appear together in a factor are adjacent in the Markov graph, and separation in that graph implies conditional independence. A Bayes network is the special case of normalised conditionals arranged without cycles.
+A factor graph is a product of nonnegative functions, each with a declared set of arguments.
+Conditioning on measurements turns each measurement density into a likelihood factor on the unknowns, so every posterior in this book is represented by a factor graph.
+The variables that appear together in a factor are adjacent in the Markov graph, and separation in that graph implies conditional independence.
+A Bayes network is the special case of normalised conditionals arranged without cycles.
 
-When the factors are Gaussian, the factor graph is a block least-squares problem. Factors are block rows, variables are block columns, the factor graph is the sparsity pattern of the Jacobian, and the Markov graph is the sparsity pattern of the information matrix. Nonlinear factors are linearised at the current estimate. One Gauss–Newton iteration solves the resulting Gaussian factor graph, whose structure does not change from one iteration to the next.
+When the factors are Gaussian, the factor graph is a block least-squares problem.
+Factors are block rows, variables are block columns, the factor graph is the sparsity pattern of the Jacobian, and the Markov graph is the sparsity pattern of the information matrix.
+Nonlinear factors are linearised at the current estimate.
+One Gauss–Newton iteration solves the resulting Gaussian factor graph, whose structure does not change from one iteration to the next.
 
 | estimation term | meaning |
 | --- | --- |

@@ -4,7 +4,9 @@ kind: proposition
 title: Bias and variance of truncation
 ---
 
-Let $A \in \bbR^{m \times n}$ have rank $r$ and singular value decomposition $A = \sum_{i \le r} \sigma_i u_i v_i^\T$, completed by $v_{r+1}, \dots, v_n$ to an orthonormal basis of $\bbR^n$. Let $\bfb = A x + \bfe$ with $\EE \bfe = 0$ and $\Cov \bfe = I$. For $k \le r$, the *truncated* estimator
+Let $A \in \bbR^{m \times n}$ have rank $r$ and singular value decomposition $A = \sum_{i \le r} \sigma_i u_i v_i^\T$, completed by $v_{r+1}, \dots, v_n$ to an orthonormal basis of $\bbR^n$.
+Let $\bfb = A x + \bfe$ with $\EE \bfe = 0$ and $\Cov \bfe = I$.
+For $k \le r$, the *truncated* estimator
 
 $$
 	\hat x_k(b) \defeq \sum_{i \le k} \frac{u_i^\T b}{\sigma_i} \, v_i

@@ -24,7 +24,8 @@ $$
 
 for $k < N$, and $S_N = P_{N \mid N}^\inv$.
 
-For $k < N$, the conditional law of $\bfx_k$ given $\bfx_{k+1:N} = x_{k+1:N}$ and $\bfy_{1:N} = y$ is $\calN\big(\hat x_{k \mid k} + G_k (x_{k+1} - \hat x_{k+1 \mid k}), \; S_k^\inv\big)$. Consequently the smoothed means $\hat x_{k \mid N} \defeq \EE(\bfx_k \mid \bfy_{1:N} = y)$ satisfy, starting from the filtering mean $\hat x_{N \mid N}$,
+For $k < N$, the conditional law of $\bfx_k$ given $\bfx_{k+1:N} = x_{k+1:N}$ and $\bfy_{1:N} = y$ is $\calN\big(\hat x_{k \mid k} + G_k (x_{k+1} - \hat x_{k+1 \mid k}), \; S_k^\inv\big)$.
+Consequently the smoothed means $\hat x_{k \mid N} \defeq \EE(\bfx_k \mid \bfy_{1:N} = y)$ satisfy, starting from the filtering mean $\hat x_{N \mid N}$,
 
 $$
 	\hat x_{k \mid N} = \hat x_{k \mid k} + G_k \big( \hat x_{k+1 \mid N} - \hat x_{k+1 \mid k} \big), \qquad k = N - 1, \dots, 0.

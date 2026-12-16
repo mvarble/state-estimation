@@ -14,13 +14,23 @@ title: Nonlinear filters
 	import * as importance from './statements/nf-importance.md';
 </script>
 
-The Bayes filter of [%full](statement:kf-bayes-filter) is exact for any state-space model, but it propagates functions, and for nonlinear models those functions have no finite description. Every practical nonlinear filter therefore approximates it. This chapter presents the two families of approximation in use. The first keeps a Gaussian at every step, chosen to match the mean and covariance of the exact law as well as possible. The extended, iterated extended and unscented Kalman filters belong to this family and differ only in how they approximate the required integrals. The second family represents the law by a weighted sample, the *particle filter*, which is consistent as the sample grows but expensive in high dimension.
+The Bayes filter of [%full](statement:kf-bayes-filter) is exact for any state-space model, but it propagates functions, and for nonlinear models those functions have no finite description.
+Every practical nonlinear filter therefore approximates it.
+This chapter presents the two families of approximation in use.
+The first keeps a Gaussian at every step, chosen to match the mean and covariance of the exact law as well as possible.
+The extended, iterated extended and unscented Kalman filters belong to this family and differ only in how they approximate the required integrals.
+The second family represents the law by a weighted sample, the *particle filter*, which is consistent as the sample grows but expensive in high dimension.
 
-Each method is presented together with what it computes: which integral it approximates, by what rule, and with what error. The chapter uses [](chap:kalman-filter) and [](chap:nonlinear-least-squares). The original references are cited where each method is introduced.
+Each method is presented together with what it computes: which integral it approximates, by what rule, and with what error.
+The chapter uses [](chap:kalman-filter) and [](chap:nonlinear-least-squares).
+The original references are cited where each method is introduced.
 
 # Gaussian filters
 
-Suppose the dynamics and the measurements are nonlinear, $\bfx_k = f_k(\bfx_{k-1}) + \bfw_k$ and $\bfy_k = h_k(\bfx_k) + \bfv_k$, with independent Gaussian noises as in [](chap:state-space-models). If the filtering law at time $k - 1$ were Gaussian, the predictive law at time $k$ would be the law of a nonlinear function of a Gaussian plus independent noise, which is not Gaussian. A *Gaussian filter* replaces it by a Gaussian anyway, and does the same after each update. The natural choice of replacement is the Gaussian with the same mean and covariance, and the following proposition says in what sense it is the best one.
+Suppose the dynamics and the measurements are nonlinear, $\bfx_k = f_k(\bfx_{k-1}) + \bfw_k$ and $\bfy_k = h_k(\bfx_k) + \bfv_k$, with independent Gaussian noises as in [](chap:state-space-models).
+If the filtering law at time $k - 1$ were Gaussian, the predictive law at time $k$ would be the law of a nonlinear function of a Gaussian plus independent noise, which is not Gaussian.
+A *Gaussian filter* replaces it by a Gaussian anyway, and does the same after each update.
+The natural choice of replacement is the Gaussian with the same mean and covariance, and the following proposition says in what sense it is the best one.
 
 <Statement {...momentMatching} />
 
@@ -32,27 +42,42 @@ $$
 	\mathrm{KL}\big(\mu \,\|\, \calN(a, B)\big) = \int p \log p \, \rmd x + \tfrac{1}{2} \log \det (2 \pi B) + \tfrac{1}{2} \tr(B^\inv P) + \tfrac{1}{2} (m - a)^\T B^\inv (m - a),
 $$
 
-by expanding the quadratic form under the integral. The last term is minimised exactly by $a = m$. In terms of $\Lambda = B^\inv$, the remaining terms depending on $B$ are $\tfrac{1}{2} \tr(\Lambda P) - \tfrac{1}{2} \log \det \Lambda$, a strictly convex function of $\Lambda \succ 0$ whose gradient $\tfrac{1}{2}(P - \Lambda^\inv)$ vanishes exactly at $\Lambda = P^\inv$.
+by expanding the quadratic form under the integral.
+The last term is minimised exactly by $a = m$.
+In terms of $\Lambda = B^\inv$, the remaining terms depending on $B$ are $\tfrac{1}{2} \tr(\Lambda P) - \tfrac{1}{2} \log \det \Lambda$, a strictly convex function of $\Lambda \succ 0$ whose gradient $\tfrac{1}{2}(P - \Lambda^\inv)$ vanishes exactly at $\Lambda = P^\inv$.
 
 </Proof>
 
-The divergence in the proposition is taken from the exact law to the approximation. Approximating in this direction favours a Gaussian that covers all of the exact law's mass, rather than one that fits a single mode well. This is the appropriate choice for a filter that must not become overconfident. A filter that replaces each law by its moment-matched Gaussian is called an *assumed density filter*. Its two steps are then the following.
+The divergence in the proposition is taken from the exact law to the approximation.
+Approximating in this direction favours a Gaussian that covers all of the exact law's mass, rather than one that fits a single mode well.
+This is the appropriate choice for a filter that must not become overconfident.
+A filter that replaces each law by its moment-matched Gaussian is called an *assumed density filter*.
+Its two steps are then the following.
 
 <Statement {...gaussianFilter} />
 
-The prediction step is the moment matching of the predictive law: since $\bfw_k$ is independent of $\bfx_{k-1}$, the mean and covariance of $f_k(\bfx_{k-1}) + \bfw_k$ are those stated. The update step is subtler. Under the Gaussian approximation of the predictive law, the pair $(\bfx_k, \bfy_k)$ has mean $(\hat x_{k \mid k-1}, \hat y_k)$ and covariance
+The prediction step is the moment matching of the predictive law: since $\bfw_k$ is independent of $\bfx_{k-1}$, the mean and covariance of $f_k(\bfx_{k-1}) + \bfw_k$ are those stated.
+The update step is subtler.
+Under the Gaussian approximation of the predictive law, the pair $(\bfx_k, \bfy_k)$ has mean $(\hat x_{k \mid k-1}, \hat y_k)$ and covariance
 
 $$
 	\begin{bmatrix} P_{k \mid k-1} & C_k \\ C_k^\T & S_k \end{bmatrix},
 $$
 
-but it is not jointly Gaussian, because $h_k$ is nonlinear. The update in the definition is therefore not the exact conditional law of the approximate model. It is the *best affine estimator* of $\bfx_k$ from $\bfy_k$ under that model, with the covariance of its error, by [%full](statement:ls-lmmse). Equivalently, it is the exact conditioning of the Gaussian that matches the first two moments of $(\bfx_k, \bfy_k)$. A Gaussian filter thus makes two approximations at each step: it matches moments, and it updates linearly. For a linear-Gaussian model, both are exact, and every Gaussian filter is the Kalman filter.
+but it is not jointly Gaussian, because $h_k$ is nonlinear.
+The update in the definition is therefore not the exact conditional law of the approximate model.
+It is the *best affine estimator* of $\bfx_k$ from $\bfy_k$ under that model, with the covariance of its error, by [%full](statement:ls-lmmse).
+Equivalently, it is the exact conditioning of the Gaussian that matches the first two moments of $(\bfx_k, \bfy_k)$.
+A Gaussian filter thus makes two approximations at each step: it matches moments, and it updates linearly.
+For a linear-Gaussian model, both are exact, and every Gaussian filter is the Kalman filter.
 
-What remains is to compute the expectations in the definition. They are integrals of nonlinear functions against Gaussian laws, and the filters below are three ways to approximate them.
+What remains is to compute the expectations in the definition.
+They are integrals of nonlinear functions against Gaussian laws, and the filters below are three ways to approximate them.
 
 # The extended Kalman filter
 
-The oldest approximation replaces each nonlinear function by its first-order Taylor expansion about the current mean. With $F_k \defeq D f_k(\hat x_{k-1 \mid k-1})$ and $H_k \defeq D h_k(\hat x_{k \mid k-1})$, the expectations become
+The oldest approximation replaces each nonlinear function by its first-order Taylor expansion about the current mean.
+With $F_k \defeq D f_k(\hat x_{k-1 \mid k-1})$ and $H_k \defeq D h_k(\hat x_{k \mid k-1})$, the expectations become
 
 $$
 	\begin{gathered}
@@ -64,86 +89,162 @@ $$
 	\end{gathered} @tag(nf-ekf)
 $$
 
-The resulting recursion is the *extended Kalman filter* (EKF). It is the Kalman filter applied, at each step, to a linear-Gaussian model obtained by linearising about the latest estimate. Its accuracy is limited by the neglected terms.
+The resulting recursion is the *extended Kalman filter* (EKF).
+It is the Kalman filter applied, at each step, to a linear-Gaussian model obtained by linearising about the latest estimate.
+Its accuracy is limited by the neglected terms.
 
 <Statement {...bias} />
 
 <Proof>
 
-Write $\bfz = m + \boldsymbol\delta$ and expand $f(m + \delta)$ to third order with a remainder bounded by a constant times $\norm{\delta}^4$, by Taylor's theorem. The odd moments of the centred Gaussian $\boldsymbol\delta$ vanish, $\EE \boldsymbol\delta \boldsymbol\delta^\T = P$, and $\EE \norm{\boldsymbol\delta}^4 = O(\norm{P}^2)$. Taking expectations gives the mean. For the variance, $f(\bfz) - \EE f(\bfz) = \nabla f(m)^\T \boldsymbol\delta + \rho$, where $\rho$ consists of terms of second and higher order in $\boldsymbol\delta$ and a constant of order $\norm{P}$. Its square has expectation $\nabla f(m)^\T P \nabla f(m)$ plus terms that are either odd moments, hence zero, or $O(\norm{P}^2)$.
+Write $\bfz = m + \boldsymbol\delta$ and expand $f(m + \delta)$ to third order with a remainder bounded by a constant times $\norm{\delta}^4$, by Taylor's theorem.
+The odd moments of the centred Gaussian $\boldsymbol\delta$ vanish, $\EE \boldsymbol\delta \boldsymbol\delta^\T = P$, and $\EE \norm{\boldsymbol\delta}^4 = O(\norm{P}^2)$.
+Taking expectations gives the mean.
+For the variance, $f(\bfz) - \EE f(\bfz) = \nabla f(m)^\T \boldsymbol\delta + \rho$, where $\rho$ consists of terms of second and higher order in $\boldsymbol\delta$ and a constant of order $\norm{P}$.
+Its square has expectation $\nabla f(m)^\T P \nabla f(m)$ plus terms that are either odd moments, hence zero, or $O(\norm{P}^2)$.
 
 </Proof>
 
-The EKF's mean thus has an error of the order of the curvature of the model times the covariance, and it always lies on the image of the mean, whereas the true mean is displaced towards the side on which the function curves. The covariance is correct to first order. These errors are small when the uncertainty is small compared with the scale on which the model's Jacobian varies, the same condition as for the Laplace approximation of [%full](statement:nls-laplace). They are large for a range or bearing sensor close to the target, where the curvature of $h$ is large compared with the spread of the prior. A second, subtler defect is that the Jacobians are evaluated at *estimates*, which depend on the data. The covariance recursion is therefore no longer data independent, and errors in the estimates feed into the covariances. This is the root of the inconsistency studied in [](chap:consistency).
+The EKF's mean thus has an error of the order of the curvature of the model times the covariance, and it always lies on the image of the mean, whereas the true mean is displaced towards the side on which the function curves.
+The covariance is correct to first order.
+These errors are small when the uncertainty is small compared with the scale on which the model's Jacobian varies, the same condition as for the Laplace approximation of [%full](statement:nls-laplace).
+They are large for a range or bearing sensor close to the target, where the curvature of $h$ is large compared with the spread of the prior.
+A second, subtler defect is that the Jacobians are evaluated at *estimates*, which depend on the data.
+The covariance recursion is therefore no longer data independent, and errors in the estimates feed into the covariances.
+This is the root of the inconsistency studied in [](chap:consistency).
 
 # The iterated extended Kalman filter
 
-The EKF linearises the measurement function about the predicted mean. After the update, a better estimate is available, and the linearisation could be repeated about it. The resulting *iterated* EKF has a clean interpretation.
+The EKF linearises the measurement function about the predicted mean.
+After the update, a better estimate is available, and the linearisation could be repeated about it.
+The resulting *iterated* EKF has a clean interpretation.
 
 <Statement {...iekf} />
 
 <Proof>
 
-A Gauss–Newton step from $x^j$ minimises the cost with $h(x)$ replaced by $h(x^j) + H_j (x - x^j)$. This is the posterior mean for the prior $\calN(\hat x^-, P^-)$ and the linear-Gaussian measurement $y' \defeq y - h(x^j) + H_j x^j$, which satisfies $y' = H_j x + v$. By [%full](statement:gv-linear-update) it is $\hat x^- + K_j (y' - H_j \hat x^-)$, which is the stated formula. For $j = 0$ the correction term vanishes and the formula is the EKF update with $H_0 = D h(\hat x^-)$.
+A Gauss–Newton step from $x^j$ minimises the cost with $h(x)$ replaced by $h(x^j) + H_j (x - x^j)$.
+This is the posterior mean for the prior $\calN(\hat x^-, P^-)$ and the linear-Gaussian measurement $y' \defeq y - h(x^j) + H_j x^j$, which satisfies $y' = H_j x + v$.
+By [%full](statement:gv-linear-update) it is $\hat x^- + K_j (y' - H_j \hat x^-)$, which is the stated formula.
+For $j = 0$ the correction term vanishes and the formula is the EKF update with $H_0 = D h(\hat x^-)$.
 
 </Proof>
 
-The theorem is due to Bell and Cathey [](cite:bell1993). It identifies the iterated EKF's update as the MAP estimate for one measurement given a Gaussian predictive law, computed by Gauss–Newton. All of [](chap:nonlinear-least-squares) applies: convergence is fast when the measurement fits well, and the iteration can be damped by Levenberg–Marquardt when it does not. The covariance reported, $(I - K_j H_j) P^-$ at the final iterate, is the Laplace approximation at the mode. Iteration helps most when the measurement is precise relative to the predictive spread, so that the posterior mode is far, on the scale of the curvature of $h$, from the predicted mean. The plain EKF is then one Gauss–Newton step from an initial point that may be poor.
+The theorem is due to Bell and Cathey [](cite:bell1993).
+It identifies the iterated EKF's update as the MAP estimate for one measurement given a Gaussian predictive law, computed by Gauss–Newton.
+All of [](chap:nonlinear-least-squares) applies: convergence is fast when the measurement fits well, and the iteration can be damped by Levenberg–Marquardt when it does not.
+The covariance reported, $(I - K_j H_j) P^-$ at the final iterate, is the Laplace approximation at the mode.
+Iteration helps most when the measurement is precise relative to the predictive spread, so that the posterior mode is far, on the scale of the curvature of $h$, from the predicted mean.
+The plain EKF is then one Gauss–Newton step from an initial point that may be poor.
 
-The same idea, extended from one measurement to a window of states and measurements, is a Gauss–Newton smoother over the window, as in [](chap:smoothing). It is the method of choice for nonlinear problems when computation permits.
+The same idea, extended from one measurement to a window of states and measurements, is a Gauss–Newton smoother over the window, as in [](chap:smoothing).
+It is the method of choice for nonlinear problems when computation permits.
 
 # The unscented Kalman filter
 
-Rather than approximate the functions, one may approximate the Gaussian law by a small set of deterministically chosen points, the *sigma points*, and evaluate the functions exactly at those points. This is a numerical integration rule for Gaussian integrals.
+Rather than approximate the functions, one may approximate the Gaussian law by a small set of deterministically chosen points, the *sigma points*, and evaluate the functions exactly at those points.
+This is a numerical integration rule for Gaussian integrals.
 
 <Statement {...unscented} />
 
 <Proof>
 
-In the coordinates $\boldsymbol\zeta = S^\inv (\bfz - m)$, which is $\calN(0, I)$, the sigma points are $0$ and $\pm \sqrt{n + \kappa} \, e_i$. A polynomial of degree at most $3$ in $z$ is one in $\zeta$, so it suffices to compare monomials. The weights sum to $1$. Every monomial of odd degree vanishes at the symmetric pairs $\pm \sqrt{n + \kappa} \, e_i$ in opposite signs, and at $0$, as its Gaussian moment does. For degree $2$, $\zeta_i \zeta_j$ with $i \neq j$ vanishes at every sigma point, and
+In the coordinates $\boldsymbol\zeta = S^\inv (\bfz - m)$, which is $\calN(0, I)$, the sigma points are $0$ and $\pm \sqrt{n + \kappa} \, e_i$.
+A polynomial of degree at most $3$ in $z$ is one in $\zeta$, so it suffices to compare monomials.
+The weights sum to $1$.
+Every monomial of odd degree vanishes at the symmetric pairs $\pm \sqrt{n + \kappa} \, e_i$ in opposite signs, and at $0$, as its Gaussian moment does.
+For degree $2$, $\zeta_i \zeta_j$ with $i \neq j$ vanishes at every sigma point, and
 
 $$
 	\sum_j W_j \zeta_i^2 = 2 \cdot \frac{n + \kappa}{2(n + \kappa)} = 1 .
 $$
 
-This gives the mean, the covariance and all polynomials of degree at most $3$. For degree $4$, $\sum_j W_j \zeta_i^4 = n + \kappa$, which equals $3$ exactly when $n + \kappa = 3$, while $\zeta_i^2 \zeta_j^2$ vanishes at every sigma point.
+This gives the mean, the covariance and all polynomials of degree at most $3$.
+For degree $4$, $\sum_j W_j \zeta_i^4 = n + \kappa$, which equals $3$ exactly when $n + \kappa = 3$, while $\zeta_i^2 \zeta_j^2$ vanishes at every sigma point.
 
 </Proof>
 
-The *unscented Kalman filter* (UKF) of Julier and Uhlmann [](cite:julier2004) uses this rule for every expectation in [%full](statement:nf-gaussian-filter). It draws sigma points from $\calN(\hat x_{k-1 \mid k-1}, P_{k-1 \mid k-1})$, propagates them through $f_k$, and takes their weighted mean and covariance, plus $Q_k$, as the predictive moments. It then draws sigma points from the predictive Gaussian, maps them through $h_k$, and forms $\hat y_k$, $S_k$ and $C_k$ as weighted sample moments. No derivatives are needed. By the proposition, the means are exact for models that are polynomial of degree at most $3$, so the UKF captures the curvature term of [%full](statement:nf-bias) that the EKF neglects. The covariances, which involve squares of the model functions, are exact only for affine models, but they include second-order effects.
+The *unscented Kalman filter* (UKF) of Julier and Uhlmann [](cite:julier2004) uses this rule for every expectation in [%full](statement:nf-gaussian-filter).
+It draws sigma points from $\calN(\hat x_{k-1 \mid k-1}, P_{k-1 \mid k-1})$, propagates them through $f_k$, and takes their weighted mean and covariance, plus $Q_k$, as the predictive moments.
+It then draws sigma points from the predictive Gaussian, maps them through $h_k$, and forms $\hat y_k$, $S_k$ and $C_k$ as weighted sample moments.
+No derivatives are needed.
+By the proposition, the means are exact for models that are polynomial of degree at most $3$, so the UKF captures the curvature term of [%full](statement:nf-bias) that the EKF neglects.
+The covariances, which involve squares of the model functions, are exact only for affine models, but they include second-order effects.
 
-Some cautions apply. The choice $\kappa = 3 - n$ makes $W_0$ negative when $n > 3$, and the weighted covariance can then fail to be positive semidefinite. *Scaled* variants of the transform, with additional parameters controlling the spread of the points, address this [](cite:julier2004). Other integration rules (Gauss–Hermite quadrature, spherical cubature rules) give other members of the same family, with different trade-offs between the number of points and the polynomial degree integrated exactly. And all of them remain Gaussian filters, with the linear update of [%full](statement:nf-gaussian-filter). The UKF's update can be read as the Kalman update for the *statistically linearised* model $h_k(x) \approx \hat y_k + C_k^\T P_{k \mid k-1}^\inv (x - \hat x_{k \mid k-1})$, the affine regression of $h_k(\bfx_k)$ on $\bfx_k$ under the predictive law, instead of the tangent at one point.
+Some cautions apply.
+The choice $\kappa = 3 - n$ makes $W_0$ negative when $n > 3$, and the weighted covariance can then fail to be positive semidefinite.
+*Scaled* variants of the transform, with additional parameters controlling the spread of the points, address this [](cite:julier2004).
+Other integration rules (Gauss–Hermite quadrature, spherical cubature rules) give other members of the same family, with different trade-offs between the number of points and the polynomial degree integrated exactly.
+And all of them remain Gaussian filters, with the linear update of [%full](statement:nf-gaussian-filter).
+The UKF's update can be read as the Kalman update for the *statistically linearised* model $h_k(x) \approx \hat y_k + C_k^\T P_{k \mid k-1}^\inv (x - \hat x_{k \mid k-1})$, the affine regression of $h_k(\bfx_k)$ on $\bfx_k$ under the predictive law, instead of the tangent at one point.
 
 # A comparison
 
-The figure isolates one update step. The state is a position in the plane with a Gaussian prior, and a sensor at the origin measures its range and bearing with independent Gaussian errors. The exact posterior is computed on a grid. It is curved when the range is precise and the bearing imprecise, since the set of positions consistent with a range is an arc of a circle.
+The figure isolates one update step.
+The state is a position in the plane with a Gaussian prior, and a sensor at the origin measures its range and bearing with independent Gaussian errors.
+The exact posterior is computed on a grid.
+It is curved when the range is precise and the bearing imprecise, since the set of positions consistent with a range is an arc of a circle.
 
 <RangeBearingPlot>
 
-The exact posterior of one range–bearing measurement (shaded), its moment-matched Gaussian (the best Gaussian approximation, by [%full](statement:nf-moment-matching)), and the Gaussians produced by the EKF, the iterated EKF and the UKF ($\kappa = 1$), all drawn as $2\sigma$ ellipses. With a wide prior, a precise range and a coarse bearing, the posterior is a crescent. The EKF linearises the measurement about the prior mean, so it treats the arc as a straight line and its ellipse lies along a tangent to the arc. The iterated EKF finds the posterior mode on the arc, but the mode of a crescent is not its mean, and the covariance it reports is the Gauss–Newton one of the Laplace approximation there. The UKF's mean is the closest of the three to the exact mean; the readout gives each distance in units of the exact posterior covariance. Shrinking the prior, or loosening the range, makes the measurement less nonlinear on the scale of the prior and all four Gaussians agree.
+The exact posterior of one range–bearing measurement (shaded), its moment-matched Gaussian (the best Gaussian approximation, by [%full](statement:nf-moment-matching)), and the Gaussians produced by the EKF, the iterated EKF and the UKF ($\kappa = 1$), all drawn as $2\sigma$ ellipses.
+With a wide prior, a precise range and a coarse bearing, the posterior is a crescent.
+The EKF linearises the measurement about the prior mean, so it treats the arc as a straight line and its ellipse lies along a tangent to the arc.
+The iterated EKF finds the posterior mode on the arc, but the mode of a crescent is not its mean, and the covariance it reports is the Gauss–Newton one of the Laplace approximation there.
+The UKF's mean is the closest of the three to the exact mean; the readout gives each distance in units of the exact posterior covariance.
+Shrinking the prior, or loosening the range, makes the measurement less nonlinear on the scale of the prior and all four Gaussians agree.
 
 </RangeBearingPlot>
 
-The figure illustrates a general ranking. When the nonlinearity is mild on the scale of the uncertainty, all Gaussian filters agree, and the EKF is the cheapest. When it is strong, the iterated EKF finds the mode reliably, and the UKF approximates the mean and covariance better. But no Gaussian describes a crescent well. When the shape of the posterior matters, as for multimodal laws, a Gaussian filter is the wrong tool.
+The figure illustrates a general ranking.
+When the nonlinearity is mild on the scale of the uncertainty, all Gaussian filters agree, and the EKF is the cheapest.
+When it is strong, the iterated EKF finds the mode reliably, and the UKF approximates the mean and covariance better.
+But no Gaussian describes a crescent well.
+When the shape of the posterior matters, as for multimodal laws, a Gaussian filter is the wrong tool.
 
 # Particle filters
 
-A *particle filter* approximates each law in the Bayes filter by a weighted sample. It makes no Gaussian assumption at all, at a price in computation that grows rapidly with dimension. The basic tool is importance sampling.
+A *particle filter* approximates each law in the Bayes filter by a weighted sample.
+It makes no Gaussian assumption at all, at a price in computation that grows rapidly with dimension.
+The basic tool is importance sampling.
 
 <Statement {...importance} />
 
 <Proof>
 
-By the strong law of large numbers, $M^\inv \sum_i g(\bfx^i) \psi(\bfx^i) \to \int g \psi \, \pi^- \, \rmd x$ and $M^\inv \sum_i g(\bfx^i) \to c$ almost surely. The ratio of the two limits is $\int \psi \, \pi \, \rmd x$, and the ratio of the two averages is the weighted sum.
+By the strong law of large numbers, $M^\inv \sum_i g(\bfx^i) \psi(\bfx^i) \to \int g \psi \, \pi^- \, \rmd x$ and $M^\inv \sum_i g(\bfx^i) \to c$ almost surely.
+The ratio of the two limits is $\int \psi \, \pi \, \rmd x$, and the ratio of the two averages is the weighted sum.
 
 </Proof>
 
-The *bootstrap filter* of Gordon, Salmond and Smith [](cite:gordon1993) applies this to the update of [%full](statement:kf-bayes-filter), with the predictive law as the sampling law and the measurement density $g_k(\cdot, y_k)$ as the weight. At each step it does three things. It *propagates* each of $M$ particles through the dynamics, drawing $x_k^i$ from $\kappa_k(x_{k-1}^i, \cdot)$, so that the particles are a sample from (an approximation of) the predictive law. It *weights* them by $g_k(x_k^i, y_k)$, normalised, giving a weighted approximation of the filtering law. And it *resamples*: it draws $M$ new particles from the weighted empirical law. Resampling discards particles of small weight and duplicates those of large weight, so that computation is not wasted on improbable states. After resampling, the particles are no longer independent, and the convergence of the filter as $M \to \infty$ requires a more delicate argument than the proposition, but it holds under mild conditions on the model.
+The *bootstrap filter* of Gordon, Salmond and Smith [](cite:gordon1993) applies this to the update of [%full](statement:kf-bayes-filter), with the predictive law as the sampling law and the measurement density $g_k(\cdot, y_k)$ as the weight.
+At each step it does three things.
+It *propagates* each of $M$ particles through the dynamics, drawing $x_k^i$ from $\kappa_k(x_{k-1}^i, \cdot)$, so that the particles are a sample from (an approximation of) the predictive law.
+It *weights* them by $g_k(x_k^i, y_k)$, normalised, giving a weighted approximation of the filtering law.
+And it *resamples*: it draws $M$ new particles from the weighted empirical law.
+Resampling discards particles of small weight and duplicates those of large weight, so that computation is not wasted on improbable states.
+After resampling, the particles are no longer independent, and the convergence of the filter as $M \to \infty$ requires a more delicate argument than the proposition, but it holds under mild conditions on the model.
 
-The particle filter is exact in the limit, handles multimodal laws, non-Gaussian noise and arbitrary nonlinearities, and is easy to implement. Its weakness is *weight degeneracy*. When the likelihood $g_k(\cdot, y_k)$ is concentrated relative to the spread of the predictive law, a few particles carry nearly all the weight. The *effective sample size* $1 / \sum_i (\bar w^i)^2$, which equals $M$ for equal weights and $1$ when one particle has all the weight, then collapses. The problem worsens exponentially with the dimension of the state, since the predictive law must be sampled finely enough that some particles land where the likelihood is large. Particle filters are therefore used for low-dimensional states, or in combination with Gaussian filters. In a *Rao–Blackwellised* particle filter, particles represent only the part of the state that makes the rest linear-Gaussian, and each particle carries a Kalman filter for the rest. The FastSLAM algorithm, in which each particle is a vehicle trajectory carrying independent Gaussian filters for the landmarks, is an instance.
+The particle filter is exact in the limit, handles multimodal laws, non-Gaussian noise and arbitrary nonlinearities, and is easy to implement.
+Its weakness is *weight degeneracy*.
+When the likelihood $g_k(\cdot, y_k)$ is concentrated relative to the spread of the predictive law, a few particles carry nearly all the weight.
+The *effective sample size* $1 / \sum_i (\bar w^i)^2$, which equals $M$ for equal weights and $1$ when one particle has all the weight, then collapses.
+The problem worsens exponentially with the dimension of the state, since the predictive law must be sampled finely enough that some particles land where the likelihood is large.
+Particle filters are therefore used for low-dimensional states, or in combination with Gaussian filters.
+In a *Rao–Blackwellised* particle filter, particles represent only the part of the state that makes the rest linear-Gaussian, and each particle carries a Kalman filter for the rest.
+The FastSLAM algorithm, in which each particle is a vehicle trajectory carrying independent Gaussian filters for the landmarks, is an instance.
 
 # Summary
 
-Nonlinear filters approximate the Bayes filter. Gaussian filters replace each law by a Gaussian. The best Gaussian approximation in Kullback–Leibler divergence matches the mean and covariance ([%full](statement:nf-moment-matching)), and the update is the best affine estimator under the moment-matched predictive law ([%full](statement:nf-gaussian-filter)). Gaussian filters differ in how they approximate the Gaussian integrals involved. The extended Kalman filter linearises the model about the current estimate and so neglects a bias of the order of the model's curvature times the covariance ([%full](statement:nf-bias)), and its covariances depend on the data through the Jacobians. The iterated EKF performs Gauss–Newton iterations on the single-step MAP problem ([%full](statement:nf-iekf)). The unscented Kalman filter integrates exactly the polynomials of degree at most three by a symmetric set of sigma points ([%full](statement:nf-unscented)), with no derivatives.
+Nonlinear filters approximate the Bayes filter.
+Gaussian filters replace each law by a Gaussian.
+The best Gaussian approximation in Kullback–Leibler divergence matches the mean and covariance ([%full](statement:nf-moment-matching)), and the update is the best affine estimator under the moment-matched predictive law ([%full](statement:nf-gaussian-filter)).
+Gaussian filters differ in how they approximate the Gaussian integrals involved.
+The extended Kalman filter linearises the model about the current estimate and so neglects a bias of the order of the model's curvature times the covariance ([%full](statement:nf-bias)), and its covariances depend on the data through the Jacobians.
+The iterated EKF performs Gauss–Newton iterations on the single-step MAP problem ([%full](statement:nf-iekf)).
+The unscented Kalman filter integrates exactly the polynomials of degree at most three by a symmetric set of sigma points ([%full](statement:nf-unscented)), with no derivatives.
 
-Particle filters approximate the laws by weighted samples, propagated through the dynamics, weighted by the likelihood and resampled ([%full](statement:nf-importance)). They are consistent as the number of particles grows, but their weights degenerate in high dimension. All the Gaussian filters report a covariance computed from a model, linearised or otherwise approximated. Whether that covariance can be trusted is the question of the next chapter.
+Particle filters approximate the laws by weighted samples, propagated through the dynamics, weighted by the likelihood and resampled ([%full](statement:nf-importance)).
+They are consistent as the number of particles grows, but their weights degenerate in high dimension.
+All the Gaussian filters report a covariance computed from a model, linearised or otherwise approximated.
+Whether that covariance can be trusted is the question of the next chapter.

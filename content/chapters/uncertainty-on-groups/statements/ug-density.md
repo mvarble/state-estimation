@@ -4,7 +4,8 @@ kind: theorem
 title: Densities with respect to Haar measure
 ---
 
-Let $B \subseteq \bbR^m$ be an open set on which $\Exp$ is a diffeomorphism onto its image, and let $\nu$ be the left Haar measure on $\bbG$ normalised so that, in exponential coordinates at the identity, it has density $1$ at $\tau = 0$. Then for every $\bar X \in \bbG$, the push-forward of $\nu$ restricted to $\bar X \Exp(B)$ under $X \mapsto \Log(\bar X^\inv X)$ is
+Let $B \subseteq \bbR^m$ be an open set on which $\Exp$ is a diffeomorphism onto its image, and let $\nu$ be the left Haar measure on $\bbG$ normalised so that, in exponential coordinates at the identity, it has density $1$ at $\tau = 0$.
+Then for every $\bar X \in \bbG$, the push-forward of $\nu$ restricted to $\bar X \Exp(B)$ under $X \mapsto \Log(\bar X^\inv X)$ is
 
 $$
 	\abs{\det J_r(\tau)} \, \rmd \tau \quad \text{on } B .

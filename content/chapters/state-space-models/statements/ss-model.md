@@ -4,7 +4,8 @@ kind: definition
 title: State-space model
 ---
 
-Let $(\bbX, \scrX)$ and $(\bbY_k, \scrY_k)$, $k = 1, \dots, N$, be standard Borel spaces. A *state-space model* on the times $0, 1, \dots, N$ consists of
+Let $(\bbX, \scrX)$ and $(\bbY_k, \scrY_k)$, $k = 1, \dots, N$, be standard Borel spaces.
+A *state-space model* on the times $0, 1, \dots, N$ consists of
 
 1. a probability measure $\mu_0$ on $\bbX$, the *initial law* or *prior*;
 2. probability kernels $\kappa_k$ from $\bbX$ to $\bbX$, $k = 1, \dots, N$, the *process model*;

@@ -16,4 +16,5 @@ $$
 	\delta = -\Big( \sum_i G_i^\T \Sigma_i^\inv G_i \Big)^\inv \sum_i G_i^\T \Sigma_i^\inv r_i .
 $$
 
-At a fixed point $X^\ast$, the Laplace approximation of the normalised likelihood is $\calN_{\bbG}\big(X^\ast, (\sum_i G_i^\T \Sigma_i^\inv G_i)^\inv\big)$. When $\bar X_1 = \bar X_2$, this point is a fixed point, and the covariance is the usual fused covariance $(\Sigma_1^\inv + \Sigma_2^\inv)^\inv$.
+At a fixed point $X^\ast$, the Laplace approximation of the normalised likelihood is $\calN_{\bbG}\big(X^\ast, (\sum_i G_i^\T \Sigma_i^\inv G_i)^\inv\big)$.
+When $\bar X_1 = \bar X_2$, this point is a fixed point, and the covariance is the usual fused covariance $(\Sigma_1^\inv + \Sigma_2^\inv)^\inv$.

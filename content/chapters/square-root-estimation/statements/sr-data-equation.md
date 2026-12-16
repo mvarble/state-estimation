@@ -10,4 +10,5 @@ $$
 	c = T x + \nu
 $$
 
-with $\nu \sim \calN(0, I_p)$, that is, for the (possibly improper) Gaussian density proportional to $\exp\big(-\tfrac{1}{2} \norm{T x - c}^2\big)$, with information matrix $T^\T T$ and information vector $T^\T c$. When $T$ is square and invertible, the law is $\calN\big(T^\inv c, \, T^\inv T^\invT\big)$.
+with $\nu \sim \calN(0, I_p)$, that is, for the (possibly improper) Gaussian density proportional to $\exp\big(-\tfrac{1}{2} \norm{T x - c}^2\big)$, with information matrix $T^\T T$ and information vector $T^\T c$.
+When $T$ is square and invertible, the law is $\calN\big(T^\inv c, \, T^\inv T^\invT\big)$.

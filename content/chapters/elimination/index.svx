@@ -17,25 +17,43 @@ title: Elimination
 	import * as nd from './statements/el-nd.md';
 </script>
 
-A Gaussian factor graph is a sparse least-squares problem, by [%full](statement:fg-gaussian). This chapter solves it by integrating out one variable at a time. Each step takes the factors that involve a variable, splits their product into a conditional density for that variable and a new factor on its neighbours, and sets the conditional aside. Algebraically, the step is a small dense QR factorisation, or equivalently a block Cholesky step, so the whole process is a sparse QR or Cholesky factorisation of the problem's matrix. Probabilistically, it is the chain rule: the factor graph is rewritten as a Bayes network, a product of conditionals that can be solved, or sampled, by substitution.
+A Gaussian factor graph is a sparse least-squares problem, by [%full](statement:fg-gaussian).
+This chapter solves it by integrating out one variable at a time.
+Each step takes the factors that involve a variable, splits their product into a conditional density for that variable and a new factor on its neighbours, and sets the conditional aside.
+Algebraically, the step is a small dense QR factorisation, or equivalently a block Cholesky step, so the whole process is a sparse QR or Cholesky factorisation of the problem's matrix.
+Probabilistically, it is the chain rule: the factor graph is rewritten as a Bayes network, a product of conditionals that can be solved, or sampled, by substitution.
 
-The order in which the variables are eliminated changes nothing about the answer and everything about the cost. Eliminating a variable joins all of its neighbours, and the new edges, the *fill-in*, enlarge every later step. The second half of the chapter is about orderings: how fill-in arises, which orderings keep it small, and the *elimination tree* that records which steps depend on which. The tree is the bridge to the Bayes tree of [](chap:bayes-trees).
+The order in which the variables are eliminated changes nothing about the answer and everything about the cost.
+Eliminating a variable joins all of its neighbours, and the new edges, the *fill-in*, enlarge every later step.
+The second half of the chapter is about orderings: how fill-in arises, which orderings keep it small, and the *elimination tree* that records which steps depend on which.
+The tree is the bridge to the Bayes tree of [](chap:bayes-trees).
 
-The chapter uses [](chap:numerical-least-squares) for the QR factorisation, [](chap:batch-estimation) and [](chap:square-root-estimation), whose algorithms reappear as special cases, and [](chap:factor-graphs). The treatment follows Dellaert and Kaess [](cite:dellaert2017) in its probabilistic reading. For the sparse matrix theory, see Davis and coauthors [](cite:davis2004), George [](cite:george1973) and Liu [](cite:liu1990).
+The chapter uses [](chap:numerical-least-squares) for the QR factorisation, [](chap:batch-estimation) and [](chap:square-root-estimation), whose algorithms reappear as special cases, and [](chap:factor-graphs).
+The treatment follows Dellaert and Kaess [](cite:dellaert2017) in its probabilistic reading.
+For the sparse matrix theory, see Davis and coauthors [](cite:davis2004), George [](cite:george1973) and Liu [](cite:liu1990).
 
 # Eliminating one variable
 
-Everything rests on the following computation. Only the factors that involve the variable being eliminated are touched, and they are replaced by two pieces: a conditional for that variable and a single factor on its neighbours.
+Everything rests on the following computation.
+Only the factors that involve the variable being eliminated are touched, and they are replaced by two pieces: a conditional for that variable and a single factor on its neighbours.
 
 <Statement {...eliminateOne} />
 
 <Proof>
 
-Orthogonal matrices preserve norms, so $\norm{A_j x_j + A_S x_S - b}^2 = \norm{R_j x_j + T_j x_S - d_j}^2 + \norm{\bar A x_S - \bar b}^2$, and exponentiating gives 1. For 2, the first term, as a function of $x_j$ with $x_S$ fixed, is $\exp\big(-\tfrac{1}{2} (x_j - c)^\T R_j^\T R_j (x_j - c)\big)$ with $c \defeq R_j^\inv (d_j - T_j x_S)$, which is $(2 \pi)^{d_j / 2} \abs{\det R_j}^\inv$ times the stated Gaussian density, a constant independent of $x_S$. The represented density is therefore this term times a function of the variables other than $j$, so its conditional density for $\bfx_j$ given all the others is the normalised first term, which depends on them only through $x_S$. This is [%full](statement:sr-block-conditional) in the present notation. For 3, integrate the represented density over $x_j$. By Fubini–Tonelli and the computation just made, the result is $(2 \pi)^{d_j / 2} \abs{\det R_j}^\inv$ times the new factor times the factors not adjacent to $j$.
+Orthogonal matrices preserve norms, so $\norm{A_j x_j + A_S x_S - b}^2 = \norm{R_j x_j + T_j x_S - d_j}^2 + \norm{\bar A x_S - \bar b}^2$, and exponentiating gives 1.
+For 2, the first term, as a function of $x_j$ with $x_S$ fixed, is $\exp\big(-\tfrac{1}{2} (x_j - c)^\T R_j^\T R_j (x_j - c)\big)$ with $c \defeq R_j^\inv (d_j - T_j x_S)$, which is $(2 \pi)^{d_j / 2} \abs{\det R_j}^\inv$ times the stated Gaussian density, a constant independent of $x_S$.
+The represented density is therefore this term times a function of the variables other than $j$, so its conditional density for $\bfx_j$ given all the others is the normalised first term, which depends on them only through $x_S$.
+This is [%full](statement:sr-block-conditional) in the present notation.
+For 3, integrate the represented density over $x_j$.
+By Fubini–Tonelli and the computation just made, the result is $(2 \pi)^{d_j / 2} \abs{\det R_j}^\inv$ times the new factor times the factors not adjacent to $j$.
 
 </Proof>
 
-The separator is the set of variables that the conditional of $x_j$ depends on, and the scope of the new factor. Before elimination, the separator variables were connected to each other only through $x_j$ (and perhaps through other factors). After it, they share a factor, so in the Markov graph they are all pairwise adjacent. This is the source of fill-in, taken up in [](sec:fill-in).
+The separator is the set of variables that the conditional of $x_j$ depends on, and the scope of the new factor.
+Before elimination, the separator variables were connected to each other only through $x_j$ (and perhaps through other factors).
+After it, they share a factor, so in the Markov graph they are all pairwise adjacent.
+This is the source of fill-in, taken up in [](sec:fill-in).
 
 The same step has an information-form version, which works with normal equations instead of the factors themselves.
 
@@ -43,7 +61,9 @@ The same step has an information-form version, which works with normal equations
 
 <Proof>
 
-Only the adjacent factors involve $x_j$, so $\Lambda_{jj} = A_j^\T A_j$ and $\Lambda_{jS} = A_j^\T A_S$, and these equal $R_j^\T R_j$ and $R_j^\T T_j$ because $Q$ is orthogonal. Similarly $A_S^\T A_S = T_j^\T T_j + \bar A^\T \bar A$. Substituting $T_j = R_j^\invT \Lambda_{jS}$ gives
+Only the adjacent factors involve $x_j$, so $\Lambda_{jj} = A_j^\T A_j$ and $\Lambda_{jS} = A_j^\T A_S$, and these equal $R_j^\T R_j$ and $R_j^\T T_j$ because $Q$ is orthogonal.
+Similarly $A_S^\T A_S = T_j^\T T_j + \bar A^\T \bar A$.
+Substituting $T_j = R_j^\invT \Lambda_{jS}$ gives
 
 $$
 	T_j^\T T_j = \Lambda_{Sj} (R_j^\T R_j)^\inv \Lambda_{jS} = \Lambda_{Sj} \Lambda_{jj}^\inv \Lambda_{jS} .
@@ -51,7 +71,11 @@ $$
 
 </Proof>
 
-The two versions compute the same conditional and the same new factor, represented differently. The QR version works with the factors' square roots and never forms a normal matrix, so it inherits the numerical advantages of [](chap:numerical-least-squares). The Cholesky version forms the normal matrix of the adjacent factors and performs one block step of a Cholesky factorisation, which is cheaper. Factor-graph libraries offer both: in GTSAM, for instance, they are the elimination functions `EliminateQR` and `EliminateCholesky`. In the language of [](chap:gaussian-vectors), the information-form step is marginalisation by Schur complement, restricted to the factors that involve the variable.
+The two versions compute the same conditional and the same new factor, represented differently.
+The QR version works with the factors' square roots and never forms a normal matrix, so it inherits the numerical advantages of [](chap:numerical-least-squares).
+The Cholesky version forms the normal matrix of the adjacent factors and performs one block step of a Cholesky factorisation, which is cheaper.
+Factor-graph libraries offer both: in GTSAM, for instance, they are the elimination functions `EliminateQR` and `EliminateCholesky`.
+In the language of [](chap:gaussian-vectors), the information-form step is marginalisation by Schur complement, restricted to the factors that involve the variable.
 
 # Eliminating all variables
 
@@ -63,25 +87,43 @@ Repeating the step until no variables remain gives the central algorithm of spar
 
 <Proof>
 
-Since $A$ has full column rank, $\Lambda \succ 0$. Suppose inductively that after $t - 1$ steps the remaining factor graph represents the marginal law of the remaining variables. Its information matrix is then a Schur complement of $\Lambda$, by [%full](statement:gv-information) applied repeatedly, and so is positive definite. Its diagonal block for $v_t$ is $A_{v_t}^\T A_{v_t}$, where $A_{v_t}$ stacks the factors adjacent to $v_t$, so $A_{v_t}$ has full column rank. By [%full](statement:el-eliminate), step $t$ produces the conditional density of $\bfx_{v_t}$ given the remaining variables, which depends only on $\bfx_{S_{v_t}}$, and leaves a factor graph representing the marginal of the variables after $v_t$. This completes the induction. The chain rule for densities, which is Fubini–Tonelli applied to the disintegration of the law one variable at a time, writes the represented density as the product of these conditionals. That is the Bayes network of 1.
+Since $A$ has full column rank, $\Lambda \succ 0$.
+Suppose inductively that after $t - 1$ steps the remaining factor graph represents the marginal law of the remaining variables.
+Its information matrix is then a Schur complement of $\Lambda$, by [%full](statement:gv-information) applied repeatedly, and so is positive definite.
+Its diagonal block for $v_t$ is $A_{v_t}^\T A_{v_t}$, where $A_{v_t}$ stacks the factors adjacent to $v_t$, so $A_{v_t}$ has full column rank.
+By [%full](statement:el-eliminate), step $t$ produces the conditional density of $\bfx_{v_t}$ given the remaining variables, which depends only on $\bfx_{S_{v_t}}$, and leaves a factor graph representing the marginal of the variables after $v_t$.
+This completes the induction.
+The chain rule for densities, which is Fubini–Tonelli applied to the disintegration of the law one variable at a time, writes the represented density as the product of these conditionals.
+That is the Bayes network of 1.
 
-For 2, regard each factor as a block of rows of $[A P \;\, b]$. Each step multiplies the rows of the adjacent factors by an orthogonal matrix and leaves all other rows unchanged, so it is an orthogonal transformation of all the rows. After it, the rows split into the rows of the conditional, which are never touched again, and the rows of the new factor. At the end, the rows of the conditionals form $[R \;\, d]$, and every other row is zero in the columns of $A P$. Hence
+For 2, regard each factor as a block of rows of $[A P \;\, b]$.
+Each step multiplies the rows of the adjacent factors by an orthogonal matrix and leaves all other rows unchanged, so it is an orthogonal transformation of all the rows.
+After it, the rows split into the rows of the conditional, which are never touched again, and the rows of the new factor.
+At the end, the rows of the conditionals form $[R \;\, d]$, and every other row is zero in the columns of $A P$.
+Hence
 
 $$
 	\tilde Q^\T [A P \;\, b] = \begin{bmatrix} R & d \\ 0 & e \end{bmatrix}
 $$
 
-for an orthogonal $\tilde Q$, and $R$ is upper triangular, because block row $t$ has nonzero blocks only in the columns of $v_t$ and of its separator, all ordered after $v_t$, and each $R_{v_t}$ is upper triangular. This is a QR factorisation of $A P$, and
+for an orthogonal $\tilde Q$, and $R$ is upper triangular, because block row $t$ has nonzero blocks only in the columns of $v_t$ and of its separator, all ordered after $v_t$, and each $R_{v_t}$ is upper triangular.
+This is a QR factorisation of $A P$, and
 
 $$
 	R^\T R = P^\T A^\T A P = P^\T \Lambda P .
 $$
 
-For 3, $\norm{A x - b}^2 = \norm{R P^\T x - d}^2 + \norm{e}^2$. This is minimised exactly when $R P^\T x = d$, and the minimiser is the posterior mean by [%full](statement:fg-gaussian). Block row $t$ of $R P^\T x = d$ involves only $x_{v_t}$ and variables after it, so the blocks are found in the order $v_n, \dots, v_1$.
+For 3, $\norm{A x - b}^2 = \norm{R P^\T x - d}^2 + \norm{e}^2$.
+This is minimised exactly when $R P^\T x = d$, and the minimiser is the posterior mean by [%full](statement:fg-gaussian).
+Block row $t$ of $R P^\T x = d$ involves only $x_{v_t}$ and variables after it, so the blocks are found in the order $v_n, \dots, v_1$.
 
 </Proof>
 
-Three remarks connect the theorem with earlier chapters. First, the Bayes network is the square-root information form of [](chap:square-root-estimation) for the whole problem: its conditionals are the block rows of $R$, and the data equation of [%full](statement:sr-data-equation) is the same object. Second, for the factor graph of a linear-Gaussian state-space model with the time ordering $x_0, x_1, \dots, x_N$, the separator of $x_k$ is $\{x_{k+1}\}$, the new factor on $x_{k+1}$ combined with its measurement factor is the filtering density, and back substitution is the Rauch–Tung–Striebel smoother. This is [%full](statement:bt-elimination) seen as elimination, and it explains why the filter and the smoother cost time linear in $N$: the time ordering creates no fill-in at all on a chain. Third, the Bayes network can be sampled exactly by drawing $\bfx_{v_n}$ first and then each earlier variable from its conditional, by ancestral sampling.
+Three remarks connect the theorem with earlier chapters.
+First, the Bayes network is the square-root information form of [](chap:square-root-estimation) for the whole problem: its conditionals are the block rows of $R$, and the data equation of [%full](statement:sr-data-equation) is the same object.
+Second, for the factor graph of a linear-Gaussian state-space model with the time ordering $x_0, x_1, \dots, x_N$, the separator of $x_k$ is $\{x_{k+1}\}$, the new factor on $x_{k+1}$ combined with its measurement factor is the filtering density, and back substitution is the Rauch–Tung–Striebel smoother.
+This is [%full](statement:bt-elimination) seen as elimination, and it explains why the filter and the smoother cost time linear in $N$: the time ordering creates no fill-in at all on a chain.
+Third, the Bayes network can be sampled exactly by drawing $\bfx_{v_n}$ first and then each earlier variable from its conditional, by ancestral sampling.
 
 Stopping the algorithm early is also meaningful.
 
@@ -89,47 +131,88 @@ Stopping the algorithm early is also meaningful.
 
 <Proof>
 
-The induction in the proof of [%full](statement:el-bayes-net) shows that after $t$ steps the remaining factor graph represents the marginal, and the recorded conditionals the conditional law, by the chain rule. The information matrix of the marginal is the Schur complement by [%full](statement:gv-information).
+The induction in the proof of [%full](statement:el-bayes-net) shows that after $t$ steps the remaining factor graph represents the marginal, and the recorded conditionals the conditional law, by the chain rule.
+The information matrix of the marginal is the Schur complement by [%full](statement:gv-information).
 
 </Proof>
 
-This is what *marginalising out* variables means in estimation. It is how the sliding-window estimators of [](chap:smoothing) retire old states, and it explains the fill-in that [%full](statement:sm-fill-in) found there: the new factor joins every neighbour of every variable removed. In GTSAM, the function `eliminatePartialSequential` performs exactly this operation, returning the Bayes network of the eliminated variables and the factor graph of the rest. Another instance is the *reduced camera system* of bundle adjustment [](cite:triggs2000). In landmark SLAM or bundle adjustment, no two landmarks share a factor, so eliminating all the landmarks first creates fill-in only among the poses that see a common landmark. The remaining pose-only factor graph is small and is solved first. The landmarks are then recovered one at a time by back substitution, each from its own small conditional.
+This is what *marginalising out* variables means in estimation.
+It is how the sliding-window estimators of [](chap:smoothing) retire old states, and it explains the fill-in that [%full](statement:sm-fill-in) found there: the new factor joins every neighbour of every variable removed.
+In GTSAM, the function `eliminatePartialSequential` performs exactly this operation, returning the Bayes network of the eliminated variables and the factor graph of the rest.
+Another instance is the *reduced camera system* of bundle adjustment [](cite:triggs2000).
+In landmark SLAM or bundle adjustment, no two landmarks share a factor, so eliminating all the landmarks first creates fill-in only among the poses that see a common landmark.
+The remaining pose-only factor graph is small and is solved first.
+The landmarks are then recovered one at a time by back substitution, each from its own small conditional.
 
 # Fill-in
 
-The cost of elimination is determined by the separators. Eliminating $v_t$ performs a dense QR factorisation of a matrix with $\sum_{i \in S_{v_t} \cup \{v_t\}} d_i$ columns, and a dense factorisation of a matrix with $c$ columns costs a number of operations proportional to $c^2$ times its number of rows. The separators are determined by the graph and the ordering alone.
+The cost of elimination is determined by the separators.
+Eliminating $v_t$ performs a dense QR factorisation of a matrix with $\sum_{i \in S_{v_t} \cup \{v_t\}} d_i$ columns, and a dense factorisation of a matrix with $c$ columns costs a number of operations proportional to $c^2$ times its number of rows.
+The separators are determined by the graph and the ordering alone.
 
 <Statement {...fill} />
 
 <Proof>
 
-For 1, argue by induction on $t$. The new factor produced at step $t$ has scope $S_{v_t}$, so in the Markov graph it adds edges joining all neighbours of $v_t$, and $v_t$ disappears together with its factors. These are exactly the changes from $G_{t-1}$ to $G_t$. For 2, take a cycle of length at least four in the filled graph and let $v$ be the vertex on it eliminated first. Its two neighbours $a$ and $b$ on the cycle are eliminated after $v$, and the edges $v a$ and $v b$ belong to the filled graph. An edge of the filled graph between two vertices is present in the elimination graph at least until the first of them is eliminated, since edges are only ever deleted together with an eliminated vertex. So $a$ and $b$ are both neighbours of $v$ in the elimination graph when $v$ is eliminated, and eliminating $v$ joins them. Since the cycle has length at least four, $a$ and $b$ are not consecutive on it, and $a b$ is a chord.
+For 1, argue by induction on $t$.
+The new factor produced at step $t$ has scope $S_{v_t}$, so in the Markov graph it adds edges joining all neighbours of $v_t$, and $v_t$ disappears together with its factors.
+These are exactly the changes from $G_{t-1}$ to $G_t$.
+For 2, take a cycle of length at least four in the filled graph and let $v$ be the vertex on it eliminated first.
+Its two neighbours $a$ and $b$ on the cycle are eliminated after $v$, and the edges $v a$ and $v b$ belong to the filled graph.
+An edge of the filled graph between two vertices is present in the elimination graph at least until the first of them is eliminated, since edges are only ever deleted together with an eliminated vertex.
+So $a$ and $b$ are both neighbours of $v$ in the elimination graph when $v$ is eliminated, and eliminating $v$ joins them.
+Since the cycle has length at least four, $a$ and $b$ are not consecutive on it, and $a b$ is a chord.
 
 </Proof>
 
-The structure of $R$ is therefore that of the filled graph, oriented by the ordering: block $(v_t, v_s)$ of $R$ is nonzero for $s > t$ exactly when $v_s \in S_{v_t}$. Edges of the filled graph that are not edges of the Markov graph are the fill-in, the blocks that are zero in $\Lambda$ but not in its factor. Chordal graphs are exactly the graphs that admit an elimination ordering with no fill-in, a *perfect elimination ordering*. Elimination makes the graph chordal, and the choice of ordering decides which chordal supergraph, called a *triangulation*, results.
+The structure of $R$ is therefore that of the filled graph, oriented by the ordering: block $(v_t, v_s)$ of $R$ is nonzero for $s > t$ exactly when $v_s \in S_{v_t}$.
+Edges of the filled graph that are not edges of the Markov graph are the fill-in, the blocks that are zero in $\Lambda$ but not in its factor.
+Chordal graphs are exactly the graphs that admit an elimination ordering with no fill-in, a *perfect elimination ordering*.
+Elimination makes the graph chordal, and the choice of ordering decides which chordal supergraph, called a *triangulation*, results.
 
 # Orderings
 
-The ideal ordering would minimise the fill-in, or the operation count. Finding such an ordering is NP-hard [](cite:yannakakis1981), so in practice heuristics are used. Two kinds dominate.
+The ideal ordering would minimise the fill-in, or the operation count.
+Finding such an ordering is NP-hard [](cite:yannakakis1981), so in practice heuristics are used.
+Two kinds dominate.
 
-A *local* heuristic decides one step at a time. *Minimum degree* eliminates, at each step, a variable of smallest degree in the current elimination graph. The separator of that variable is as small as possible at that moment, so it creates as little fill-in as one step can. Exact minimum degree is expensive to maintain, because degrees change as fill-in is added, and practical codes use approximate degrees. The *column approximate minimum degree* ordering, COLAMD, works directly on the sparsity pattern of $A$, without forming $A^\T A$, and is the default in many sparse QR and Cholesky codes and in factor-graph libraries [](cite:davis2004).
+A *local* heuristic decides one step at a time.
+*Minimum degree* eliminates, at each step, a variable of smallest degree in the current elimination graph.
+The separator of that variable is as small as possible at that moment, so it creates as little fill-in as one step can.
+Exact minimum degree is expensive to maintain, because degrees change as fill-in is added, and practical codes use approximate degrees.
+The *column approximate minimum degree* ordering, COLAMD, works directly on the sparsity pattern of $A$, without forming $A^\T A$, and is the default in many sparse QR and Cholesky codes and in factor-graph libraries [](cite:davis2004).
 
-A *global* heuristic looks at the whole graph. *Nested dissection* finds a small set of variables, a *separator* in the graph-theoretic sense, whose removal splits the graph into two parts of comparable size. It orders the two parts first, recursively, and the separator last. No variable in one part is ever joined to a variable in the other, because no elimination graph contains an edge between the parts until the separator is reached. The fill-in is confined to the separators and to the parts, recursively. For graphs that can be cut by small separators, such as planar meshes, this is close to optimal.
+A *global* heuristic looks at the whole graph.
+*Nested dissection* finds a small set of variables, a *separator* in the graph-theoretic sense, whose removal splits the graph into two parts of comparable size.
+It orders the two parts first, recursively, and the separator last.
+No variable in one part is ever joined to a variable in the other, because no elimination graph contains an edge between the parts until the separator is reached.
+The fill-in is confined to the separators and to the parts, recursively.
+For graphs that can be cut by small separators, such as planar meshes, this is close to optimal.
 
 <Statement {...nd} />
 
-This is George's theorem [](cite:george1973). By comparison, for the same grid the time ordering of a robot sweeping the grid row by row behaves like a banded matrix of bandwidth about $k$. Its factor has about $n k = n^{3/2}$ nonzeros, and its elimination costs about $n k^2 = n^2$ operations. The figure compares the orderings on such a pose graph.
+This is George's theorem [](cite:george1973).
+By comparison, for the same grid the time ordering of a robot sweeping the grid row by row behaves like a banded matrix of bandwidth about $k$.
+Its factor has about $n k = n^{3/2}$ nonzeros, and its elimination costs about $n k^2 = n^2$ operations.
+The figure compares the orderings on such a pose graph.
 
 <EliminationPlot>
 
-A pose graph on a $k \times k$ grid: the robot sweeps the grid row by row, alternating direction, with odometry between consecutive poses and a loop closure, with the given probability, between each pose and the one directly below it. The matrix on the right is the pattern of $R$ in the selected ordering. Entries already nonzero in the information matrix are drawn in ink, and fill-in in colour. Time order fills the whole band between a pose and the poses one row of the grid away. A random ordering is far worse. Minimum degree and nested dissection keep the factor sparse, and the advantage grows with the grid. The operation count is the sum, over variables, of the squared size of the separator plus one, which is proportional to the cost of elimination when all variables have the same dimension. With the loop-closure rate at zero, the graph is a chain and the time order produces no fill-in at all.
+A pose graph on a $k \times k$ grid: the robot sweeps the grid row by row, alternating direction, with odometry between consecutive poses and a loop closure, with the given probability, between each pose and the one directly below it.
+The matrix on the right is the pattern of $R$ in the selected ordering.
+Entries already nonzero in the information matrix are drawn in ink, and fill-in in colour.
+Time order fills the whole band between a pose and the poses one row of the grid away.
+A random ordering is far worse.
+Minimum degree and nested dissection keep the factor sparse, and the advantage grows with the grid.
+The operation count is the sum, over variables, of the squared size of the separator plus one, which is proportional to the cost of elimination when all variables have the same dimension.
+With the loop-closure rate at zero, the graph is a chain and the time order produces no fill-in at all.
 
 </EliminationPlot>
 
 # Elimination trees
 
-The ordering also determines which elimination steps depend on which. Each step consumes the new factors produced by earlier steps, and these dependencies form a tree.
+The ordering also determines which elimination steps depend on which.
+Each step consumes the new factors produced by earlier steps, and these dependencies form a tree.
 
 <Statement {...etree} />
 
@@ -137,17 +220,40 @@ The ordering also determines which elimination steps depend on which. Each step 
 
 <Proof>
 
-For 1, let $v$ have parent $u$, the first variable of $S_v$ in the ordering. Every other $w \in S_v$ is ordered after $u$ and is adjacent to $u$ in the elimination graph after $v$ is eliminated, since eliminating $v$ joins all of $S_v$. That edge persists until $u$ is eliminated, so $w \in S_u$. Hence $S_v \subseteq \{u\} \cup S_u$, and induction up the tree gives the claim (the root has an empty separator). For 2, a new factor produced by eliminating $w$ has scope $S_w$ and is consumed when the first variable of $S_w$, the parent of $w$, is eliminated. An original factor is consumed when the first variable of its scope is eliminated. So the factors consumed at $v$ are the original factors whose first variable is $v$, together with the new factors of the children of $v$. Induction from the leaves gives the claim.
+For 1, let $v$ have parent $u$, the first variable of $S_v$ in the ordering.
+Every other $w \in S_v$ is ordered after $u$ and is adjacent to $u$ in the elimination graph after $v$ is eliminated, since eliminating $v$ joins all of $S_v$.
+That edge persists until $u$ is eliminated, so $w \in S_u$.
+Hence $S_v \subseteq \{u\} \cup S_u$, and induction up the tree gives the claim (the root has an empty separator).
+For 2, a new factor produced by eliminating $w$ has scope $S_w$ and is consumed when the first variable of $S_w$, the parent of $w$, is eliminated.
+An original factor is consumed when the first variable of its scope is eliminated.
+So the factors consumed at $v$ are the original factors whose first variable is $v$, together with the new factors of the children of $v$.
+Induction from the leaves gives the claim.
 
 </Proof>
 
-The elimination tree is the dependency graph of the computation. Its leaves can be eliminated in parallel, then their parents, and so on, so the height of the tree bounds the length of the longest chain of dependent steps. For a chain eliminated in time order, the tree is a path, and nothing can be done in parallel. Nested dissection produces short, bushy trees, which is a second reason for its use. Part 2 of the theorem is also the basis of incremental updating. A factor added to the graph is consumed at the first of its variables in the ordering, and it can change only the conditionals of that variable and its ancestors. Everything below is unaffected. [](chap:bayes-trees) develops this into an algorithm, after grouping the variables of the tree into cliques.
+The elimination tree is the dependency graph of the computation.
+Its leaves can be eliminated in parallel, then their parents, and so on, so the height of the tree bounds the length of the longest chain of dependent steps.
+For a chain eliminated in time order, the tree is a path, and nothing can be done in parallel.
+Nested dissection produces short, bushy trees, which is a second reason for its use.
+Part 2 of the theorem is also the basis of incremental updating.
+A factor added to the graph is consumed at the first of its variables in the ordering, and it can change only the conditionals of that variable and its ancestors.
+Everything below is unaffected.
+[](chap:bayes-trees) develops this into an algorithm, after grouping the variables of the tree into cliques.
 
 # Summary
 
-Eliminating a variable from a Gaussian factor graph takes the factors adjacent to it, performs a small dense QR factorisation (or a block Cholesky step), and splits their product into a Gaussian conditional for the variable given its separator and a new factor on the separator. Integrating out the variable leaves the new factor in place of the old ones. Eliminating every variable rewrites the factor graph as a Gaussian Bayes network. Its conditionals are the block rows of the triangular factor $R$ of a QR factorisation of the permuted Jacobian, and of a Cholesky factorisation of the permuted information matrix. The posterior mean is found by back substitution. Stopping early is marginalisation: the remaining factors represent the marginal, and their information matrix is a Schur complement. The Kalman filter and the Rauch–Tung–Striebel smoother are elimination and back substitution in time order on a chain.
+Eliminating a variable from a Gaussian factor graph takes the factors adjacent to it, performs a small dense QR factorisation (or a block Cholesky step), and splits their product into a Gaussian conditional for the variable given its separator and a new factor on the separator.
+Integrating out the variable leaves the new factor in place of the old ones.
+Eliminating every variable rewrites the factor graph as a Gaussian Bayes network.
+Its conditionals are the block rows of the triangular factor $R$ of a QR factorisation of the permuted Jacobian, and of a Cholesky factorisation of the permuted information matrix.
+The posterior mean is found by back substitution.
+Stopping early is marginalisation: the remaining factors represent the marginal, and their information matrix is a Schur complement.
+The Kalman filter and the Rauch–Tung–Striebel smoother are elimination and back substitution in time order on a chain.
 
-Each elimination joins all of the variable's neighbours, so the structure of $R$ is a chordal supergraph of the Markov graph, and its extra edges are the fill-in. Choosing an ordering that minimises fill-in is NP-hard. Minimum degree (in practice COLAMD) and nested dissection are the standard heuristics, the latter with provable bounds on grid-like graphs. The elimination tree records which steps feed which, bounds the available parallelism, and localises the effect of new factors.
+Each elimination joins all of the variable's neighbours, so the structure of $R$ is a chordal supergraph of the Markov graph, and its extra edges are the fill-in.
+Choosing an ordering that minimises fill-in is NP-hard.
+Minimum degree (in practice COLAMD) and nested dissection are the standard heuristics, the latter with provable bounds on grid-like graphs.
+The elimination tree records which steps feed which, bounds the available parallelism, and localises the effect of new factors.
 
 | estimation or sparse-matrix term | meaning |
 | --- | --- |

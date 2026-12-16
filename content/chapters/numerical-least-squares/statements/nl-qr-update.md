@@ -4,7 +4,8 @@ kind: proposition
 title: Adding measurements to a triangular factor
 ---
 
-Let $R \in \bbR^{n \times n}$ be upper triangular, $c \in \bbR^n$, and let $B \in \bbR^{k \times n}$ and $\beta \in \bbR^k$. If an orthogonal $\tilde Q$ satisfies
+Let $R \in \bbR^{n \times n}$ be upper triangular, $c \in \bbR^n$, and let $B \in \bbR^{k \times n}$ and $\beta \in \bbR^k$.
+If an orthogonal $\tilde Q$ satisfies
 
 $$
 	\tilde Q^\T \begin{bmatrix} R & c \\ B & \beta \end{bmatrix} = \begin{bmatrix} R' & c' \\ 0 & e' \end{bmatrix}

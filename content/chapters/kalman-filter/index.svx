@@ -15,51 +15,98 @@ title: The Kalman filter
 	import * as randomWalk from './statements/kf-random-walk.md';
 </script>
 
-[](chap:batch-estimation) computed the posterior of a whole trajectory at once and found the filtering laws among the intermediate results. In many applications, however, measurements arrive one at a time and an estimate of the current state is needed immediately, before the next measurement comes. Recomputing the whole batch solution at every step would be wasteful. What is needed is a *recursion*: a rule that turns the filtering law at time $k - 1$ and the new measurement $y_k$ into the filtering law at time $k$, at a cost that does not grow with $k$.
+[](chap:batch-estimation) computed the posterior of a whole trajectory at once and found the filtering laws among the intermediate results.
+In many applications, however, measurements arrive one at a time and an estimate of the current state is needed immediately, before the next measurement comes.
+Recomputing the whole batch solution at every step would be wasteful.
+What is needed is a *recursion*: a rule that turns the filtering law at time $k - 1$ and the new measurement $y_k$ into the filtering law at time $k$, at a cost that does not grow with $k$.
 
-This chapter derives that recursion. For a general state-space model it is a pair of integral operations, a prediction by the transition kernel and an update by Bayes' formula. This is the *Bayes filter*, exact but in general not computable in finite terms. For a linear-Gaussian model every law involved is Gaussian, the integrals reduce to matrix formulas for means and covariances, and the recursion is the *Kalman filter* [](cite:kalman1960). The chapter then gives the equivalent information form and Joseph's form of the update, studies the *innovations*, the part of each measurement that the past did not predict, and treats the Riccati equation and the steady-state filter.
+This chapter derives that recursion.
+For a general state-space model it is a pair of integral operations, a prediction by the transition kernel and an update by Bayes' formula.
+This is the *Bayes filter*, exact but in general not computable in finite terms.
+For a linear-Gaussian model every law involved is Gaussian, the integrals reduce to matrix formulas for means and covariances, and the recursion is the *Kalman filter* [](cite:kalman1960).
+The chapter then gives the equivalent information form and Joseph's form of the update, studies the *innovations*, the part of each measurement that the past did not predict, and treats the Riccati equation and the steady-state filter.
 
-The chapter uses [](chap:state-space-models) for the model and the definition of the filtering law, the linear-Gaussian update of [](chap:gaussian-vectors), and, for comparison, [](chap:batch-estimation). The standard references are Anderson and Moore [](cite:anderson1979), Bar-Shalom, Li and Kirubarajan [](cite:barshalom2001) and Barfoot [Chapter 3](cite:barfoot2024).
+The chapter uses [](chap:state-space-models) for the model and the definition of the filtering law, the linear-Gaussian update of [](chap:gaussian-vectors), and, for comparison, [](chap:batch-estimation).
+The standard references are Anderson and Moore [](cite:anderson1979), Bar-Shalom, Li and Kirubarajan [](cite:barshalom2001) and Barfoot [Chapter 3](cite:barfoot2024).
 
 # The Bayes filter
 
-Fix measurement values $y_1, y_2, \dots$. The filtering law at time $k$ is the conditional law of $\bfx_k$ given $\bfy_{1:k} = y_{1:k}$ ([%full](statement:ss-problems)). In the estimation literature it is called the *belief* at time $k$. The Markov structure of the model makes it computable from the belief at time $k - 1$ and the measurement $y_k$ alone.
+Fix measurement values $y_1, y_2, \dots$.
+The filtering law at time $k$ is the conditional law of $\bfx_k$ given $\bfy_{1:k} = y_{1:k}$ ([%full](statement:ss-problems)).
+In the estimation literature it is called the *belief* at time $k$.
+The Markov structure of the model makes it computable from the belief at time $k - 1$ and the measurement $y_k$ alone.
 
 <Statement {...bayesFilter} />
 
 <Proof>
 
-All identities below hold for $\mu_{\bfy_{1:k}}$-almost every $y_{1:k}$, which is all a version of a conditional density requires. As in the proof of [%full](statement:bt-elimination), the product of the factors of [%full](statement:ss-joint) up to time $k$ is the joint density of $(\bfx_{0:k}, \bfy_{1:k})$. Integrating out $x_{0:k-2}$ by the Tonelli theorem gives
+All identities below hold for $\mu_{\bfy_{1:k}}$-almost every $y_{1:k}$, which is all a version of a conditional density requires.
+As in the proof of [%full](statement:bt-elimination), the product of the factors of [%full](statement:ss-joint) up to time $k$ is the joint density of $(\bfx_{0:k}, \bfy_{1:k})$.
+Integrating out $x_{0:k-2}$ by the Tonelli theorem gives
 
 $$
 	p_{\bfx_{k-1}, \bfx_k, \bfy_{1:k}}(x_{k-1}, x_k, y_{1:k}) = p_{\bfx_{k-1}, \bfy_{1:k-1}}(x_{k-1}, y_{1:k-1}) \, f_k(x_{k-1}, x_k) \, g_k(x_k, y_k),
 $$
 
-and $p_{\bfx_{k-1}, \bfy_{1:k-1}}(x_{k-1}, y_{1:k-1}) = \pi_{k-1}(x_{k-1}) \, p_{\bfy_{1:k-1}}(y_{1:k-1})$ by [%full](statement:ep-conditional-density). Integrating out $x_{k-1}$ gives $p_{\bfx_k, \bfy_{1:k}}(x_k, y_{1:k}) = p_{\bfy_{1:k-1}}(y_{1:k-1}) \, \pi_{k \mid k-1}(x_k) \, g_k(x_k, y_k)$. Integrating this over $y_k$, where $g_k(x_k, \cdot)$ has integral $1$, shows that $\pi_{k \mid k-1}$ is the conditional density of $\bfx_k$ given $\bfy_{1:k-1}$. Integrating it over $x_k$ instead gives $p_{\bfy_{1:k}}(y_{1:k}) = p_{\bfy_{1:k-1}}(y_{1:k-1}) \, c_k$, which identifies $c_k$ and, by induction, the product formula. Dividing the joint density of $(\bfx_k, \bfy_{1:k})$ by $p_{\bfy_{1:k}}(y_{1:k})$ gives $\pi_k$.
+and $p_{\bfx_{k-1}, \bfy_{1:k-1}}(x_{k-1}, y_{1:k-1}) = \pi_{k-1}(x_{k-1}) \, p_{\bfy_{1:k-1}}(y_{1:k-1})$ by [%full](statement:ep-conditional-density).
+Integrating out $x_{k-1}$ gives $p_{\bfx_k, \bfy_{1:k}}(x_k, y_{1:k}) = p_{\bfy_{1:k-1}}(y_{1:k-1}) \, \pi_{k \mid k-1}(x_k) \, g_k(x_k, y_k)$.
+Integrating this over $y_k$, where $g_k(x_k, \cdot)$ has integral $1$, shows that $\pi_{k \mid k-1}$ is the conditional density of $\bfx_k$ given $\bfy_{1:k-1}$.
+Integrating it over $x_k$ instead gives $p_{\bfy_{1:k}}(y_{1:k}) = p_{\bfy_{1:k-1}}(y_{1:k-1}) \, c_k$, which identifies $c_k$ and, by induction, the product formula.
+Dividing the joint density of $(\bfx_k, \bfy_{1:k})$ by $p_{\bfy_{1:k}}(y_{1:k})$ gives $\pi_k$.
 
 </Proof>
 
-The *prediction* step, integrating the transition kernel against the belief, is the Chapman–Kolmogorov equation for the Markov chain, applied to a conditional law. It spreads the belief according to the dynamics. The *update* step, also called the *correction*, is Bayes' formula ([%full](statement:ep-bayes)) with the predictive law as prior and $g_k(\cdot, y_k)$ as likelihood. It sharpens the belief according to the measurement. The normalising constants have a meaning of their own. Each $c_k$ is the density of the new measurement as predicted from the past, and their product is the density of all the measurements, the *marginal likelihood* of the model. This is the quantity used to compare models or fit their parameters.
+The *prediction* step, integrating the transition kernel against the belief, is the Chapman–Kolmogorov equation for the Markov chain, applied to a conditional law.
+It spreads the belief according to the dynamics.
+The *update* step, also called the *correction*, is Bayes' formula ([%full](statement:ep-bayes)) with the predictive law as prior and $g_k(\cdot, y_k)$ as likelihood.
+It sharpens the belief according to the measurement.
+The normalising constants have a meaning of their own.
+Each $c_k$ is the density of the new measurement as predicted from the past, and their product is the density of all the measurements, the *marginal likelihood* of the model.
+This is the quantity used to compare models or fit their parameters.
 
-The Bayes filter is exact but is a recursion on functions. In general the integrals have no closed form, and the belief cannot be represented by finitely many numbers. There are two important exceptions: models with finitely many states, where the integrals are finite sums (the *forward algorithm* for hidden Markov models), and linear-Gaussian models, treated next. All other filters approximate the Bayes filter, as in [](chap:nonlinear-filters).
+The Bayes filter is exact but is a recursion on functions.
+In general the integrals have no closed form, and the belief cannot be represented by finitely many numbers.
+There are two important exceptions: models with finitely many states, where the integrals are finite sums (the *forward algorithm* for hidden Markov models), and linear-Gaussian models, treated next.
+All other filters approximate the Bayes filter, as in [](chap:nonlinear-filters).
 
 # The Kalman filter
 
-In a linear-Gaussian model every belief is Gaussian, because it is a conditional law of a Gaussian vector ([%full](statement:ss-lg-moments) and [%full](statement:gv-conditional)). The recursion therefore acts on means and covariances. The following proof does not use densities, so it allows singular $P_0$ and $Q_k$.
+In a linear-Gaussian model every belief is Gaussian, because it is a conditional law of a Gaussian vector ([%full](statement:ss-lg-moments) and [%full](statement:gv-conditional)).
+The recursion therefore acts on means and covariances.
+The following proof does not use densities, so it allows singular $P_0$ and $Q_k$.
 
 <Statement {...kalman} />
 
 <Proof>
 
-By induction on $k$, the case $k = 0$ being the prior. Suppose the conditional law of $\bfx_{k-1}$ given $\bfy_{1:k-1}$ is $\calN(\hat x_{k-1 \mid k-1}, P_{k-1 \mid k-1})$. The noise $\bfw_k$ is independent of $(\bfx_0, \bfw_{1:k-1}, \bfv_{1:k-1})$, which determine $(\bfx_{k-1}, \bfy_{1:k-1})$. A quantity independent of $(\bfx_{k-1}, \bfy_{1:k-1})$ has, conditionally on $\bfy_{1:k-1}$, its unconditional law and is conditionally independent of $\bfx_{k-1}$. So conditionally on $\bfy_{1:k-1}$, the pair $(\bfx_{k-1}, \bfw_k)$ has law $\calN(\hat x_{k-1 \mid k-1}, P_{k-1 \mid k-1}) \otimes \calN(0, Q_k)$. By [%full](statement:gv-affine), $\bfx_k = F_k \bfx_{k-1} + u_k + \bfw_k$ then has conditional law $\calN(\hat x_{k \mid k-1}, P_{k \mid k-1})$. This is part 1.
+By induction on $k$, the case $k = 0$ being the prior.
+Suppose the conditional law of $\bfx_{k-1}$ given $\bfy_{1:k-1}$ is $\calN(\hat x_{k-1 \mid k-1}, P_{k-1 \mid k-1})$.
+The noise $\bfw_k$ is independent of $(\bfx_0, \bfw_{1:k-1}, \bfv_{1:k-1})$, which determine $(\bfx_{k-1}, \bfy_{1:k-1})$.
+A quantity independent of $(\bfx_{k-1}, \bfy_{1:k-1})$ has, conditionally on $\bfy_{1:k-1}$, its unconditional law and is conditionally independent of $\bfx_{k-1}$.
+So conditionally on $\bfy_{1:k-1}$, the pair $(\bfx_{k-1}, \bfw_k)$ has law $\calN(\hat x_{k-1 \mid k-1}, P_{k-1 \mid k-1}) \otimes \calN(0, Q_k)$.
+By [%full](statement:gv-affine), $\bfx_k = F_k \bfx_{k-1} + u_k + \bfw_k$ then has conditional law $\calN(\hat x_{k \mid k-1}, P_{k \mid k-1})$.
+This is part 1.
 
-Likewise $\bfv_k$ is independent of $(\bfx_k, \bfy_{1:k-1})$, so conditionally on $\bfy_{1:k-1}$ the measurement $\bfy_k = H_k \bfx_k + \bfv_k$ follows the linear-Gaussian model of [%full](statement:gv-linear-update) with prior $\calN(\hat x_{k \mid k-1}, P_{k \mid k-1})$. Conditioning first on $\bfy_{1:k-1}$ and then on $\bfy_k$ is conditioning on $\bfy_{1:k}$. That is, a regular conditional distribution of $\bfx_k$ given $\bfy_k$, computed under the conditional law given $\bfy_{1:k-1} = y_{1:k-1}$, is a regular conditional distribution of $\bfx_k$ given $\bfy_{1:k}$. [%full](statement:gv-linear-update) then gives part 2.
+Likewise $\bfv_k$ is independent of $(\bfx_k, \bfy_{1:k-1})$, so conditionally on $\bfy_{1:k-1}$ the measurement $\bfy_k = H_k \bfx_k + \bfv_k$ follows the linear-Gaussian model of [%full](statement:gv-linear-update) with prior $\calN(\hat x_{k \mid k-1}, P_{k \mid k-1})$.
+Conditioning first on $\bfy_{1:k-1}$ and then on $\bfy_k$ is conditioning on $\bfy_{1:k}$.
+That is, a regular conditional distribution of $\bfx_k$ given $\bfy_k$, computed under the conditional law given $\bfy_{1:k-1} = y_{1:k-1}$, is a regular conditional distribution of $\bfx_k$ given $\bfy_{1:k}$.
+[%full](statement:gv-linear-update) then gives part 2.
 
 </Proof>
 
-The filter needs only the previous mean and covariance and the new measurement. Its cost per step is $O(n^3 + m_k^3)$ operations and its storage $O(n^2)$, independent of $k$. The terms are those of [](chap:gaussian-vectors): $K_k$ is the *Kalman gain*, $e_k$ the *innovation*, the difference between what was measured and what was predicted, and $S_k$ its covariance. The prediction step is the Lyapunov recursion of [%full](statement:ss-lg-moments) applied to the belief. The update shrinks the covariance by $K_k S_k K_k^\T$ and moves the mean by the gain times the innovation.
+The filter needs only the previous mean and covariance and the new measurement.
+Its cost per step is $O(n^3 + m_k^3)$ operations and its storage $O(n^2)$, independent of $k$.
+The terms are those of [](chap:gaussian-vectors): $K_k$ is the *Kalman gain*, $e_k$ the *innovation*, the difference between what was measured and what was predicted, and $S_k$ its covariance.
+The prediction step is the Lyapunov recursion of [%full](statement:ss-lg-moments) applied to the belief.
+The update shrinks the covariance by $K_k S_k K_k^\T$ and moves the mean by the gain times the innovation.
 
-Two features distinguish this from the batch solution. First, the filter computes the filtering laws, not the smoothing laws. Its estimate of $\bfx_k$ uses only $\bfy_{1:k}$ and is never revised when later measurements arrive. Revision is smoothing, the subject of the next chapter. Second, the covariances $P_{k \mid k-1}$, $P_{k \mid k}$, the gains and the innovation covariances do not depend on the measured values at all. They can be computed before any measurement is taken. This is special to the linear-Gaussian model, and its failure for nonlinear models is a recurring theme of Part III.
+Two features distinguish this from the batch solution.
+First, the filter computes the filtering laws, not the smoothing laws.
+Its estimate of $\bfx_k$ uses only $\bfy_{1:k}$ and is never revised when later measurements arrive.
+Revision is smoothing, the subject of the next chapter.
+Second, the covariances $P_{k \mid k-1}$, $P_{k \mid k}$, the gains and the innovation covariances do not depend on the measured values at all.
+They can be computed before any measurement is taken.
+This is special to the linear-Gaussian model, and its failure for nonlinear models is a recurring theme of Part III.
 
 # Forms of the update
 
@@ -71,17 +118,25 @@ The recursion can be written in several algebraically equivalent ways, which dif
 
 <Proof>
 
-The predictive covariance is $F_k Y_{k-1 \mid k-1}^\inv F_k^\T + Q_k$, and the Woodbury identity ([%full](statement:gv-woodbury)) with $A = Q_k$, $U = F_k$, $D = Y_{k-1 \mid k-1}^\inv$ and $V = F_k^\T$ gives its inverse. For the vector, $z_{k \mid k-1} = Y_{k \mid k-1} (F_k \hat x_{k-1 \mid k-1} + u_k)$, and
+The predictive covariance is $F_k Y_{k-1 \mid k-1}^\inv F_k^\T + Q_k$, and the Woodbury identity ([%full](statement:gv-woodbury)) with $A = Q_k$, $U = F_k$, $D = Y_{k-1 \mid k-1}^\inv$ and $V = F_k^\T$ gives its inverse.
+For the vector, $z_{k \mid k-1} = Y_{k \mid k-1} (F_k \hat x_{k-1 \mid k-1} + u_k)$, and
 
 $$
 	Y_{k \mid k-1} F_k = Q_k^\inv F_k \Omega_k \big( \Omega_k^\inv - F_k^\T Q_k^\inv F_k \big) = Q_k^\inv F_k \Omega_k Y_{k-1 \mid k-1},
 $$
 
-so $Y_{k \mid k-1} F_k \hat x_{k-1 \mid k-1} = Q_k^\inv F_k \Omega_k z_{k-1 \mid k-1}$. The update is the information form of [%full](statement:gv-linear-update).
+so $Y_{k \mid k-1} F_k \hat x_{k-1 \mid k-1} = Q_k^\inv F_k \Omega_k z_{k-1 \mid k-1}$.
+The update is the information form of [%full](statement:gv-linear-update).
 
 </Proof>
 
-The covariance and information forms have complementary costs, the duality of [](chap:gaussian-vectors). In covariance form the prediction is cheap (a product) and the update requires inverting the $m_k \times m_k$ matrix $S_k$. In information form the update is cheap (an addition) and the prediction requires inverting an $n \times n$ matrix. The information form is preferable when measurements are many and large, and it is the only one of the two that can start from *no* prior information, $Y_{0 \mid 0} = 0$. The formulas make sense whenever $\Omega_k$ exists, and they describe the posterior under the corresponding improper flat prior, as in [](chap:gaussian-vectors). Comparing with the proof of [%full](statement:bt-elimination) shows that the information filter is exactly the forward pass of the block Cholesky factorisation of the trajectory's information matrix. The matrix $\Omega_k^\inv = Y_{k-1 \mid k-1} + F_k^\T Q_k^\inv F_k$ is the pivot $S_{k-1}$ there.
+The covariance and information forms have complementary costs, the duality of [](chap:gaussian-vectors).
+In covariance form the prediction is cheap (a product) and the update requires inverting the $m_k \times m_k$ matrix $S_k$.
+In information form the update is cheap (an addition) and the prediction requires inverting an $n \times n$ matrix.
+The information form is preferable when measurements are many and large, and it is the only one of the two that can start from *no* prior information, $Y_{0 \mid 0} = 0$.
+The formulas make sense whenever $\Omega_k$ exists, and they describe the posterior under the corresponding improper flat prior, as in [](chap:gaussian-vectors).
+Comparing with the proof of [%full](statement:bt-elimination) shows that the information filter is exactly the forward pass of the block Cholesky factorisation of the trajectory's information matrix.
+The matrix $\Omega_k^\inv = Y_{k-1 \mid k-1} + F_k^\T Q_k^\inv F_k$ is the pivot $S_{k-1}$ there.
 
 ## Joseph's form
 
@@ -89,7 +144,9 @@ The covariance and information forms have complementary costs, the duality of []
 
 <Proof>
 
-The error is $\bfx_k - \tilde x = (I - K H_k)(\bfx_k - \hat x_{k \mid k-1}) - K \bfv_k$. Conditionally on $\bfy_{1:k-1}$, the two terms are independent and centred with covariances $(I - K H_k) P_{k \mid k-1} (I - K H_k)^\T$ and $K R_k K^\T$, by the independence argument in the proof of [%full](statement:kf-kalman). Expanding and using $K_k S_k = P_{k \mid k-1} H_k^\T$,
+The error is $\bfx_k - \tilde x = (I - K H_k)(\bfx_k - \hat x_{k \mid k-1}) - K \bfv_k$.
+Conditionally on $\bfy_{1:k-1}$, the two terms are independent and centred with covariances $(I - K H_k) P_{k \mid k-1} (I - K H_k)^\T$ and $K R_k K^\T$, by the independence argument in the proof of [%full](statement:kf-kalman).
+Expanding and using $K_k S_k = P_{k \mid k-1} H_k^\T$,
 
 $$
 	\begin{aligned}
@@ -98,27 +155,42 @@ $$
 	\end{aligned}
 $$
 
-and $P_{k \mid k-1} - K_k S_k K_k^\T = P_{k \mid k}$ by [%full](statement:gv-linear-update). Since $S_k \succ 0$, the last term is positive semidefinite and vanishes exactly when $K = K_k$.
+and $P_{k \mid k-1} - K_k S_k K_k^\T = P_{k \mid k}$ by [%full](statement:gv-linear-update).
+Since $S_k \succ 0$, the last term is positive semidefinite and vanishes exactly when $K = K_k$.
 
 </Proof>
 
-The proposition has a statistical and a numerical reading. Statistically, the Kalman gain is the *optimal* gain: among all estimators that correct the prediction linearly in the innovation, it minimises the error covariance in the Loewner order, hence every mean squared error $\EE (c^\T(\bfx_k - \tilde x))^2$. The argument used only means and covariances. Hence if the noises are merely uncorrelated with the given covariances, rather than Gaussian, the same recursion computes the best affine estimator of each state, in the sense of [%full](statement:ls-lmmse), though no longer the conditional mean.
+The proposition has a statistical and a numerical reading.
+Statistically, the Kalman gain is the *optimal* gain: among all estimators that correct the prediction linearly in the innovation, it minimises the error covariance in the Loewner order, hence every mean squared error $\EE (c^\T(\bfx_k - \tilde x))^2$.
+The argument used only means and covariances.
+Hence if the noises are merely uncorrelated with the given covariances, rather than Gaussian, the same recursion computes the best affine estimator of each state, in the sense of [%full](statement:ls-lmmse), though no longer the conditional mean.
 
-Numerically, the formula $P_{k \mid k} = (I - K_k H_k) P_{k \mid k-1}$ is a difference of two positive-semidefinite matrices, and in floating point it can lose symmetry and even positive semidefiniteness when the update is large. Joseph's form $P(K_k)$ is a sum of two positive-semidefinite terms, symmetric by construction, and its error to first order in a perturbation of $K$ is zero, since $K_k$ minimises $P(K)$. It is the safer formula at about twice the cost. The safest course is to avoid forming covariances at all and propagate square roots of them, which is the subject of [](chap:square-root-estimation).
+Numerically, the formula $P_{k \mid k} = (I - K_k H_k) P_{k \mid k-1}$ is a difference of two positive-semidefinite matrices, and in floating point it can lose symmetry and even positive semidefiniteness when the update is large.
+Joseph's form $P(K_k)$ is a sum of two positive-semidefinite terms, symmetric by construction, and its error to first order in a perturbation of $K$ is zero, since $K_k$ minimises $P(K)$.
+It is the safer formula at about twice the cost.
+The safest course is to avoid forming covariances at all and propagate square roots of them, which is the subject of [](chap:square-root-estimation).
 
 ## Sequential updates
 
-When the measurement noise covariance $R_k$ is diagonal, the components of $\bfy_k$ are conditionally independent given $\bfx_k$. They may then be processed one at a time, each by a scalar update, conditioning in stages as in the proof of [%full](statement:kf-kalman). Each scalar update needs no matrix inversion, only a division by the scalar $S$. A general $R_k \succ 0$ can be reduced to this case by whitening the measurement with a Cholesky factor of $R_k$, as in [](chap:linear-least-squares).
+When the measurement noise covariance $R_k$ is diagonal, the components of $\bfy_k$ are conditionally independent given $\bfx_k$.
+They may then be processed one at a time, each by a scalar update, conditioning in stages as in the proof of [%full](statement:kf-kalman).
+Each scalar update needs no matrix inversion, only a division by the scalar $S$.
+A general $R_k \succ 0$ can be reduced to this case by whitening the measurement with a Cholesky factor of $R_k$, as in [](chap:linear-least-squares).
 
 # Innovations and the likelihood
 
-The innovations are more than an intermediate quantity. They are what the filter *learns* at each step, and their statistical properties are the basis of every test of whether a filter is working.
+The innovations are more than an intermediate quantity.
+They are what the filter *learns* at each step, and their statistical properties are the basis of every test of whether a filter is working.
 
 <Statement {...innovations} />
 
 <Proof>
 
-By the proof of [%full](statement:kf-kalman), conditionally on $\bfy_{1:k-1}$ the measurement $\bfy_k = H_k \bfx_k + \bfv_k$ has law $\calN(H_k \hat x_{k \mid k-1}, S_k)$, so $\boldsymbol\epsilon_k$ has conditional law $\calN(0, S_k)$ given $\bfy_{1:k-1}$. This conditional law does not depend on the conditioning value, so $\boldsymbol\epsilon_k$ is independent of $\bfy_{1:k-1}$, hence of $\boldsymbol\epsilon_{1:k-1}$, which is a function of $\bfy_{1:k-1}$. By induction the innovations are independent. The predicted mean is affine in $y_{1:k-1}$, by the recursion, so $\epsilon_k$ is $y_k$ minus an affine function of earlier measurements, and $M$ is block unit lower triangular. Finally
+By the proof of [%full](statement:kf-kalman), conditionally on $\bfy_{1:k-1}$ the measurement $\bfy_k = H_k \bfx_k + \bfv_k$ has law $\calN(H_k \hat x_{k \mid k-1}, S_k)$, so $\boldsymbol\epsilon_k$ has conditional law $\calN(0, S_k)$ given $\bfy_{1:k-1}$.
+This conditional law does not depend on the conditioning value, so $\boldsymbol\epsilon_k$ is independent of $\bfy_{1:k-1}$, hence of $\boldsymbol\epsilon_{1:k-1}$, which is a function of $\bfy_{1:k-1}$.
+By induction the innovations are independent.
+The predicted mean is affine in $y_{1:k-1}$, by the recursion, so $\epsilon_k$ is $y_k$ minus an affine function of earlier measurements, and $M$ is block unit lower triangular.
+Finally
 
 $$
 	\diag(S_1, \dots, S_N) = \Cov(\boldsymbol\epsilon_{1:N}) = M \Cov(\bfy_{1:N}) M^\T .
@@ -126,15 +198,24 @@ $$
 
 </Proof>
 
-The filter thus transforms the correlated measurement sequence into an independent one with the same information. In the language of time series, it *whitens* the measurements, and the innovation sequence is the measurement sequence's representation by its one-step prediction errors. In the language of linear algebra, the last identity is a block $L D L^\T$ factorisation of the covariance of the measurements, with $L = M^\inv$. The Kalman filter is a recursive way of computing it, one block row at a time, without forming the $(\sum_k m_k)$-dimensional covariance matrix.
+The filter thus transforms the correlated measurement sequence into an independent one with the same information.
+In the language of time series, it *whitens* the measurements, and the innovation sequence is the measurement sequence's representation by its one-step prediction errors.
+In the language of linear algebra, the last identity is a block $L D L^\T$ factorisation of the covariance of the measurements, with $L = M^\inv$.
+The Kalman filter is a recursive way of computing it, one block row at a time, without forming the $(\sum_k m_k)$-dimensional covariance matrix.
 
-Two consequences are used constantly. First, the marginal likelihood factorises over the innovations. By the change of variables formula with the unit-determinant map $M$, or by [%full](statement:kf-bayes-filter),
+Two consequences are used constantly.
+First, the marginal likelihood factorises over the innovations.
+By the change of variables formula with the unit-determinant map $M$, or by [%full](statement:kf-bayes-filter),
 
 $$
 	\log p_{\bfy_{1:N}}(y_{1:N}) = -\frac{1}{2} \sum_{k=1}^N \Big( e_k^\T S_k^\inv e_k + \log \det (2\pi S_k) \Big). @tag(kf-loglik)
 $$
 
-This *prediction-error decomposition* evaluates the likelihood of the model in one pass of the filter. When the model depends on unknown parameters, for instance the noise intensities in $Q_k$ and $R_k$, they can be estimated by maximising [](eq:kf-loglik), which is maximum likelihood estimation of the parameters with the states integrated out. Second, each *normalised innovation squared* $e_k^\T S_k^\inv e_k$ has, if the model is correct, the $\chi^2$ law with $m_k$ degrees of freedom, and these are independent over $k$. An average far from $m_k$ is evidence that the model, and with it the filter's reported covariance, is wrong. [](chap:consistency) develops such tests.
+This *prediction-error decomposition* evaluates the likelihood of the model in one pass of the filter.
+When the model depends on unknown parameters, for instance the noise intensities in $Q_k$ and $R_k$, they can be estimated by maximising [](eq:kf-loglik), which is maximum likelihood estimation of the parameters with the states integrated out.
+Second, each *normalised innovation squared* $e_k^\T S_k^\inv e_k$ has, if the model is correct, the $\chi^2$ law with $m_k$ degrees of freedom, and these are independent over $k$.
+An average far from $m_k$ is evidence that the model, and with it the filter's reported covariance, is wrong.
+[](chap:consistency) develops such tests.
 
 # The Riccati equation and the steady state
 
@@ -144,36 +225,65 @@ $$
 	P_{k+1 \mid k} = F_{k+1} \Big( P_{k \mid k-1} - P_{k \mid k-1} H_k^\T \big( H_k P_{k \mid k-1} H_k^\T + R_k \big)^\inv H_k P_{k \mid k-1} \Big) F_{k+1}^\T + Q_{k+1}, @tag(kf-riccati)
 $$
 
-the *discrete Riccati recursion*, named for its resemblance to the Riccati differential equation of the continuous-time filter. It is nonlinear in $P$, but it does not involve the data. For a time-invariant model, it is natural to ask whether it converges. If it does, the gain converges too, and the filter becomes a fixed linear system driven by the measurements.
+the *discrete Riccati recursion*, named for its resemblance to the Riccati differential equation of the continuous-time filter.
+It is nonlinear in $P$, but it does not involve the data.
+For a time-invariant model, it is natural to ask whether it converges.
+If it does, the gain converges too, and the filter becomes a fixed linear system driven by the measurements.
 
 <Statement {...steady} />
 
-This is the standard convergence theorem, proved for instance in Anderson and Moore [Chapter 4](cite:anderson1979). The hypotheses are necessary in substance. *Detectability* asks that every mode of the dynamics that does not decay on its own be seen by the measurements. If an unstable or neutrally stable mode is invisible, nothing limits the growth of its variance, and $P_{k \mid k-1}$ diverges. *Stabilisability* asks that process noise excite every such mode, which makes the solution unique and the steady-state filter stable. Detectability is a weak form of *observability*, the property that the state can be recovered from noiseless measurements, which [](chap:consistency) relates to the identifiability of [](chap:rank-deficiency).
+This is the standard convergence theorem, proved for instance in Anderson and Moore [Chapter 4](cite:anderson1979).
+The hypotheses are necessary in substance.
+*Detectability* asks that every mode of the dynamics that does not decay on its own be seen by the measurements.
+If an unstable or neutrally stable mode is invisible, nothing limits the growth of its variance, and $P_{k \mid k-1}$ diverges.
+*Stabilisability* asks that process noise excite every such mode, which makes the solution unique and the steady-state filter stable.
+Detectability is a weak form of *observability*, the property that the state can be recovered from noiseless measurements, which [](chap:consistency) relates to the identifiability of [](chap:rank-deficiency).
 
 <Statement {...randomWalk} />
 
 <Proof>
 
-With $p = P_{k+1 \mid k}$ at a fixed point, [](eq:kf-riccati) reads $p = p - p^2/(p + r) + q$, that is, $p^2 - q p - q r = 0$, whose positive root is $\bar P$. The update with constant gain $\bar K$ is $\hat x_{k \mid k} = \hat x_{k-1 \mid k-1} + \bar K (y_k - \hat x_{k-1 \mid k-1})$.
+With $p = P_{k+1 \mid k}$ at a fixed point, [](eq:kf-riccati) reads $p = p - p^2/(p + r) + q$, that is, $p^2 - q p - q r = 0$, whose positive root is $\bar P$.
+The update with constant gain $\bar K$ is $\hat x_{k \mid k} = \hat x_{k-1 \mid k-1} + \bar K (y_k - \hat x_{k-1 \mid k-1})$.
 
 </Proof>
 
-The steady-state filter for a random walk is thus the *exponentially weighted moving average* familiar from statistics and signal processing, and the theory says what its weight should be. The weight depends only on the ratio $q / r$ of the process to the measurement noise. If the state wanders fast compared with the measurement noise, $\bar K$ is near $1$ and the filter trusts the newest measurement. If the measurements are noisy compared with the wandering, $\bar K$ is small and the filter averages over many past measurements.
+The steady-state filter for a random walk is thus the *exponentially weighted moving average* familiar from statistics and signal processing, and the theory says what its weight should be.
+The weight depends only on the ratio $q / r$ of the process to the measurement noise.
+If the state wanders fast compared with the measurement noise, $\bar K$ is near $1$ and the filter trusts the newest measurement.
+If the measurements are noisy compared with the wandering, $\bar K$ is small and the filter averages over many past measurements.
 
 # An example
 
-The figure runs the filter on the constant-velocity model of [%full](statement:ss-cv), with step $1$ and the position measured at every step with noise standard deviation $r$. The velocity is never measured. Its estimate comes entirely from the dynamics, which couple it to the position, and through the off-diagonal entries of $P_{k \mid k}$.
+The figure runs the filter on the constant-velocity model of [%full](statement:ss-cv), with step $1$ and the position measured at every step with noise standard deviation $r$.
+The velocity is never measured.
+Its estimate comes entirely from the dynamics, which couple it to the position, and through the off-diagonal entries of $P_{k \mid k}$.
 
 <KalmanPlot>
 
-A Kalman filter on simulated constant-velocity data. The upper panel shows positions relative to the true position, so that the truth is the dashed line at zero and the curve is the filter's error; the lower panel shows the velocity itself. The truth was generated with process noise intensity $q$; the filter uses a model intensity that may differ. With a correct model the band of $\pm 2$ standard deviations contains the truth about $95\%$ of the time and the average normalised innovation squared is near $1$, its expectation under the model. Telling the filter that $q$ is much smaller than it is makes it overconfident: the band narrows, the estimate lags the truth, and the innovations become too large. Telling it that $q$ is much larger makes it follow the measurements too closely and report too wide a band. The band settles to a constant width after a few steps, the steady state of [%full](statement:kf-steady).
+A Kalman filter on simulated constant-velocity data.
+The upper panel shows positions relative to the true position, so that the truth is the dashed line at zero and the curve is the filter's error; the lower panel shows the velocity itself.
+The truth was generated with process noise intensity $q$; the filter uses a model intensity that may differ.
+With a correct model the band of $\pm 2$ standard deviations contains the truth about $95\%$ of the time and the average normalised innovation squared is near $1$, its expectation under the model.
+Telling the filter that $q$ is much smaller than it is makes it overconfident: the band narrows, the estimate lags the truth, and the innovations become too large.
+Telling it that $q$ is much larger makes it follow the measurements too closely and report too wide a band.
+The band settles to a constant width after a few steps, the steady state of [%full](statement:kf-steady).
 
 </KalmanPlot>
 
-The second experiment in the figure is the more instructive. A filter computes a covariance from its *model*, not from the data, so a wrong model yields a wrong covariance that nothing inside the filter detects. Only a comparison of the innovations with their predicted covariance reveals the error. This is the beginning of the topic of *consistency*, [](chap:consistency).
+The second experiment in the figure is the more instructive.
+A filter computes a covariance from its *model*, not from the data, so a wrong model yields a wrong covariance that nothing inside the filter detects.
+Only a comparison of the innovations with their predicted covariance reveals the error.
+This is the beginning of the topic of *consistency*, [](chap:consistency).
 
 # Summary
 
-The filtering law of a state-space model obeys the Bayes filter: a prediction step that integrates the transition kernel against the previous filtering law (Chapman–Kolmogorov), and an update step that is Bayes' formula with the new measurement. Its normalising constants are the one-step predictive densities of the measurements, whose product is the marginal likelihood ([%full](statement:kf-bayes-filter)).
+The filtering law of a state-space model obeys the Bayes filter: a prediction step that integrates the transition kernel against the previous filtering law (Chapman–Kolmogorov), and an update step that is Bayes' formula with the new measurement.
+Its normalising constants are the one-step predictive densities of the measurements, whose product is the marginal likelihood ([%full](statement:kf-bayes-filter)).
 
-For a linear-Gaussian model every law is Gaussian and the recursion is the Kalman filter ([%full](statement:kf-kalman)): predict by the Lyapunov recursion, update by the gain times the innovation. Its information form makes the update additive and coincides with forward elimination in the batch problem ([%full](statement:kf-information)). Joseph's form shows that the Kalman gain minimises the error covariance among all linear corrections, which also makes the filter the best affine estimator without Gaussianity, and it gives a numerically safer covariance update ([%full](statement:kf-joseph)). The innovations are independent with covariances $S_k$, they factor the covariance of the measurements, and they give the likelihood in one pass ([%full](statement:kf-innovations)). The covariances obey a data-independent Riccati recursion, which for detectable and stabilisable time-invariant models converges to a steady state ([%full](statement:kf-steady)). The steady-state filter for a random walk is an exponentially weighted moving average ([%full](statement:kf-random-walk)).
+For a linear-Gaussian model every law is Gaussian and the recursion is the Kalman filter ([%full](statement:kf-kalman)): predict by the Lyapunov recursion, update by the gain times the innovation.
+Its information form makes the update additive and coincides with forward elimination in the batch problem ([%full](statement:kf-information)).
+Joseph's form shows that the Kalman gain minimises the error covariance among all linear corrections, which also makes the filter the best affine estimator without Gaussianity, and it gives a numerically safer covariance update ([%full](statement:kf-joseph)).
+The innovations are independent with covariances $S_k$, they factor the covariance of the measurements, and they give the likelihood in one pass ([%full](statement:kf-innovations)).
+The covariances obey a data-independent Riccati recursion, which for detectable and stabilisable time-invariant models converges to a steady state ([%full](statement:kf-steady)).
+The steady-state filter for a random walk is an exponentially weighted moving average ([%full](statement:kf-random-walk)).

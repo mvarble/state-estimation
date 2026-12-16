@@ -4,7 +4,9 @@ kind: definition
 title: The groups of rigid motion and their coordinates
 ---
 
-A *matrix Lie group* is a closed subgroup $\bbG$ of $\GL(n, \bbR)$; it is an embedded submanifold and a Lie group, with Lie algebra $\mathfrak g \defeq \{ A : \exp(t A) \in \bbG \text{ for all } t \}$. Fix a basis $E_1, \dots, E_m$ of $\mathfrak g$, and define the *hat* map $(\cdot)^\wedge : \bbR^m \to \mathfrak g$, $\tau^\wedge \defeq \sum_i \tau_i E_i$, with inverse the *vee* map $(\cdot)^\vee$. The groups used in this book, with their bases chosen as follows, are:
+A *matrix Lie group* is a closed subgroup $\bbG$ of $\GL(n, \bbR)$; it is an embedded submanifold and a Lie group, with Lie algebra $\mathfrak g \defeq \{ A : \exp(t A) \in \bbG \text{ for all } t \}$.
+Fix a basis $E_1, \dots, E_m$ of $\mathfrak g$, and define the *hat* map $(\cdot)^\wedge : \bbR^m \to \mathfrak g$, $\tau^\wedge \defeq \sum_i \tau_i E_i$, with inverse the *vee* map $(\cdot)^\vee$.
+The groups used in this book, with their bases chosen as follows, are:
 
 1. $\SO(2) = \{ C(\theta) \}$, rotations of the plane, $m = 1$, $\theta^\wedge = \theta J$ with
    $$

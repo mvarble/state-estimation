@@ -2,7 +2,11 @@
 title: Notation
 ---
 
-This appendix collects the notation used throughout the book, with the chapter in which each symbol is introduced. The conventions are strict, and the most important of them is stated first. A function is never named by its argument. $p_{\bfx}$ is a function, $p_{\bfx}(x)$ is a number, and $p_{\bfx}(x)$ and $p_{\bfx}(y)$ are one function evaluated at two points. A conditional density is a function of two arguments, written $p_{\bfx \mid \bfy}(x \mid y)$.
+This appendix collects the notation used throughout the book, with the chapter in which each symbol is introduced.
+The conventions are strict, and the most important of them is stated first.
+A function is never named by its argument.
+$p_{\bfx}$ is a function, $p_{\bfx}(x)$ is a number, and $p_{\bfx}(x)$ and $p_{\bfx}(y)$ are one function evaluated at two points.
+A conditional density is a function of two arguments, written $p_{\bfx \mid \bfy}(x \mid y)$.
 
 # Probability
 

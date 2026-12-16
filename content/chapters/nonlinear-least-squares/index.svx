@@ -14,33 +14,55 @@ title: Nonlinear least squares
 	import * as laplace from './statements/nls-laplace.md';
 </script>
 
-Parts I and II assumed that measurements and dynamics are affine functions of the state. Then the posterior is Gaussian, its mode and mean coincide, and both are found by solving one linear least-squares problem. Real sensors and real dynamics are rarely affine. A range is the norm of a difference of positions, a bearing an angle, a camera a perspective projection, and the motion of a rigid body involves rotations. With additive Gaussian noise but nonlinear models, the negative log-posterior is still a sum of squares, but of nonlinear functions, and the posterior is no longer Gaussian.
+Parts I and II assumed that measurements and dynamics are affine functions of the state.
+Then the posterior is Gaussian, its mode and mean coincide, and both are found by solving one linear least-squares problem.
+Real sensors and real dynamics are rarely affine.
+A range is the norm of a difference of positions, a bearing an angle, a camera a perspective projection, and the motion of a rigid body involves rotations.
+With additive Gaussian noise but nonlinear models, the negative log-posterior is still a sum of squares, but of nonlinear functions, and the posterior is no longer Gaussian.
 
-This chapter studies the resulting *nonlinear least-squares* problem. Its minimiser is the posterior mode, the MAP estimate of [](chap:estimation-problem). The chapter presents the Gauss–Newton method, which solves a sequence of linear least-squares problems of the kind treated in Parts I and II, and analyses when it converges. It then presents the Levenberg–Marquardt and dogleg methods, which make it reliable far from the solution. Next come robust losses, which replace the Gaussian noise model by a heavy-tailed one to resist outliers, and the iteratively reweighted least-squares algorithm that minimises them. Finally, the Laplace approximation explains in what sense the posterior is approximately Gaussian, with the covariance that Gauss–Newton reports. The reference for the optimisation material is Nocedal and Wright [Chapters 4 and 10](cite:nocedal2006).
+This chapter studies the resulting *nonlinear least-squares* problem.
+Its minimiser is the posterior mode, the MAP estimate of [](chap:estimation-problem).
+The chapter presents the Gauss–Newton method, which solves a sequence of linear least-squares problems of the kind treated in Parts I and II, and analyses when it converges.
+It then presents the Levenberg–Marquardt and dogleg methods, which make it reliable far from the solution.
+Next come robust losses, which replace the Gaussian noise model by a heavy-tailed one to resist outliers, and the iteratively reweighted least-squares algorithm that minimises them.
+Finally, the Laplace approximation explains in what sense the posterior is approximately Gaussian, with the covariance that Gauss–Newton reports.
+The reference for the optimisation material is Nocedal and Wright [Chapters 4 and 10](cite:nocedal2006).
 
 # The posterior mode as a least-squares problem
 
-Consider a state $\bfx$ in $\bbR^n$ with prior $\calN(m_0, P_0)$ and a measurement $\bfy = h(\bfx) + \bfv$, where $h$ is smooth and $\bfv \sim \calN(0, R)$ is independent of $\bfx$. By [%full](statement:ep-additive-noise) and Bayes' formula, the posterior density given $\bfy = y$ is proportional to $\exp(-\phi(x))$, where
+Consider a state $\bfx$ in $\bbR^n$ with prior $\calN(m_0, P_0)$ and a measurement $\bfy = h(\bfx) + \bfv$, where $h$ is smooth and $\bfv \sim \calN(0, R)$ is independent of $\bfx$.
+By [%full](statement:ep-additive-noise) and Bayes' formula, the posterior density given $\bfy = y$ is proportional to $\exp(-\phi(x))$, where
 
 $$
 	\phi(x) = \tfrac{1}{2} \norm{P_0^{-1/2} (x - m_0)}^2 + \tfrac{1}{2} \norm{R^{-1/2} (y - h(x))}^2 = \tfrac{1}{2} \norm{r(x)}^2, @tag(nls-map)
 $$
 
-with $r(x)$ the stacked whitened residuals and $X^{-1/2}$ an inverse square root, as in [](chap:square-root-estimation). For a nonlinear state-space model, $\bfx_k = f_k(\bfx_{k-1}) + \bfw_k$ and $\bfy_k = h_k(\bfx_k) + \bfv_k$, the same holds for the trajectory: $r$ stacks the whitened prior, transition and measurement residuals of [](eq:ss-cost), now with $f_k$ and $h_k$ in place of the affine maps. In every case the MAP estimate is a minimiser of a function of the following form.
+with $r(x)$ the stacked whitened residuals and $X^{-1/2}$ an inverse square root, as in [](chap:square-root-estimation).
+For a nonlinear state-space model, $\bfx_k = f_k(\bfx_{k-1}) + \bfw_k$ and $\bfy_k = h_k(\bfx_k) + \bfv_k$, the same holds for the trajectory: $r$ stacks the whitened prior, transition and measurement residuals of [](eq:ss-cost), now with $f_k$ and $h_k$ in place of the affine maps.
+In every case the MAP estimate is a minimiser of a function of the following form.
 
 <Statement {...problem} />
 
-The formulas for the gradient and the Hessian are the chain rule. Three features distinguish the nonlinear problem from the linear one. It may have several local minima, and no algorithm guarantees the global one without further structure, so a good initial estimate is part of the method. The posterior is not Gaussian, so its mode and its mean differ, and neither summarises it fully. And the mode depends on the coordinates in which the state is described, as [](chap:estimation-problem) showed, which matters when the state lives on a curved space (Part V). The Jacobian $J$ has the sparsity of the model: each residual involves only the few states it relates. For a state-space model, $J$ has the block bidiagonal structure of [](eq:bt-system), and the methods below inherit the linear-time algorithms of Part II.
+The formulas for the gradient and the Hessian are the chain rule.
+Three features distinguish the nonlinear problem from the linear one.
+It may have several local minima, and no algorithm guarantees the global one without further structure, so a good initial estimate is part of the method.
+The posterior is not Gaussian, so its mode and its mean differ, and neither summarises it fully.
+And the mode depends on the coordinates in which the state is described, as [](chap:estimation-problem) showed, which matters when the state lives on a curved space (Part V).
+The Jacobian $J$ has the sparsity of the model: each residual involves only the few states it relates.
+For a state-space model, $J$ has the block bidiagonal structure of [](eq:bt-system), and the methods below inherit the linear-time algorithms of Part II.
 
 # Gauss–Newton
 
-Newton's method minimises $\phi$ by repeatedly minimising its second-order Taylor expansion. For a sum of squares there is a cheaper and often better choice: linearise the residual, not the cost. Replacing $r(x + \delta)$ by $r(x) + J(x) \delta$ gives a *linear* least-squares problem for the step.
+Newton's method minimises $\phi$ by repeatedly minimising its second-order Taylor expansion.
+For a sum of squares there is a cheaper and often better choice: linearise the residual, not the cost.
+Replacing $r(x + \delta)$ by $r(x) + J(x) \delta$ gives a *linear* least-squares problem for the step.
 
 <Statement {...gnDescent} />
 
 <Proof>
 
-The formula is the normal equations of the linearised problem. Then
+The formula is the normal equations of the linearised problem.
+Then
 
 $$
 	\nabla \phi(x)^\T \delta_{\mathrm{GN}} = r^\T J \delta_{\mathrm{GN}} = -\delta_{\mathrm{GN}}^\T (J^\T J) \delta_{\mathrm{GN}},
@@ -50,15 +72,23 @@ which is negative unless $\delta_{\mathrm{GN}} = 0$, that is, unless the gradien
 
 </Proof>
 
-Each Gauss–Newton step is solved by the methods of [](chap:numerical-least-squares) applied to $J$ and $r$: a QR factorisation of $J$, or Cholesky on $J^\T J$, sparse if $J$ is. In probabilistic terms, the step is a linear-Gaussian estimation problem. Linearising the measurement function about the current estimate makes the posterior Gaussian, and the step moves to its mean. For a trajectory it is exactly the batch problem of [](chap:batch-estimation), so a Gauss–Newton iteration for nonlinear smoothing is a sequence of Kalman-filter-and-smoother passes on linearised models. [](chap:nonlinear-filters) shows that the iterated extended Kalman filter is Gauss–Newton in the same sense.
+Each Gauss–Newton step is solved by the methods of [](chap:numerical-least-squares) applied to $J$ and $r$: a QR factorisation of $J$, or Cholesky on $J^\T J$, sparse if $J$ is.
+In probabilistic terms, the step is a linear-Gaussian estimation problem.
+Linearising the measurement function about the current estimate makes the posterior Gaussian, and the step moves to its mean.
+For a trajectory it is exactly the batch problem of [](chap:batch-estimation), so a Gauss–Newton iteration for nonlinear smoothing is a sequence of Kalman-filter-and-smoother passes on linearised models.
+[](chap:nonlinear-filters) shows that the iterated extended Kalman filter is Gauss–Newton in the same sense.
 
-Comparing with the Hessian in [%full](statement:nls-problem), Gauss–Newton is Newton's method with the second-order term $\sum_i r_i \nabla^2 r_i$ dropped. That term is small when the residuals are small, as when the model fits the data, or when the residuals are nearly affine. Gauss–Newton then behaves like Newton's method without computing second derivatives, and $J^\T J$ is positive semidefinite where the true Hessian may not be. The precise statement follows.
+Comparing with the Hessian in [%full](statement:nls-problem), Gauss–Newton is Newton's method with the second-order term $\sum_i r_i \nabla^2 r_i$ dropped.
+That term is small when the residuals are small, as when the model fits the data, or when the residuals are nearly affine.
+Gauss–Newton then behaves like Newton's method without computing second derivatives, and $J^\T J$ is positive semidefinite where the true Hessian may not be.
+The precise statement follows.
 
 <Statement {...gnLocal} />
 
 <Proof>
 
-Gauss–Newton is the fixed-point iteration of $g(x) \defeq x - (J(x)^\T J(x))^\inv J(x)^\T r(x)$, which is twice continuously differentiable near $x_\star$ and has $x_\star$ as a fixed point. Differentiating, and using that the gradient $\nabla \phi(x_\star) = J_\star^\T r(x_\star)$ vanishes to discard the term in which the derivative falls on $(J^\T J)^\inv$,
+Gauss–Newton is the fixed-point iteration of $g(x) \defeq x - (J(x)^\T J(x))^\inv J(x)^\T r(x)$, which is twice continuously differentiable near $x_\star$ and has $x_\star$ as a fixed point.
+Differentiating, and using that the gradient $\nabla \phi(x_\star) = J_\star^\T r(x_\star)$ vanishes to discard the term in which the derivative falls on $(J^\T J)^\inv$,
 
 $$
 	\begin{aligned}
@@ -68,21 +98,32 @@ $$
 	\end{aligned}
 $$
 
-There is a norm on $\bbR^n$ whose induced operator norm satisfies $\norm{C} < \theta$, for any $\theta > \varrho(C)$. By continuity $\norm{D g} \le \theta$ on a ball about $x_\star$ in that norm, and the mean value inequality makes $g$ a contraction of the ball into itself, with fixed point $x_\star$. This is Ostrowski's theorem on the local convergence of fixed-point iterations. All norms on $\bbR^n$ being equivalent, the bound holds in the Euclidean norm with a constant $c$. If $r(x_\star) = 0$, then $C = 0$ and $D g(x_\star) = 0$, and Taylor's theorem with the bounded second derivative of $g$ gives $\norm{g(x) - x_\star} \le M \norm{x - x_\star}^2$ near $x_\star$.
+There is a norm on $\bbR^n$ whose induced operator norm satisfies $\norm{C} < \theta$, for any $\theta > \varrho(C)$.
+By continuity $\norm{D g} \le \theta$ on a ball about $x_\star$ in that norm, and the mean value inequality makes $g$ a contraction of the ball into itself, with fixed point $x_\star$.
+This is Ostrowski's theorem on the local convergence of fixed-point iterations.
+All norms on $\bbR^n$ being equivalent, the bound holds in the Euclidean norm with a constant $c$.
+If $r(x_\star) = 0$, then $C = 0$ and $D g(x_\star) = 0$, and Taylor's theorem with the bounded second derivative of $g$ gives $\norm{g(x) - x_\star} \le M \norm{x - x_\star}^2$ near $x_\star$.
 
 </Proof>
 
-The matrix $C$ compares the curvature of the residuals, weighted by their size, with the curvature $J^\T J$ captured by the linearisation. For estimation problems with accurate measurements and a correct model, the whitened residuals at the solution are of order one, each, while $J^\T J$ grows with the number and precision of the measurements. So $\varrho(C)$ is typically small, and convergence fast. When $\varrho(C)$ is near or above $1$ (large residuals combined with strongly curved models), Gauss–Newton converges slowly or not at all, and either a Newton method with second derivatives or a reformulation of the problem is needed.
+The matrix $C$ compares the curvature of the residuals, weighted by their size, with the curvature $J^\T J$ captured by the linearisation.
+For estimation problems with accurate measurements and a correct model, the whitened residuals at the solution are of order one, each, while $J^\T J$ grows with the number and precision of the measurements.
+So $\varrho(C)$ is typically small, and convergence fast.
+When $\varrho(C)$ is near or above $1$ (large residuals combined with strongly curved models), Gauss–Newton converges slowly or not at all, and either a Newton method with second derivatives or a reformulation of the problem is needed.
 
 # Levenberg–Marquardt and trust regions
 
-Far from a solution, the linearisation may be poor and a full Gauss–Newton step may increase the cost, or $J$ may be rank deficient. A *trust-region* method restricts the step to a region in which the linear model is trusted, and adjusts the region according to how well the model predicts the actual change in cost. The Levenberg–Marquardt method implements this through a damping parameter.
+Far from a solution, the linearisation may be poor and a full Gauss–Newton step may increase the cost, or $J$ may be rank deficient.
+A *trust-region* method restricts the step to a region in which the linear model is trusted, and adjusts the region according to how well the model predicts the actual change in cost.
+The Levenberg–Marquardt method implements this through a damping parameter.
 
 <Statement {...lm} />
 
 <Proof>
 
-For part 1, let $\Delta = \norm{\delta_\lambda}$ and $f(\delta) = \norm{r + J \delta}^2$. Since $\delta_\lambda$ minimises $f + \lambda \norm{\cdot}^2$, for every $\delta$ with $\norm{\delta} \le \Delta$ we have $f(\delta) \ge f(\delta_\lambda) + \lambda (\Delta^2 - \norm{\delta}^2) \ge f(\delta_\lambda)$. For parts 2 and 3, use the singular value decomposition $J = \sum_i \sigma_i u_i v_i^\T$ of [](eq:rd-svd), with $k$ the rank of $J$:
+For part 1, let $\Delta = \norm{\delta_\lambda}$ and $f(\delta) = \norm{r + J \delta}^2$.
+Since $\delta_\lambda$ minimises $f + \lambda \norm{\cdot}^2$, for every $\delta$ with $\norm{\delta} \le \Delta$ we have $f(\delta) \ge f(\delta_\lambda) + \lambda (\Delta^2 - \norm{\delta}^2) \ge f(\delta_\lambda)$.
+For parts 2 and 3, use the singular value decomposition $J = \sum_i \sigma_i u_i v_i^\T$ of [](eq:rd-svd), with $k$ the rank of $J$:
 
 $$
 	\delta_\lambda = -\sum_{i \le k} \frac{\sigma_i \, u_i^\T r}{\sigma_i^2 + \lambda} \, v_i
@@ -94,23 +135,48 @@ $$
 	\norm{\delta_\lambda}^2 = \sum_{i \le k} \frac{\sigma_i^2 (u_i^\T r)^2}{(\sigma_i^2 + \lambda)^2}.
 $$
 
-Each term is nonincreasing in $\lambda$. The limits follow term by term, and the limit as $\lambda \downarrow 0$ is $-J^\pinv r$ by [%full](statement:rd-ls-set).
+Each term is nonincreasing in $\lambda$.
+The limits follow term by term, and the limit as $\lambda \downarrow 0$ is $-J^\pinv r$ by [%full](statement:rd-ls-set).
 
 </Proof>
 
-The damping parameter thus interpolates between the Gauss–Newton step ($\lambda \to 0$) and a short step along the steepest descent direction $-\nabla \phi = -J^\T r$ ($\lambda \to \infty$). The standard algorithm compares the actual reduction $\phi(x) - \phi(x + \delta_\lambda)$ with the reduction $\tfrac{1}{2}\norm{r}^2 - \tfrac{1}{2}\norm{r + J \delta_\lambda}^2$ predicted by the linearisation. If their ratio is close to $1$, the step is accepted and $\lambda$ is decreased. If it is small or negative, the step is rejected and $\lambda$ is increased. Under mild conditions this converges to a stationary point from any starting point, and near a solution with small residual it reduces to Gauss–Newton and inherits its fast local convergence [§§4.3, 10.3](cite:nocedal2006).
+The damping parameter thus interpolates between the Gauss–Newton step ($\lambda \to 0$) and a short step along the steepest descent direction $-\nabla \phi = -J^\T r$ ($\lambda \to \infty$).
+The standard algorithm compares the actual reduction $\phi(x) - \phi(x + \delta_\lambda)$ with the reduction $\tfrac{1}{2}\norm{r}^2 - \tfrac{1}{2}\norm{r + J \delta_\lambda}^2$ predicted by the linearisation.
+If their ratio is close to $1$, the step is accepted and $\lambda$ is decreased.
+If it is small or negative, the step is rejected and $\lambda$ is increased.
+Under mild conditions this converges to a stationary point from any starting point, and near a solution with small residual it reduces to Gauss–Newton and inherits its fast local convergence [§§4.3, 10.3](cite:nocedal2006).
 
-The damped problem has an estimation reading that should by now be familiar. The term $\lambda \norm{\delta}^2$ is a Gaussian prior on the step, centred at the current estimate with covariance $\lambda^\inv I$, a pseudo-measurement saying that the state is near where it was. It is solved like any other prior, by stacking $\sqrt{\lambda} I$ below $J$ and factoring by QR, and it makes the step well defined even when $J$ is rank deficient, exactly as the ridge regression of [%full](statement:rd-ridge). Marquardt's refinement replaces $\lambda I$ by $\lambda \diag(J^\T J)$, which makes the method invariant under rescaling of the coordinates.
+The damped problem has an estimation reading that should by now be familiar.
+The term $\lambda \norm{\delta}^2$ is a Gaussian prior on the step, centred at the current estimate with covariance $\lambda^\inv I$, a pseudo-measurement saying that the state is near where it was.
+It is solved like any other prior, by stacking $\sqrt{\lambda} I$ below $J$ and factoring by QR, and it makes the step well defined even when $J$ is rank deficient, exactly as the ridge regression of [%full](statement:rd-ridge).
+Marquardt's refinement replaces $\lambda I$ by $\lambda \diag(J^\T J)$, which makes the method invariant under rescaling of the coordinates.
 
-A disadvantage of Levenberg–Marquardt is that each change of $\lambda$ requires a new factorisation. *Powell's dogleg* method avoids this. It computes once the Gauss–Newton step and the *Cauchy point*, the minimiser of the linearised cost along the steepest descent direction, $\delta_{\mathrm{C}} = -\big(\norm{g}^2 / \norm{J g}^2\big) g$ with $g = J^\T r$. It then takes the point at distance $\Delta$ along the polygonal path from $0$ to $\delta_{\mathrm{C}}$ to $\delta_{\mathrm{GN}}$, or $\delta_{\mathrm{GN}}$ itself if that lies inside the trust region. Along this path the linearised cost decreases and the distance from $0$ increases, so the point is well defined, and adjusting $\Delta$ costs only vector operations [§4.1](cite:nocedal2006). With sparse factorisations, dogleg is the usual choice for large estimation problems.
+A disadvantage of Levenberg–Marquardt is that each change of $\lambda$ requires a new factorisation.
+*Powell's dogleg* method avoids this.
+It computes once the Gauss–Newton step and the *Cauchy point*, the minimiser of the linearised cost along the steepest descent direction, $\delta_{\mathrm{C}} = -\big(\norm{g}^2 / \norm{J g}^2\big) g$ with $g = J^\T r$.
+It then takes the point at distance $\Delta$ along the polygonal path from $0$ to $\delta_{\mathrm{C}}$ to $\delta_{\mathrm{GN}}$, or $\delta_{\mathrm{GN}}$ itself if that lies inside the trust region.
+Along this path the linearised cost decreases and the distance from $0$ increases, so the point is well defined, and adjusting $\Delta$ costs only vector operations [§4.1](cite:nocedal2006).
+With sparse factorisations, dogleg is the usual choice for large estimation problems.
 
 # Robust estimation
 
-The quadratic penalty of least squares is the negative log-density of Gaussian noise. Gaussian tails are thin: a residual of ten standard deviations has probability density $e^{-50}$ relative to the peak. One wrong data association, a reflection or a mismatched feature, thus enters the cost with enormous weight and can drag the whole estimate. The remedy is to replace the Gaussian noise model by one with heavier tails. In the cost, this means replacing the squared norm of each residual by a function that grows more slowly.
+The quadratic penalty of least squares is the negative log-density of Gaussian noise.
+Gaussian tails are thin: a residual of ten standard deviations has probability density $e^{-50}$ relative to the peak.
+One wrong data association, a reflection or a mismatched feature, thus enters the cost with enormous weight and can drag the whole estimate.
+The remedy is to replace the Gaussian noise model by one with heavier tails.
+In the cost, this means replacing the squared norm of each residual by a function that grows more slowly.
 
 <Statement {...mEstimator} />
 
-The name M-estimator, for *maximum-likelihood-type*, is Huber's [](cite:huber1964). The probabilistic reading is direct. If the whitened residual $e_i$ has density proportional to $\exp\big(-\tfrac{1}{2} \rho(\norm{e}^2)\big)$, which is integrable for Huber's loss, and for the Cauchy loss when $c^2$ exceeds the dimension of $e_i$, then $\Phi$ is the negative log-posterior and the M-estimate is the MAP estimate. Huber's loss corresponds to a density that is Gaussian near zero and has exponential tails. It is convex, so it adds no local minima. The Cauchy loss corresponds to tails that decay polynomially, as for Student's $t$ law. Its influence on the estimate, measured by the derivative of the loss with respect to the residual, eventually decreases as the residual grows, so a gross outlier is effectively ignored. But the loss is not convex, and a good initial estimate is needed. Huber's original setting was frequentist: his loss minimises the worst-case asymptotic variance of a location estimate over noise laws that are a Gaussian contaminated by an arbitrary fraction of outliers.
+The name M-estimator, for *maximum-likelihood-type*, is Huber's [](cite:huber1964).
+The probabilistic reading is direct.
+If the whitened residual $e_i$ has density proportional to $\exp\big(-\tfrac{1}{2} \rho(\norm{e}^2)\big)$, which is integrable for Huber's loss, and for the Cauchy loss when $c^2$ exceeds the dimension of $e_i$, then $\Phi$ is the negative log-posterior and the M-estimate is the MAP estimate.
+Huber's loss corresponds to a density that is Gaussian near zero and has exponential tails.
+It is convex, so it adds no local minima.
+The Cauchy loss corresponds to tails that decay polynomially, as for Student's $t$ law.
+Its influence on the estimate, measured by the derivative of the loss with respect to the residual, eventually decreases as the residual grows, so a gross outlier is effectively ignored.
+But the loss is not convex, and a good initial estimate is needed.
+Huber's original setting was frequentist: his loss minimises the worst-case asymptotic variance of a location estimate over noise laws that are a Gaussian contaminated by an arbitrary fraction of outliers.
 
 Robust losses are minimised by reducing them to weighted least squares.
 
@@ -122,17 +188,30 @@ By the chain rule, $\nabla \Phi(x) = \sum_i \rho'\big(\norm{e_i(x)}^2\big) \, D 
 
 </Proof>
 
-The *iteratively reweighted least-squares* (IRLS) algorithm alternates two steps. It computes weights from the current residuals, then takes a Gauss–Newton (or Levenberg–Marquardt) step on the weighted problem. Equivalently, each residual block is rescaled by $\sqrt{w_i}$, and the methods of the preceding sections apply unchanged. A weight $w_i = \rho'(\norm{e_i}^2)$, which is at most $1$, discounts a measurement whose residual is large. For Huber's loss, $w_i = 1$ inside the threshold and $c / \norm{e_i}$ outside it. In the language of noise models, the weight is an estimate of the precision of that measurement's noise. When the noise law is a scale mixture of Gaussians, as Student's $t$ law is, IRLS is the expectation–maximisation algorithm that treats the unknown precisions as missing data.
+The *iteratively reweighted least-squares* (IRLS) algorithm alternates two steps.
+It computes weights from the current residuals, then takes a Gauss–Newton (or Levenberg–Marquardt) step on the weighted problem.
+Equivalently, each residual block is rescaled by $\sqrt{w_i}$, and the methods of the preceding sections apply unchanged.
+A weight $w_i = \rho'(\norm{e_i}^2)$, which is at most $1$, discounts a measurement whose residual is large.
+For Huber's loss, $w_i = 1$ inside the threshold and $c / \norm{e_i}$ outside it.
+In the language of noise models, the weight is an estimate of the precision of that measurement's noise.
+When the noise law is a scale mixture of Gaussians, as Student's $t$ law is, IRLS is the expectation–maximisation algorithm that treats the unknown precisions as missing data.
 
 # The Laplace approximation
 
-The output of Gauss–Newton is usually reported as a Gaussian: the minimiser $\hat x$, with covariance $(J(\hat x)^\T J(\hat x))^\inv$. The posterior is not Gaussian, so this needs justification. It is given by Laplace's method for integrals of the form $\int e^{-\phi / \varepsilon}$, which shows that a density with a sharp peak is approximately Gaussian near the peak.
+The output of Gauss–Newton is usually reported as a Gaussian: the minimiser $\hat x$, with covariance $(J(\hat x)^\T J(\hat x))^\inv$.
+The posterior is not Gaussian, so this needs justification.
+It is given by Laplace's method for integrals of the form $\int e^{-\phi / \varepsilon}$, which shows that a density with a sharp peak is approximately Gaussian near the peak.
 
 <Statement {...laplace} />
 
 <Proof>
 
-The density of $\bfz_\varepsilon \defeq (\bfx_\varepsilon - \hat x)/\sqrt{\varepsilon}$ is proportional to $q_\varepsilon(z) \defeq \exp\big(-(\phi(\hat x + \sqrt{\varepsilon} z) - \phi(\hat x)) / \varepsilon\big)$, by the change of variables formula. By Taylor's theorem, $q_\varepsilon(z) \to \exp(-\tfrac{1}{2} z^\T \Sigma^\inv z)$ for every $z$. To dominate, choose $\delta > 0$ such that $\phi(\hat x + h) - \phi(\hat x) \ge \tfrac{1}{4} h^\T \Sigma^\inv h$ for $\norm{h} \le \delta$, possible because the Hessian is continuous. Then $q_\varepsilon(z) \le \exp(-\tfrac{1}{4} z^\T \Sigma^\inv z)$ for $\norm{z} \le \delta / \sqrt{\varepsilon}$. By the hypotheses at infinity, uniqueness and continuity, the number $\eta \defeq \inf_{\norm{h} > \delta} (\phi(\hat x + h) - \phi(\hat x))$ is positive. So, for $\varepsilon \le \tfrac{1}{2}$,
+The density of $\bfz_\varepsilon \defeq (\bfx_\varepsilon - \hat x)/\sqrt{\varepsilon}$ is proportional to $q_\varepsilon(z) \defeq \exp\big(-(\phi(\hat x + \sqrt{\varepsilon} z) - \phi(\hat x)) / \varepsilon\big)$, by the change of variables formula.
+By Taylor's theorem, $q_\varepsilon(z) \to \exp(-\tfrac{1}{2} z^\T \Sigma^\inv z)$ for every $z$.
+To dominate, choose $\delta > 0$ such that $\phi(\hat x + h) - \phi(\hat x) \ge \tfrac{1}{4} h^\T \Sigma^\inv h$ for $\norm{h} \le \delta$, possible because the Hessian is continuous.
+Then $q_\varepsilon(z) \le \exp(-\tfrac{1}{4} z^\T \Sigma^\inv z)$ for $\norm{z} \le \delta / \sqrt{\varepsilon}$.
+By the hypotheses at infinity, uniqueness and continuity, the number $\eta \defeq \inf_{\norm{h} > \delta} (\phi(\hat x + h) - \phi(\hat x))$ is positive.
+So, for $\varepsilon \le \tfrac{1}{2}$,
 
 $$
 	\begin{aligned}
@@ -142,16 +221,33 @@ $$
 	\end{aligned}
 $$
 
-By dominated convergence, $q_\varepsilon \to \exp(-\tfrac{1}{2} z^\T \Sigma^\inv z)$ in $L^1$, and so do the normalised densities. By Scheffé's lemma, $L^1$ convergence of densities is convergence in total variation.
+By dominated convergence, $q_\varepsilon \to \exp(-\tfrac{1}{2} z^\T \Sigma^\inv z)$ in $L^1$, and so do the normalised densities.
+By Scheffé's lemma, $L^1$ convergence of densities is convergence in total variation.
 
 </Proof>
 
-In estimation, $\varepsilon$ is a scale for the noise: multiplying every noise covariance by $\varepsilon$ divides the cost [](eq:nls-map) by $\varepsilon$. The theorem therefore says that when the noise is small compared with the scale on which the model is nonlinear, the posterior is approximately $\calN(\hat x, \nabla^2 \phi(\hat x)^\inv)$, with errors that vanish in total variation. At a small-residual minimum, $\nabla^2 \phi(\hat x) \approx J(\hat x)^\T J(\hat x)$, so the covariance reported by Gauss–Newton is the Laplace approximation to the posterior covariance. It is also the inverse of the Fisher information at $\hat x$ ([%full](statement:ls-cramer-rao) and the remark after [%full](statement:ls-efficient)). The frequentist counterpart is the asymptotic normality of the maximum likelihood estimator, with covariance the inverse Fisher information, as the number of measurements grows [Chapter 6](cite:lehmann1998).
+In estimation, $\varepsilon$ is a scale for the noise: multiplying every noise covariance by $\varepsilon$ divides the cost [](eq:nls-map) by $\varepsilon$.
+The theorem therefore says that when the noise is small compared with the scale on which the model is nonlinear, the posterior is approximately $\calN(\hat x, \nabla^2 \phi(\hat x)^\inv)$, with errors that vanish in total variation.
+At a small-residual minimum, $\nabla^2 \phi(\hat x) \approx J(\hat x)^\T J(\hat x)$, so the covariance reported by Gauss–Newton is the Laplace approximation to the posterior covariance.
+It is also the inverse of the Fisher information at $\hat x$ ([%full](statement:ls-cramer-rao) and the remark after [%full](statement:ls-efficient)).
+The frequentist counterpart is the asymptotic normality of the maximum likelihood estimator, with covariance the inverse Fisher information, as the number of measurements grows [Chapter 6](cite:lehmann1998).
 
-The approximation fails in recognisable ways. When the noise is not small relative to the nonlinearity, the posterior can be skewed or curved, like the crescent-shaped uncertainty of a range-and-bearing measurement. Its mode, its mean and the Laplace Gaussian are then visibly different. When the posterior has several modes, a Gaussian around one of them ignores the others. And the approximation depends on the coordinates: a Gaussian in polar coordinates is not a Gaussian in Cartesian ones. Part V exploits this freedom, choosing coordinates on a Lie group in which the posterior is close to Gaussian.
+The approximation fails in recognisable ways.
+When the noise is not small relative to the nonlinearity, the posterior can be skewed or curved, like the crescent-shaped uncertainty of a range-and-bearing measurement.
+Its mode, its mean and the Laplace Gaussian are then visibly different.
+When the posterior has several modes, a Gaussian around one of them ignores the others.
+And the approximation depends on the coordinates: a Gaussian in polar coordinates is not a Gaussian in Cartesian ones.
+Part V exploits this freedom, choosing coordinates on a Lie group in which the posterior is close to Gaussian.
 
 # Summary
 
-With nonlinear models and Gaussian noise, the posterior mode minimises a sum of squared whitened nonlinear residuals ([](eq:nls-map), [%full](statement:nls-problem)). Gauss–Newton linearises the residuals and solves a linear least-squares problem for each step, which for a trajectory is a batch linear-Gaussian smoothing problem ([%full](statement:nls-gn-descent)). It converges locally at a linear rate governed by the size of the residual curvature term relative to $J^\T J$, and quadratically when the residuals vanish at the solution ([%full](statement:nls-gn-local)). Levenberg–Marquardt damping solves a trust-region subproblem and acts as a Gaussian prior on the step ([%full](statement:nls-lm)), and the dogleg method achieves a similar effect with one factorisation per iteration.
+With nonlinear models and Gaussian noise, the posterior mode minimises a sum of squared whitened nonlinear residuals ([](eq:nls-map), [%full](statement:nls-problem)).
+Gauss–Newton linearises the residuals and solves a linear least-squares problem for each step, which for a trajectory is a batch linear-Gaussian smoothing problem ([%full](statement:nls-gn-descent)).
+It converges locally at a linear rate governed by the size of the residual curvature term relative to $J^\T J$, and quadratically when the residuals vanish at the solution ([%full](statement:nls-gn-local)).
+Levenberg–Marquardt damping solves a trust-region subproblem and acts as a Gaussian prior on the step ([%full](statement:nls-lm)), and the dogleg method achieves a similar effect with one factorisation per iteration.
 
-Robust losses replace the Gaussian noise model by a heavy-tailed one, so that outliers lose their leverage ([%full](statement:nls-m-estimator)). They are minimised by iteratively reweighted least squares, whose fixed points are the stationary points of the robust cost ([%full](statement:nls-irls)). Finally, Laplace's method shows that, when the noise is small relative to the nonlinearity, the posterior is close in total variation to the Gaussian centred at the mode with covariance the inverse Hessian ([%full](statement:nls-laplace)). This is the sense in which the Gaussian reported by Gauss–Newton is a posterior. The next chapter applies these ideas recursively, to filtering with nonlinear models.
+Robust losses replace the Gaussian noise model by a heavy-tailed one, so that outliers lose their leverage ([%full](statement:nls-m-estimator)).
+They are minimised by iteratively reweighted least squares, whose fixed points are the stationary points of the robust cost ([%full](statement:nls-irls)).
+Finally, Laplace's method shows that, when the noise is small relative to the nonlinearity, the posterior is close in total variation to the Gaussian centred at the mode with covariance the inverse Hessian ([%full](statement:nls-laplace)).
+This is the sense in which the Gaussian reported by Gauss–Newton is a posterior.
+The next chapter applies these ideas recursively, to filtering with nonlinear models.

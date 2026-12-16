@@ -4,7 +4,8 @@ kind: theorem
 title: The Gaussian posterior as a least-squares problem
 ---
 
-In the linear-Gaussian batch model with $P_0 \succ 0$, let $A$ and $b(y)$ be the whitened system matrix and right-hand side. Then $A$ has full column rank, and for every $y$ the posterior law of $\bfx$ given $\bfy = y$ is
+In the linear-Gaussian batch model with $P_0 \succ 0$, let $A$ and $b(y)$ be the whitened system matrix and right-hand side.
+Then $A$ has full column rank, and for every $y$ the posterior law of $\bfx$ given $\bfy = y$ is
 
 $$
 	\calN\big( \hat x(y), \, (A^\T A)^\inv \big),
