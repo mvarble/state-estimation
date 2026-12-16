@@ -228,7 +228,8 @@ Applied with the blocks exchanged, it gives the covariance-form conditional,
 $$
 	\Lambda_{xx}^\inv = (\Sigma^\inv)_{xx}^{\,\inv} = \Sigma / \Sigma_{yy}.
 $$
- The two theorems are one theorem, read through the two halves of the inverse formula. The duality is worth recording as a table, since it decides which form an algorithm should keep.
+
+The two theorems are one theorem, read through the two halves of the inverse formula. The duality is worth recording as a table, since it decides which form an algorithm should keep.
 
 | operation on a Gaussian | covariance form $(m, \Sigma)$ | information form $(\eta, \Lambda)$ |
 | --- | --- | --- |

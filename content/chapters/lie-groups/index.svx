@@ -32,7 +32,13 @@ In $\SE(3)$ the coordinates $(\rho, \theta)$ of an element of the Lie algebra ar
 
 <Proof>
 
-The matrix $u^\wedge$ satisfies $(u^\wedge)^3 = -u^\wedge$, since $u \times (u \times (u \times v)) = -u \times v$ for a unit vector $u$. Grouping the exponential series of $\vartheta u^\wedge$ into odd and even powers gives the series of $\sin\vartheta$ and $1 - \cos\vartheta$, which is Rodrigues' formula. The rotation $\Exp(\theta)$ has axis $u$ and angle $\vartheta$, so $\tr \Exp(\theta) = 1 + 2 \cos\vartheta$ and $\Exp(\theta) - \Exp(\theta)^\T = 2 \sin\vartheta \, u^\wedge$, which gives the inverse on the stated set. The map is a smooth bijection from the open ball onto that set with a smooth inverse there. For $\SE(3)$, $(\tau^\wedge)^{k} = \begin{bmatrix} (\theta^\wedge)^k & (\theta^\wedge)^{k-1} \rho \\ 0 & 0 \end{bmatrix}$ for $k \ge 1$, and summing the series gives the block $V(\theta) \rho$. The closed form of $V$ follows from $(u^\wedge)^3 = -u^\wedge$ again. The planar case is the same computation with $J^2 = -I$.
+The matrix $u^\wedge$ satisfies $(u^\wedge)^3 = -u^\wedge$, since $u \times (u \times (u \times v)) = -u \times v$ for a unit vector $u$. Grouping the exponential series of $\vartheta u^\wedge$ into odd and even powers gives the series of $\sin\vartheta$ and $1 - \cos\vartheta$, which is Rodrigues' formula. The rotation $\Exp(\theta)$ has axis $u$ and angle $\vartheta$, so $\tr \Exp(\theta) = 1 + 2 \cos\vartheta$ and $\Exp(\theta) - \Exp(\theta)^\T = 2 \sin\vartheta \, u^\wedge$, which gives the inverse on the stated set. The map is a smooth bijection from the open ball onto that set with a smooth inverse there. For $\SE(3)$ and $k \ge 1$,
+
+$$
+	(\tau^\wedge)^{k} = \begin{bmatrix} (\theta^\wedge)^k & (\theta^\wedge)^{k-1} \rho \\ 0 & 0 \end{bmatrix} ,
+$$
+
+and summing the series gives the block $V(\theta) \rho$. The closed form of $V$ follows from $(u^\wedge)^3 = -u^\wedge$ again. The planar case is the same computation with $J^2 = -I$.
 
 </Proof>
 
@@ -50,7 +56,19 @@ The right operations are the analogue of $x + \tau$ and $y - x$ in $\bbR^n$. If 
 
 <Proof>
 
-$X \exp(A) X^\inv = \exp(X A X^\inv)$ for any matrix $A$, from the series. With $A = \tau^\wedge$ this gives the first identity. The homomorphism properties hold because conjugation by $X Y$ is conjugation by $Y$ followed by conjugation by $X$. On $\SO(3)$, $R \theta^\wedge R^\T = (R \theta)^\wedge$, since $R (\theta \times R^\T v) = (R \theta) \times v$ for a rotation. The $\SE(3)$ formula is the same computation in blocks, using $X^\inv = \begin{bmatrix} R^\T & -R^\T t \\ 0 & 1 \end{bmatrix}$. For $\SE(2)$, $X \tau^\wedge X^\inv = \begin{bmatrix} \theta J & R \rho - \theta J t \\ 0 & 0 \end{bmatrix}$, because $R$ commutes with $J$, and this is the stated matrix applied to $(\rho, \theta)$.
+$X \exp(A) X^\inv = \exp(X A X^\inv)$ for any matrix $A$, from the series. With $A = \tau^\wedge$ this gives the first identity. The homomorphism properties hold because conjugation by $X Y$ is conjugation by $Y$ followed by conjugation by $X$. On $\SO(3)$, $R \theta^\wedge R^\T = (R \theta)^\wedge$, since $R (\theta \times R^\T v) = (R \theta) \times v$ for a rotation. The $\SE(3)$ formula is the same computation in blocks, using
+
+$$
+	X^\inv = \begin{bmatrix} R^\T & -R^\T t \\ 0 & 1 \end{bmatrix} .
+$$
+
+For $\SE(2)$, because $R$ commutes with $J$,
+
+$$
+	X \tau^\wedge X^\inv = \begin{bmatrix} \theta J & R \rho - \theta J t \\ 0 & 0 \end{bmatrix} ,
+$$
+
+and this is the stated matrix applied to $(\rho, \theta)$.
 
 </Proof>
 
@@ -68,7 +86,19 @@ The right Jacobian is the derivative of $f$ in the left-invariant trivialisation
 
 <Proof>
 
-The chain rule is the chain rule for the composition of $\tau \mapsto f(X \oplus \tau) \ominus f(X)$ with the corresponding map of $g$ at $f(X)$. For the inverse, $(X \Exp(\tau))^\inv = \Exp(-\tau) X^\inv = X^\inv \Exp(-\Ad_X \tau)$ by [%full](statement:lg-adjoint), so $f(X \oplus \tau) \ominus f(X) = -\Ad_X \tau$ exactly. For composition, $X \Exp(\tau) Y = X Y \Exp(\Ad_{Y}^\inv \tau)$, and $X Y \Exp(\tau)$ is already of the form required. For the action, $X \Exp(\rho, \theta) = \begin{bmatrix} R \Exp(\theta) & t + R V(\theta) \rho \\ 0 & 1 \end{bmatrix}$, and to first order in $\tau$ the image of $p$ is $R p + t + R \rho + R (\theta \times p)$, while $\theta \times p = -p^\wedge \theta$. The change of side is the identity of [%full](statement:lg-adjoint) applied on both sides.
+The chain rule is the chain rule for the composition of $\tau \mapsto f(X \oplus \tau) \ominus f(X)$ with the corresponding map of $g$ at $f(X)$. For the inverse, [%full](statement:lg-adjoint) gives
+
+$$
+	(X \Exp(\tau))^\inv = \Exp(-\tau) X^\inv = X^\inv \Exp(-\Ad_X \tau) ,
+$$
+
+so $f(X \oplus \tau) \ominus f(X) = -\Ad_X \tau$ exactly. For composition, $X \Exp(\tau) Y = X Y \Exp(\Ad_{Y}^\inv \tau)$, and $X Y \Exp(\tau)$ is already of the form required. For the action,
+
+$$
+	X \Exp(\rho, \theta) = \begin{bmatrix} R \Exp(\theta) & t + R V(\theta) \rho \\ 0 & 1 \end{bmatrix} ,
+$$
+
+and to first order in $\tau$ the image of $p$ is $R p + t + R \rho + R (\theta \times p)$, while $\theta \times p = -p^\wedge \theta$. The change of side is the identity of [%full](statement:lg-adjoint) applied on both sides.
 
 </Proof>
 

@@ -49,7 +49,13 @@ Fixing variables is the most common choice in practice: holding the first pose o
 
 <Proof>
 
-The solutions of $H \delta = -b$ form the affine subspace $\delta_{N^\perp} + N$, because $b \in \range H$ and $\ker H = N$. Its intersection with $W$ is the single point $\Pi_W \delta_{N^\perp}$, since $\delta_{N^\perp} - \Pi_W \delta_{N^\perp} \in N$. The map $b \mapsto \delta_W = -\Pi_W H^\pinv b$ is linear. When $r$ has identity covariance, $b = J^\T r$ has covariance $J^\T J = H$, and $\Cov(\delta_W) = \Pi_W H^\pinv H H^\pinv \Pi_W^\T = \Pi_W H^\pinv \Pi_W^\T$. If $C N = 0$, then $C \Pi_W = C$, because $(I - \Pi_W) v \in N$ for every $v$, and the claims follow. For the last assertion, differentiate $q(\exp(t \zeta) \cdot x) = q(x)$ at $t = 0$ to get $D q(x) \nu_\zeta(x) = 0$.
+The solutions of $H \delta = -b$ form the affine subspace $\delta_{N^\perp} + N$, because $b \in \range H$ and $\ker H = N$. Its intersection with $W$ is the single point $\Pi_W \delta_{N^\perp}$, since $\delta_{N^\perp} - \Pi_W \delta_{N^\perp} \in N$. The map $b \mapsto \delta_W = -\Pi_W H^\pinv b$ is linear. When $r$ has identity covariance, $b = J^\T r$ has covariance $J^\T J = H$, and
+
+$$
+	\Cov(\delta_W) = \Pi_W H^\pinv H H^\pinv \Pi_W^\T = \Pi_W H^\pinv \Pi_W^\T .
+$$
+
+If $C N = 0$, then $C \Pi_W = C$, because $(I - \Pi_W) v \in N$ for every $v$, and the claims follow. For the last assertion, differentiate $q(\exp(t \zeta) \cdot x) = q(x)$ at $t = 0$ to get $D q(x) \nu_\zeta(x) = 0$.
 
 </Proof>
 

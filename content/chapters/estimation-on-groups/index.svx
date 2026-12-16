@@ -68,7 +68,23 @@ The analysis of [](chap:consistency) traced inconsistency to Jacobians evaluated
 
 <Proof>
 
-For 1, $f_k(\hat X \eta) = f_k(\hat X) f_k(I)^\inv f_k(\eta)$ by the group-affine property. Hence $\hat X_k^\inv X_k = f_k(\hat X_{k-1})^\inv f_k(\hat X_{k-1} \eta_{k-1}) = f_k(I)^\inv f_k(\eta_{k-1})$. The right-invariant case is symmetric, writing $X_{k-1} = e_{k-1} \hat X_{k-1}$. That $g_k$ is a homomorphism follows from $g_k(a b) = f_k(I)^\inv f_k(a) f_k(I)^\inv f_k(b) = g_k(a) g_k(b)$. For 2, $t \mapsto g_k(\Exp(t \xi))$ is a continuous one-parameter subgroup of $\bbG$, hence of the form $t \mapsto \Exp(t \zeta)$ for a unique $\zeta$, and $\zeta$ depends linearly on $\xi$ as the derivative of $g_k$ at $I$. For the measurement, $\hat X X^\inv = e^\inv$, and $e^\inv = \Exp(-\xi) = I - \xi^\wedge + O(\norm\xi^2)$.
+For 1, $f_k(\hat X \eta) = f_k(\hat X) f_k(I)^\inv f_k(\eta)$ by the group-affine property. Hence
+
+$$
+	\hat X_k^\inv X_k = f_k(\hat X_{k-1})^\inv f_k(\hat X_{k-1} \eta_{k-1}) = f_k(I)^\inv f_k(\eta_{k-1}) .
+$$
+
+The right-invariant case is symmetric, writing $X_{k-1} = e_{k-1} \hat X_{k-1}$. That $g_k$ is a homomorphism follows from
+
+$$
+	g_k(a b) = f_k(I)^\inv f_k(a) f_k(I)^\inv f_k(b) = g_k(a) g_k(b) .
+$$
+
+For 2, $t \mapsto g_k(\Exp(t \xi))$ is a continuous one-parameter subgroup of $\bbG$, hence of the form $t \mapsto \Exp(t \zeta)$ for a unique $\zeta$, and $\zeta$ depends linearly on $\xi$ as the derivative of $g_k$ at $I$. For the measurement, $\hat X X^\inv = e^\inv$, and
+
+$$
+	e^\inv = \Exp(-\xi) = I - \xi^\wedge + O(\norm\xi^2) .
+$$
 
 </Proof>
 

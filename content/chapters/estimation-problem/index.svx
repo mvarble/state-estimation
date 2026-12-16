@@ -78,7 +78,7 @@ $$
 	\mu_{\bfy}(B) = \rmP\big(g(\bfx) \in B\big) = \mu_{\bfx}\big(g^\inv(B)\big) = \int_{g^\inv(B)} p_{\bfx}(x) \, \rmd x.
 $$
 
- The change-of-variables theorem for $C^1$ diffeomorphisms between open subsets of $\bbR^n$, applied with the substitution $x = g^\inv(y)$, rewrites the last integral as $\int_B p_{\bfx}(g^\inv(y)) \abs{\det D g^\inv(y)} \, \rmd y$. Since $\bfy$ takes values in $V$, $\mu_{\bfy}(\bbR^n \setminus V) = 0$.
+The change-of-variables theorem for $C^1$ diffeomorphisms between open subsets of $\bbR^n$, applied with the substitution $x = g^\inv(y)$, rewrites the last integral as $\int_B p_{\bfx}(g^\inv(y)) \abs{\det D g^\inv(y)} \, \rmd y$. Since $\bfy$ takes values in $V$, $\mu_{\bfy}(\bbR^n \setminus V) = 0$.
 
 </Proof>
 

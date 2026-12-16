@@ -85,7 +85,7 @@ The last operation is the combination of two independent estimates of the same g
 
 <Proof>
 
-With $X$ replaced by $X \Exp(\delta)$, [%full](statement:lg-bch) gives $r_i(X \Exp(\delta)) = r_i + G_i \delta + O(\norm\delta^2)$. The Gauss–Newton step minimises the sum of the squared weighted linearised residuals, which is a linear least-squares problem with the stated solution. At a fixed point the step is zero, and the Laplace approximation ([%full](statement:nls-laplace)) in the coordinates $\delta$ has covariance equal to the inverse of the Gauss–Newton matrix. If $\bar X_1 = \bar X_2$, then $r_1 = r_2 = 0$ at $X = \bar X_1$, the step is zero, and $G_i = I$.
+With $X$ replaced by $X \Exp(\delta)$, [%full](statement:lg-bch) gives $r_i(X \Exp(\delta)) = r_i + G_i \delta + O(\norm\delta^2)$. The Gauss–Newton step minimises the sum of the squared weighted linearised residuals, which is a linear least-squares problem with the stated solution. At a fixed point the step is zero, and the Laplace approximation ([%full](statement:nls-laplace)) in the coordinates $\delta$ has covariance equal to the inverse of the Gauss–Newton matrix. If $\bar X_1 = \bar X_2$, then both $r_1$ and $r_2$ vanish at $X = \bar X_1$, the step is zero, and $G_i = I$.
 
 </Proof>
 

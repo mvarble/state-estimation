@@ -105,7 +105,8 @@ In the coordinates $\boldsymbol\zeta = S^\inv (\bfz - m)$, which is $\calN(0, I)
 $$
 	\sum_j W_j \zeta_i^2 = 2 \cdot \frac{n + \kappa}{2(n + \kappa)} = 1 .
 $$
- This gives the mean, the covariance and all polynomials of degree at most $3$. For degree $4$, $\sum_j W_j \zeta_i^4 = n + \kappa$, which equals $3$ exactly when $n + \kappa = 3$, while $\zeta_i^2 \zeta_j^2$ vanishes at every sigma point.
+
+This gives the mean, the covariance and all polynomials of degree at most $3$. For degree $4$, $\sum_j W_j \zeta_i^4 = n + \kappa$, which equals $3$ exactly when $n + \kappa = 3$, while $\zeta_i^2 \zeta_j^2$ vanishes at every sigma point.
 
 </Proof>
 

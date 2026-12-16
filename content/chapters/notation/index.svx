@@ -26,6 +26,8 @@ This appendix collects the notation used throughout the book, with the chapter i
 | symbol | meaning | introduced |
 | --- | --- | --- |
 | $A^\T$, $A^\inv$, $A^\invT$, $A^\pinv$ | transpose, inverse, inverse transpose, pseudo-inverse | [](chap:gaussian-vectors), [](chap:rank-deficiency) |
+| $(v, u)$ | for vectors $v$ and $u$, the column vector with $v$ stacked above $u$ | [](chap:estimation-problem) |
+| $[A \;\, B]$ | the matrix with the columns of $A$ followed by those of $B$ | [](chap:linear-least-squares) |
 | $A \succ 0$, $A \succeq 0$ | positive definite, positive semidefinite | [](chap:gaussian-vectors) |
 | $M / A$ | the Schur complement of the block $A$ in $M$ | [](chap:gaussian-vectors) |
 | $X^{1/2}$ | a square root, $X^{1/2} X^{1/2 \T} = X$ | [](chap:square-root-estimation) |

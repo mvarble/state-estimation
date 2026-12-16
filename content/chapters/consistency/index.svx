@@ -154,7 +154,8 @@ which does not depend on $k$. The pose block of $F_k$ maps $(a, 0)$ to $(a + J (
 $$
 	u_k = \nu_{\mathrm{rot}}(\bar x_k) = (J \bar p_k, 1, J \bar\ell_1, \dots, J \bar\ell_L).
 $$
- The pose block of $F_k$ maps $(J \bar p_{k-1}, 1)$ to $(J \bar p_{k-1} + J (\bar p_k - \bar p_{k-1}), 1) = (J \bar p_k, 1)$, and the landmark blocks fix $J \bar\ell_j$. The measurement of landmark $j$ gives
+
+The pose block of $F_k$ maps $(J \bar p_{k-1}, 1)$ to $(J \bar p_{k-1} + J (\bar p_k - \bar p_{k-1}), 1) = (J \bar p_k, 1)$, and the landmark blocks fix $J \bar\ell_j$. The measurement of landmark $j$ gives
 
 $$
 	-C^\T J \bar p_k - C^\T J (\bar\ell_j - \bar p_k) + C^\T J \bar\ell_j = 0 .
