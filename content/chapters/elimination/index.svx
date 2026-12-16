@@ -43,7 +43,11 @@ The same step has an information-form version, which works with normal equations
 
 <Proof>
 
-Only the adjacent factors involve $x_j$, so $\Lambda_{jj} = A_j^\T A_j$ and $\Lambda_{jS} = A_j^\T A_S$, and these equal $R_j^\T R_j$ and $R_j^\T T_j$ because $Q$ is orthogonal. Similarly $A_S^\T A_S = T_j^\T T_j + \bar A^\T \bar A$. Substituting $T_j = R_j^\invT \Lambda_{jS}$ gives $T_j^\T T_j = \Lambda_{Sj} (R_j^\T R_j)^\inv \Lambda_{jS} = \Lambda_{Sj} \Lambda_{jj}^\inv \Lambda_{jS}$.
+Only the adjacent factors involve $x_j$, so $\Lambda_{jj} = A_j^\T A_j$ and $\Lambda_{jS} = A_j^\T A_S$, and these equal $R_j^\T R_j$ and $R_j^\T T_j$ because $Q$ is orthogonal. Similarly $A_S^\T A_S = T_j^\T T_j + \bar A^\T \bar A$. Substituting $T_j = R_j^\invT \Lambda_{jS}$ gives
+
+$$
+	T_j^\T T_j = \Lambda_{Sj} (R_j^\T R_j)^\inv \Lambda_{jS} = \Lambda_{Sj} \Lambda_{jj}^\inv \Lambda_{jS} .
+$$
 
 </Proof>
 
@@ -61,7 +65,17 @@ Repeating the step until no variables remain gives the central algorithm of spar
 
 Since $A$ has full column rank, $\Lambda \succ 0$. Suppose inductively that after $t - 1$ steps the remaining factor graph represents the marginal law of the remaining variables. Its information matrix is then a Schur complement of $\Lambda$, by [%full](statement:gv-information) applied repeatedly, and so is positive definite. Its diagonal block for $v_t$ is $A_{v_t}^\T A_{v_t}$, where $A_{v_t}$ stacks the factors adjacent to $v_t$, so $A_{v_t}$ has full column rank. By [%full](statement:el-eliminate), step $t$ produces the conditional density of $\bfx_{v_t}$ given the remaining variables, which depends only on $\bfx_{S_{v_t}}$, and leaves a factor graph representing the marginal of the variables after $v_t$. This completes the induction. The chain rule for densities, which is Fubini–Tonelli applied to the disintegration of the law one variable at a time, writes the represented density as the product of these conditionals. That is the Bayes network of 1.
 
-For 2, regard each factor as a block of rows of $[A P \;\, b]$. Each step multiplies the rows of the adjacent factors by an orthogonal matrix and leaves all other rows unchanged, so it is an orthogonal transformation of all the rows. After it, the rows split into the rows of the conditional, which are never touched again, and the rows of the new factor. At the end, the rows of the conditionals form $[R \;\, d]$, and every other row is zero in the columns of $A P$. Hence $\tilde Q^\T [A P \;\, b] = \begin{bmatrix} R & d \\ 0 & e \end{bmatrix}$ for an orthogonal $\tilde Q$, and $R$ is upper triangular, because block row $t$ has nonzero blocks only in the columns of $v_t$ and of its separator, all ordered after $v_t$, and each $R_{v_t}$ is upper triangular. This is a QR factorisation of $A P$, and $R^\T R = P^\T A^\T A P = P^\T \Lambda P$.
+For 2, regard each factor as a block of rows of $[A P \;\, b]$. Each step multiplies the rows of the adjacent factors by an orthogonal matrix and leaves all other rows unchanged, so it is an orthogonal transformation of all the rows. After it, the rows split into the rows of the conditional, which are never touched again, and the rows of the new factor. At the end, the rows of the conditionals form $[R \;\, d]$, and every other row is zero in the columns of $A P$. Hence
+
+$$
+	\tilde Q^\T [A P \;\, b] = \begin{bmatrix} R & d \\ 0 & e \end{bmatrix}
+$$
+
+for an orthogonal $\tilde Q$, and $R$ is upper triangular, because block row $t$ has nonzero blocks only in the columns of $v_t$ and of its separator, all ordered after $v_t$, and each $R_{v_t}$ is upper triangular. This is a QR factorisation of $A P$, and
+
+$$
+	R^\T R = P^\T A^\T A P = P^\T \Lambda P .
+$$
 
 For 3, $\norm{A x - b}^2 = \norm{R P^\T x - d}^2 + \norm{e}^2$. This is minimised exactly when $R P^\T x = d$, and the minimiser is the posterior mean by [%full](statement:fg-gaussian). Block row $t$ of $R P^\T x = d$ involves only $x_{v_t}$ and variables after it, so the blocks are found in the order $v_n, \dots, v_1$.
 
