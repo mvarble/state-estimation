@@ -92,7 +92,10 @@ The covariance and information forms have complementary costs, the duality of []
 The error is $\bfx_k - \tilde x = (I - K H_k)(\bfx_k - \hat x_{k \mid k-1}) - K \bfv_k$. Conditionally on $\bfy_{1:k-1}$, the two terms are independent and centred with covariances $(I - K H_k) P_{k \mid k-1} (I - K H_k)^\T$ and $K R_k K^\T$, by the independence argument in the proof of [%full](statement:kf-kalman). Expanding and using $K_k S_k = P_{k \mid k-1} H_k^\T$,
 
 $$
-	P(K) = P_{k \mid k-1} - K S_k K_k^\T - K_k S_k K^\T + K S_k K^\T = P_{k \mid k-1} - K_k S_k K_k^\T + (K - K_k) S_k (K - K_k)^\T,
+	\begin{aligned}
+		P(K) &= P_{k \mid k-1} - K S_k K_k^\T - K_k S_k K^\T + K S_k K^\T \\
+		&= P_{k \mid k-1} - K_k S_k K_k^\T + (K - K_k) S_k (K - K_k)^\T,
+	\end{aligned}
 $$
 
 and $P_{k \mid k-1} - K_k S_k K_k^\T = P_{k \mid k}$ by [%full](statement:gv-linear-update). Since $S_k \succ 0$, the last term is positive semidefinite and vanishes exactly when $K = K_k$.
@@ -115,7 +118,11 @@ The innovations are more than an intermediate quantity. They are what the filter
 
 <Proof>
 
-By the proof of [%full](statement:kf-kalman), conditionally on $\bfy_{1:k-1}$ the measurement $\bfy_k = H_k \bfx_k + \bfv_k$ has law $\calN(H_k \hat x_{k \mid k-1}, S_k)$, so $\boldsymbol\epsilon_k$ has conditional law $\calN(0, S_k)$ given $\bfy_{1:k-1}$. This conditional law does not depend on the conditioning value, so $\boldsymbol\epsilon_k$ is independent of $\bfy_{1:k-1}$, hence of $\boldsymbol\epsilon_{1:k-1}$, which is a function of $\bfy_{1:k-1}$. By induction the innovations are independent. The predicted mean is affine in $y_{1:k-1}$, by the recursion, so $\epsilon_k$ is $y_k$ minus an affine function of earlier measurements, and $M$ is block unit lower triangular. Finally $\diag(S_1, \dots, S_N) = \Cov(\boldsymbol\epsilon_{1:N}) = M \Cov(\bfy_{1:N}) M^\T$.
+By the proof of [%full](statement:kf-kalman), conditionally on $\bfy_{1:k-1}$ the measurement $\bfy_k = H_k \bfx_k + \bfv_k$ has law $\calN(H_k \hat x_{k \mid k-1}, S_k)$, so $\boldsymbol\epsilon_k$ has conditional law $\calN(0, S_k)$ given $\bfy_{1:k-1}$. This conditional law does not depend on the conditioning value, so $\boldsymbol\epsilon_k$ is independent of $\bfy_{1:k-1}$, hence of $\boldsymbol\epsilon_{1:k-1}$, which is a function of $\bfy_{1:k-1}$. By induction the innovations are independent. The predicted mean is affine in $y_{1:k-1}$, by the recursion, so $\epsilon_k$ is $y_k$ minus an affine function of earlier measurements, and $M$ is block unit lower triangular. Finally
+
+$$
+	\diag(S_1, \dots, S_N) = \Cov(\boldsymbol\epsilon_{1:N}) = M \Cov(\bfy_{1:N}) M^\T .
+$$
 
 </Proof>
 

@@ -4,7 +4,7 @@ kind: theorem
 title: The steady-state filter
 ---
 
-Let $F_k = F$, $H_k = H$, $Q_k = Q = G G^\T$ and $R_k = R \succ 0$ be constant. Suppose that $(F, H)$ is *detectable*, meaning that no eigenvector $v$ of $F$ with eigenvalue $\abs{\lambda} \ge 1$ satisfies $H v = 0$, and that $(F, G)$ is *stabilisable*, meaning that $(F^\T, G^\T)$ is detectable. Then the algebraic Riccati equation
+Let the model be time invariant, $F_k = F$, $H_k = H$, $Q_k = Q$ and $R_k = R$, with $Q = G G^\T$ and $R \succ 0$. Suppose that $(F, H)$ is *detectable*, meaning that no eigenvector $v$ of $F$ with eigenvalue $\abs{\lambda} \ge 1$ satisfies $H v = 0$, and that $(F, G)$ is *stabilisable*, meaning that $(F^\T, G^\T)$ is detectable. Then the algebraic Riccati equation
 
 $$
 	\bar P = F \bar P F^\T - F \bar P H^\T (H \bar P H^\T + R)^\inv H \bar P F^\T + Q

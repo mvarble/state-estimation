@@ -33,7 +33,7 @@ To bring it into the form of [](chap:linear-least-squares), stack the states int
 
 <Proof>
 
-$D$ is block unit lower triangular, hence invertible, and the stated inverse is checked by multiplying: block row $j$ of $D$ times block column $k$ of the claimed inverse is $F_{j \leftarrow k} - F_j F_{j-1 \leftarrow k} = 0$ for $j > k$. The model equations say exactly that $D \bfx = \nu + \bar{\bfw}$ with $\bar{\bfw} \defeq (\bfx_0 - m_0, \bfw_1, \dots, \bfw_N) \sim \calN(0, \bar Q)$, so $\bfx = D^\inv (\nu + \bar{\bfw})$, and [%full](statement:gv-affine) gives the prior law. Its information matrix is $(D^\inv \bar Q D^\invT)^\inv = D^\T \bar Q^\inv D$. The measurements are $\bfy = \bar H \bfx + \bar{\bfv}$ with $\bar{\bfv} \sim \calN(0, \bar R)$ independent of $\bfx$, and the information form of [%full](statement:gv-linear-update) gives the posterior.
+$D$ is block unit lower triangular, hence invertible, and the stated inverse is checked by multiplying: block row $j$ of $D$ times block column $k$ of the claimed inverse is $F_{j \leftarrow k} - F_j F_{j-1 \leftarrow k} = 0$ for $j > k$. The model equations say exactly that $D \bfx = \nu + \bar{\bfw}$ with $\bar{\bfw} \defeq (\bfx_0 - m_0, \bfw_1, \dots, \bfw_N)$, which has law $\calN(0, \bar Q)$, so $\bfx = D^\inv (\nu + \bar{\bfw})$, and [%full](statement:gv-affine) gives the prior law. Its information matrix is $(D^\inv \bar Q D^\invT)^\inv = D^\T \bar Q^\inv D$. The measurements are $\bfy = \bar H \bfx + \bar{\bfv}$ with $\bar{\bfv} \sim \calN(0, \bar R)$ independent of $\bfx$, and the information form of [%full](statement:gv-linear-update) gives the posterior.
 
 </Proof>
 
@@ -132,10 +132,26 @@ Covariances follow by the same reasoning.
 Write $\EE_y$ and $\Cov_y$ for conditional expectation and covariance given $\bfy_{1:N} = y$. By the theorem, $\bfx_k = \hat x_{k \mid k} + G_k (\bfx_{k+1} - \hat x_{k+1 \mid k}) + \bfe_k$, where under the posterior $\bfe_k$ has law $\calN(0, S_k^\inv)$ conditionally on $\bfx_{k+1:N}$, hence is independent of $\bfx_{k+1}$. So, by the law of total covariance,
 
 $$
-	P_{k \mid N} = S_k^\inv + G_k P_{k+1 \mid N} G_k^\T, \qquad \Cov_y(\bfx_k, \bfx_{k+1}) = G_k P_{k+1 \mid N}.
+	P_{k \mid N} = S_k^\inv + G_k P_{k+1 \mid N} G_k^\T
 $$
 
-By the Woodbury identity, $S_k^\inv = (P_{k \mid k}^\inv + F_{k+1}^\T Q_{k+1}^\inv F_{k+1})^\inv = P_{k \mid k} - P_{k \mid k} F_{k+1}^\T P_{k+1 \mid k}^\inv F_{k+1} P_{k \mid k} = P_{k \mid k} - G_k P_{k+1 \mid k} G_k^\T$, and substituting gives the formula.
+and
+
+$$
+	\Cov_y(\bfx_k, \bfx_{k+1}) = G_k P_{k+1 \mid N}.
+$$
+
+By the Woodbury identity,
+
+$$
+	\begin{aligned}
+		S_k^\inv &= (P_{k \mid k}^\inv + F_{k+1}^\T Q_{k+1}^\inv F_{k+1})^\inv \\
+		&= P_{k \mid k} - P_{k \mid k} F_{k+1}^\T P_{k+1 \mid k}^\inv F_{k+1} P_{k \mid k} \\
+		&= P_{k \mid k} - G_k P_{k+1 \mid k} G_k^\T,
+	\end{aligned}
+$$
+
+and substituting gives the formula.
 
 </Proof>
 

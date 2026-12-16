@@ -64,10 +64,28 @@ The function $\beta_k$ is a likelihood, not a density. As a function of $x$ it n
 By induction, with $\beta_{k+1}(x') g_{k+1}(x', y_{k+1}) \propto \exp(-\tfrac{1}{2} x'^\T \tilde B x' + \tilde b^\T x')$ by the form of the Gaussian density $g_{k+1}$. Then $\beta_k(x)$ is the integral of this against $\varphi(x'; c, Q_{k+1})$ with $c = F_{k+1} x + u_{k+1}$. Completing the square in $x'$ and integrating the resulting Gaussian gives, up to a constant, $\exp(-\tfrac{1}{2} c^\T M' c + n^\T c)$ with
 
 $$
-	M' = Q_{k+1}^\inv - Q_{k+1}^\inv (Q_{k+1}^\inv + \tilde B)^\inv Q_{k+1}^\inv, \qquad n = Q_{k+1}^\inv (Q_{k+1}^\inv + \tilde B)^\inv \tilde b .
+	M' = Q_{k+1}^\inv - Q_{k+1}^\inv (Q_{k+1}^\inv + \tilde B)^\inv Q_{k+1}^\inv
 $$
 
-Since $Q_{k+1}^\inv (Q_{k+1}^\inv + \tilde B)^\inv = \big((Q_{k+1}^\inv + \tilde B) Q_{k+1}\big)^\inv = (I + \tilde B Q_{k+1})^\inv = M$, it follows that $n = M \tilde b$ and $M' = Q_{k+1}^\inv - M Q_{k+1}^\inv = M\big((I + \tilde B Q_{k+1}) - I\big) Q_{k+1}^\inv = M \tilde B$. Substituting $c = F_{k+1} x + u_{k+1}$ gives $B_k$ and $b_k$. The matrix $I + \tilde B Q_{k+1}$ is invertible because $\tilde B Q_{k+1}$ is similar to the positive-semidefinite $Q_{k+1}^{1/2} \tilde B Q_{k+1}^{1/2}$. The last statement is [%full](statement:gv-product).
+and
+
+$$
+	n = Q_{k+1}^\inv (Q_{k+1}^\inv + \tilde B)^\inv \tilde b .
+$$
+
+Since
+
+$$
+	Q_{k+1}^\inv (Q_{k+1}^\inv + \tilde B)^\inv = \big((Q_{k+1}^\inv + \tilde B) Q_{k+1}\big)^\inv = (I + \tilde B Q_{k+1})^\inv = M,
+$$
+
+it follows that $n = M \tilde b$ and
+
+$$
+	M' = Q_{k+1}^\inv - M Q_{k+1}^\inv = M\big((I + \tilde B Q_{k+1}) - I\big) Q_{k+1}^\inv = M \tilde B .
+$$
+
+Substituting $c = F_{k+1} x + u_{k+1}$ gives $B_k$ and $b_k$. The matrix $I + \tilde B Q_{k+1}$ is invertible because $\tilde B Q_{k+1}$ is similar to the positive-semidefinite $Q_{k+1}^{1/2} \tilde B Q_{k+1}^{1/2}$. The last statement is [%full](statement:gv-product).
 
 </Proof>
 

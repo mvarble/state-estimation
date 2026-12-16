@@ -10,4 +10,4 @@ $$
 	P(K) = (I - K H_k) P_{k \mid k-1} (I - K H_k)^\T + K R_k K^\T = P_{k \mid k} + (K - K_k) S_k (K - K_k)^\T .
 $$
 
-Hence $P(K) \succeq P(K_k) = P_{k \mid k}$ for every $K$, with equality exactly when $K = K_k$.
+Hence $P(K) \succeq P(K_k)$ for every $K$, with equality exactly when $K = K_k$, and $P(K_k) = P_{k \mid k}$.

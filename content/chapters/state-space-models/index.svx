@@ -123,7 +123,13 @@ A known input $B u(t)$ added to the drift contributes the deterministic term $\i
 
 <Proof>
 
-For square $X$, $Y$ and a conformable $G$, the matrix $E(t) \defeq \exp\big(t \begin{bmatrix} X & G \\ 0 & Y \end{bmatrix}\big)$ is block upper triangular with diagonal blocks $e^{X t}$ and $e^{Y t}$, and its upper right block $Z(t)$ satisfies $Z' = X Z + G e^{Y t}$, $Z(0) = 0$, by differentiating $E$. Variation of constants gives $Z(t) = \int_0^t e^{X (t - s)} G e^{Y s} \, \rmd s$. With $X = -A$, $Y = A^\T$ and $t = \Delta$, $M_{22} = e^{A^\T \Delta}$, and
+For square $X$, $Y$ and a conformable $G$, the matrix
+
+$$
+	E(t) \defeq \exp\Big(t \begin{bmatrix} X & G \\ 0 & Y \end{bmatrix}\Big)
+$$
+
+is block upper triangular with diagonal blocks $e^{X t}$ and $e^{Y t}$, and its upper right block $Z(t)$ satisfies $Z' = X Z + G e^{Y t}$, $Z(0) = 0$, by differentiating $E$. Variation of constants gives $Z(t) = \int_0^t e^{X (t - s)} G e^{Y s} \, \rmd s$. With $X = -A$, $Y = A^\T$ and $t = \Delta$, $M_{22} = e^{A^\T \Delta}$, and
 
 $$
 	M_{22}^\T M_{12} = e^{A \Delta} \int_0^\Delta e^{-A (\Delta - s)} G e^{A^\T s} \, \rmd s = \int_0^\Delta e^{A s} G e^{A^\T s} \, \rmd s.
@@ -137,7 +143,13 @@ The formula is due to Van Loan [](cite:vanloan1978), who gives similar block exp
 
 <Proof>
 
-$A^2 = 0$, so $e^{A r} = I + A r$ and $e^{A r} L = (r, 1)$. The integrand in [](eq:ss-q-integral) is $q \begin{bmatrix} r^2 & r \\ r & 1 \end{bmatrix}$, and integrating from $0$ to $\Delta$ gives $Q$.
+$A^2 = 0$, so $e^{A r} = I + A r$ and $e^{A r} L = (r, 1)$. The integrand in [](eq:ss-q-integral) is
+
+$$
+	q \begin{bmatrix} r^2 & r \\ r & 1 \end{bmatrix},
+$$
+
+and integrating from $0$ to $\Delta$ gives $Q$.
 
 </Proof>
 

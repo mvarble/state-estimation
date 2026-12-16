@@ -111,7 +111,7 @@ A sliding window ([%full](statement:sm-window)) fits the same pattern. To retire
 
 # Square-root covariance filters
 
-The dual approach propagates a square root $S$ of the covariance, $P = S S^\T$, instead of a square root of the information. The time update is immediate: $P_{k \mid k-1} = [F S, \; Q^{1/2}] \, [F S, \; Q^{1/2}]^\T$. A triangular square root is recovered by an orthogonal transformation $\Theta$ with $[F S, \; Q^{1/2}] \, \Theta = [S^-, \; 0]$, which is a QR factorisation of the transposed array. The measurement update is the following *array algorithm*.
+The dual approach propagates a square root $S$ of the covariance, $P = S S^\T$, instead of a square root of the information. The time update is immediate: $P_{k \mid k-1} = [F S \;\, Q^{1/2}] \, [F S \;\, Q^{1/2}]^\T$. A triangular square root is recovered by an orthogonal transformation $\Theta$ with $[F S \;\, Q^{1/2}] \, \Theta = [S^- \;\, 0]$, which is a QR factorisation of the transposed array. The measurement update is the following *array algorithm*.
 
 <Statement {...covArray} />
 
@@ -123,7 +123,23 @@ $$
 	\begin{bmatrix} R + H P^- H^\T & H P^- \\ P^- H^\T & P^- \end{bmatrix},
 $$
 
-and on the right it is $\begin{bmatrix} X X^\T & X Y^\T \\ Y X^\T & Y Y^\T + Z Z^\T \end{bmatrix}$. Hence $X X^\T = S_k$, which is invertible, and $Y = P^- H^\T X^\invT$, so that $Y X^\inv = P^- H^\T S_k^\inv = K$. Finally $Z Z^\T = P^- - Y Y^\T = P^- - K X X^\T K^\T = P^- - K S_k K^\T$.
+and on the right it is
+
+$$
+	\begin{bmatrix} X X^\T & X Y^\T \\ Y X^\T & Y Y^\T + Z Z^\T \end{bmatrix}.
+$$
+
+Hence $X X^\T = S_k$, which is invertible, and $Y = P^- H^\T X^\invT$, so that
+
+$$
+	Y X^\inv = P^- H^\T S_k^\inv = K.
+$$
+
+Finally
+
+$$
+	Z Z^\T = P^- - Y Y^\T = P^- - K X X^\T K^\T = P^- - K S_k K^\T .
+$$
 
 </Proof>
 
