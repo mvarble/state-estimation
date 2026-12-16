@@ -48,7 +48,11 @@ This is minimised exactly when $\xi_i = u_i^\T b / \sigma_i$ for $i \le r$, with
 
 </Proof>
 
-The matrix $A^\pinv$ is the *Moore–Penrose pseudo-inverse* of $A$. It can be characterised without the singular value decomposition as the unique $X$ with $A X A = A$, $X A X = X$ and $A X$, $X A$ symmetric. The last two are the orthogonal projections onto $\range(A)$ and $\range(A^\T)$. When $A$ has full column rank, $A^\pinv = (A^\T A)^\inv A^\T$. In general, $(A^\T A)^\pinv = V_r \Sigma_r^{-2} V_r^\T = A^\pinv (A^\pinv)^\T$.
+The matrix $A^\pinv$ is the *Moore–Penrose pseudo-inverse* of $A$. It can be characterised without the singular value decomposition as the unique $X$ with $A X A = A$, $X A X = X$ and $A X$, $X A$ symmetric. The last two are the orthogonal projections onto $\range(A)$ and $\range(A^\T)$. When $A$ has full column rank, $A^\pinv = (A^\T A)^\inv A^\T$. In general,
+
+$$
+	(A^\T A)^\pinv = V_r \Sigma_r^{-2} V_r^\T = A^\pinv (A^\pinv)^\T .
+$$
 
 Statistically, what matters is that the minimisers form an affine subspace of dimension $n - r$, and nothing in the data prefers one of them. The choice of the minimum-norm one is a convention, and the next two sections say what it means and which conclusions do not depend on it.
 
@@ -63,7 +67,11 @@ Consider the measurement model in the non-Bayesian reading of [](chap:linear-lea
 <Proof>
 
 1. $\calN(A x, I) = \calN(A x', I)$ if and only if $A x = A x'$, so the family is identifiable exactly when $A$ is injective. The Fisher information of the family is $A^\T A$, by the computation in [%full](statement:ls-efficient), which does not use the rank, and $z^\T A^\T A z = \norm{A z}^2$.
-2. If $c \in \range(A^\T)$, say $c = A^\T w$, then $\mu^x = \mu^{x'}$ implies $A x = A x'$, hence $c^\T x = w^\T A x = w^\T A x' = c^\T x'$. Moreover, $w^\T \bfy$ is an unbiased estimator of $c^\T x$, since its mean is $w^\T A x = c^\T x$. Conversely, if $c \notin \nullsp(A)^\perp$, choose $z \in \nullsp(A)$ with $c^\T z \neq 0$. Then $\mu^x = \mu^{x + z}$ while $c^\T x \neq c^\T (x + z)$, so $c^\T x$ is not identifiable. And an estimator $\tilde g$ has the same mean under $\mu^x$ and $\mu^{x+z}$, so it cannot equal both $c^\T x$ and $c^\T(x + z)$: there is no unbiased estimator.
+2. If $c \in \range(A^\T)$, say $c = A^\T w$, then $\mu^x = \mu^{x'}$ implies $A x = A x'$, hence
+   $$
+   	c^\T x = w^\T A x = w^\T A x' = c^\T x' .
+   $$
+   Moreover, $w^\T \bfy$ is an unbiased estimator of $c^\T x$, since its mean is $w^\T A x = c^\T x$. Conversely, if $c \notin \nullsp(A)^\perp$, choose $z \in \nullsp(A)$ with $c^\T z \neq 0$. Then $\mu^x = \mu^{x + z}$ while $c^\T x \neq c^\T (x + z)$, so $c^\T x$ is not identifiable. And an estimator $\tilde g$ has the same mean under $\mu^x$ and $\mu^{x+z}$, so it cannot equal both $c^\T x$ and $c^\T(x + z)$: there is no unbiased estimator.
 3. Two least-squares solutions differ by an element of $\nullsp(A)$, which is orthogonal to $c$. Taking $\hat x = A^\pinv \bfy$, the mean is $c^\T A^\pinv A x = c^\T x$, because $A^\pinv A$ is the orthogonal projection onto $\range(A^\T) \ni c$. The variance is $c^\T A^\pinv (A^\pinv)^\T c = c^\T (A^\T A)^\pinv c$.
 
 </Proof>
@@ -192,7 +200,7 @@ $$
 	\hat x_B = \Pi \begin{bmatrix} R_{11}^\inv c_1 \\ 0 \end{bmatrix}. @tag(rd-basic)
 $$
 
-This *basic solution* sets the $n - k$ variables chosen last to zero and solves for the rest. It is not the minimum-norm solution. It corresponds to a different choice: a selected set of variables is fixed rather than a norm minimised. It too agrees with every other least-squares solution on the estimable functions, when $R_{22} = 0$ exactly. In estimation the analogous choice is familiar, for instance holding the first pose of a trajectory fixed so that the remaining poses are determined relative to it. The minimum-norm solution can also be recovered from the pivoted factorisation, by a second QR factorisation of $[R_{11} \; R_{12}]^\T$, which gives a *complete orthogonal decomposition* [§5.5](cite:golub2013).
+This *basic solution* sets the $n - k$ variables chosen last to zero and solves for the rest. It is not the minimum-norm solution. It corresponds to a different choice: a selected set of variables is fixed rather than a norm minimised. It too agrees with every other least-squares solution on the estimable functions, when $R_{22} = 0$ exactly. In estimation the analogous choice is familiar, for instance holding the first pose of a trajectory fixed so that the remaining poses are determined relative to it. The minimum-norm solution can also be recovered from the pivoted factorisation, by a second QR factorisation of $[R_{11} \;\, R_{12}]^\T$, which gives a *complete orthogonal decomposition* [§5.5](cite:golub2013).
 
 # Summary
 

@@ -30,13 +30,19 @@ There are several equivalent definitions of a Gaussian vector. The one through t
 
 <Statement {...gaussian} />
 
-Such a law exists for every $m$ and every $\Sigma \succeq 0$. If $\bfz$ has independent standard normal components, its characteristic function is $\prod_i e^{-a_i^2/2} = e^{-\norm{a}^2/2}$, so $\bfz \sim \calN(0, I)$. Then $\Sigma^{1/2} \bfz + m \sim \calN(m, \Sigma)$ by the next proposition, where $\Sigma^{1/2}$ is the positive semidefinite square root. By the uniqueness theorem for Fourier transforms of finite measures, $\calN(m, \Sigma)$ is determined by $m$ and $\Sigma$. Differentiating the characteristic function at $a = 0$ shows that $m = \EE \bfx$ and $\Sigma = \Cov \bfx \defeq \EE[(\bfx - m)(\bfx - m)^\T]$, which justifies the names.
+Such a law exists for every $m$ and every $\Sigma \succeq 0$. If $\bfz$ has independent standard normal components, its characteristic function is $\prod_i e^{-a_i^2/2} = e^{-\norm{a}^2/2}$, so $\bfz \sim \calN(0, I)$. Then $\Sigma^{1/2} \bfz + m \sim \calN(m, \Sigma)$ by the next proposition, where $\Sigma^{1/2}$ is the positive semidefinite square root. By the uniqueness theorem for Fourier transforms of finite measures, $\calN(m, \Sigma)$ is determined by $m$ and $\Sigma$. Differentiating the characteristic function at $a = 0$ shows that $m = \EE \bfx$ and $\Sigma = \Cov \bfx$, where $\Cov \bfx \defeq \EE[(\bfx - m)(\bfx - m)^\T]$ is the covariance, which justifies the names.
 
 <Statement {...affine} />
 
 <Proof>
 
-For $c \in \bbR^k$, $\EE \, e^{\im c^\T (A\bfx + b)} = e^{\im c^\T b} \, \EE \, e^{\im (A^\T c)^\T \bfx} = \exp\big(\im c^\T (Am + b) - \tfrac{1}{2} c^\T A \Sigma A^\T c\big)$. A subvector is the image under a coordinate projection.
+For $c \in \bbR^k$,
+
+$$
+	\EE \, e^{\im c^\T (A\bfx + b)} = e^{\im c^\T b} \, \EE \, e^{\im (A^\T c)^\T \bfx} = \exp\big(\im c^\T (Am + b) - \tfrac{1}{2} c^\T A \Sigma A^\T c\big).
+$$
+
+A subvector is the image under a coordinate projection.
 
 </Proof>
 
@@ -50,7 +56,7 @@ $$
 	(2\pi)^{-n/2} \exp\big( -\tfrac{1}{2} \norm{L^\inv (x - m)}^2 \big) \, \abs{\det L^\inv},
 $$
 
-and $\norm{L^\inv(x - m)}^2 = (x - m)^\T \Sigma^\inv (x - m)$, $\abs{\det L}^2 = \det \Sigma$. If instead $\Sigma$ is singular and $a \in \nullsp \Sigma$, then $a^\T \bfx$ has characteristic function $t \mapsto e^{\im t a^\T m}$, so $a^\T \bfx = a^\T m$ almost surely. Hence $\bfx - m \in (\nullsp \Sigma)^\perp = \range \Sigma$ almost surely, and $\range \Sigma$ is a proper subspace.
+where $\norm{L^\inv(x - m)}^2 = (x - m)^\T \Sigma^\inv (x - m)$ and $\abs{\det L}^2 = \det \Sigma$. If instead $\Sigma$ is singular and $a \in \nullsp \Sigma$, then $a^\T \bfx$ has characteristic function $t \mapsto e^{\im t a^\T m}$, so $a^\T \bfx = a^\T m$ almost surely. Hence $\bfx - m \in (\nullsp \Sigma)^\perp = \range \Sigma$ almost surely, and $\range \Sigma$ is a proper subspace.
 
 </Proof>
 
@@ -77,10 +83,10 @@ The hypothesis that $(\bfx, \bfy)$ is *jointly* Gaussian cannot be weakened to �
 For $\Sigma \succ 0$, expanding the exponent of the Gaussian density gives
 
 $$
-	\varphi(x; m, \Sigma) \propto \exp\big( -\tfrac{1}{2} x^\T \Lambda x + \eta^\T x \big), \qquad \Lambda \defeq \Sigma^\inv, \quad \eta \defeq \Sigma^\inv m, @tag(gv-canonical)
+	\varphi(x; m, \Sigma) \propto \exp\big( -\tfrac{1}{2} x^\T \Lambda x + \eta^\T x \big), @tag(gv-canonical)
 $$
 
-where the proportionality constant does not depend on $x$. The pair $(\Lambda, \eta)$ determines the law as well as $(m, \Sigma)$ does: $\Sigma = \Lambda^\inv$ and $m = \Lambda^\inv \eta$. In statistics, $(\eta, -\tfrac{1}{2}\Lambda)$ are the *natural parameters* of the Gaussian family, viewed as an exponential family. In estimation $\Lambda$ is called the *information matrix* (or *precision matrix*) and $\eta$ the *information vector*. A Gaussian described by $(m, \Sigma)$ is said to be in *covariance form* (or *moment form*), and one described by $(\Lambda, \eta)$ in *information form* (or *canonical form*).
+where $\Lambda \defeq \Sigma^\inv$ and $\eta \defeq \Sigma^\inv m$, and where the proportionality constant does not depend on $x$. The pair $(\Lambda, \eta)$ determines the law as well as $(m, \Sigma)$ does: $\Sigma = \Lambda^\inv$ and $m = \Lambda^\inv \eta$. In statistics, $(\eta, -\tfrac{1}{2}\Lambda)$ are the *natural parameters* of the Gaussian family, viewed as an exponential family. In estimation $\Lambda$ is called the *information matrix* (or *precision matrix*) and $\eta$ the *information vector*. A Gaussian described by $(m, \Sigma)$ is said to be in *covariance form* (or *moment form*), and one described by $(\Lambda, \eta)$ in *information form* (or *canonical form*).
 
 The word “information” is apt. For a Gaussian law, $\Lambda$ is exactly the Fisher information about the mean ([](chap:linear-least-squares)). The next proposition shows its most useful property: combining independent pieces of evidence adds information.
 
@@ -88,7 +94,7 @@ The word “information” is apt. For a Gaussian law, $\Lambda$ is exactly the 
 
 <Proof>
 
-The product is $\exp(-\tfrac{1}{2} x^\T \Lambda x + \eta^\T x)$ with $\Lambda = \Lambda_1 + \Lambda_2 \succ 0$ and $\eta = \eta_1 + \eta_2$. Completing the square,
+The product is $\exp(-\tfrac{1}{2} x^\T \Lambda x + \eta^\T x)$ with $\Lambda = \Lambda_1 + \Lambda_2$, which is positive definite, and $\eta = \eta_1 + \eta_2$. Completing the square,
 
 $$
 	-\tfrac{1}{2} x^\T \Lambda x + \eta^\T x = -\tfrac{1}{2} (x - \Lambda^\inv \eta)^\T \Lambda (x - \Lambda^\inv \eta) + \tfrac{1}{2} \eta^\T \Lambda^\inv \eta,
@@ -129,7 +135,11 @@ Comparing the two block formulas for $M^\inv$ (one from eliminating $A$ first, o
 Put $T \defeq D^\inv + V A^\inv U$. Multiplying out,
 
 $$
-	(A + UDV)\big(A^\inv - A^\inv U T^\inv V A^\inv\big) = I + UDVA^\inv - U \big(I + DVA^\inv U\big) T^\inv V A^\inv = I + UDVA^\inv - UD T T^\inv V A^\inv = I.
+	\begin{aligned}
+		(A + UDV)\big(A^\inv - A^\inv U T^\inv V A^\inv\big) &= I + UDVA^\inv - U \big(I + DVA^\inv U\big) T^\inv V A^\inv \\
+		&= I + UDVA^\inv - UD T T^\inv V A^\inv \\
+		&= I.
+	\end{aligned}
 $$
 
 A square matrix with a right inverse is invertible, with that inverse.
@@ -146,10 +156,19 @@ The central theorem of Gaussian inference is the following. Its proof uses no de
 
 <Proof>
 
-The marginal is [%full](statement:gv-affine). Put $G \defeq \Sigma_{xy} \Sigma_{yy}^\inv$ and $\bfw \defeq \bfx - G \bfy$. The pair $(\bfw, \bfy)$ is an affine image of $(\bfx, \bfy)$, so it is Gaussian, and $\Cov(\bfw, \bfy) = \Sigma_{xy} - G \Sigma_{yy} = 0$. By [%full](statement:gv-uncorrelated), $\bfw$ and $\bfy$ are independent, and
+The marginal is [%full](statement:gv-affine). Put $G \defeq \Sigma_{xy} \Sigma_{yy}^\inv$ and $\bfw \defeq \bfx - G \bfy$. The pair $(\bfw, \bfy)$ is an affine image of $(\bfx, \bfy)$, so it is Gaussian, and
 
 $$
-	\bfw \sim \calN\big(a - G b, \; \Sigma_{xx} - G \Sigma_{yx} - \Sigma_{xy} G^\T + G \Sigma_{yy} G^\T\big) = \calN\big(a - G b, \; \Sigma_{xx} - \Sigma_{xy} \Sigma_{yy}^\inv \Sigma_{yx}\big).
+	\Cov(\bfw, \bfy) = \Sigma_{xy} - G \Sigma_{yy} = 0.
+$$
+
+By [%full](statement:gv-uncorrelated), $\bfw$ and $\bfy$ are independent, and
+
+$$
+	\begin{aligned}
+		\bfw &\sim \calN\big(a - G b, \; \Sigma_{xx} - G \Sigma_{yx} - \Sigma_{xy} G^\T + G \Sigma_{yy} G^\T\big) \\
+		&= \calN\big(a - G b, \; \Sigma_{xx} - \Sigma_{xy} \Sigma_{yy}^\inv \Sigma_{yx}\big).
+	\end{aligned}
 $$
 
 Now $\bfx = \bfw + G \bfy$ with $\bfw$ independent of $\bfy$. For Borel sets $A$ and $B$, Fubini's theorem applied to the product law of $(\bfw, \bfy)$ gives
@@ -198,7 +217,18 @@ $$
 
 </Proof>
 
-As a check, [](eq:gv-inverse-block) applied to $\Lambda$ says $(\Lambda / \Lambda_{xx})^\inv = (\Lambda^\inv)_{yy} = \Sigma_{yy}$, the covariance-form marginal. Applied with the blocks exchanged, it says $\Lambda_{xx}^\inv = (\Sigma^\inv)_{xx}^{\,\inv} = \Sigma / \Sigma_{yy}$, the covariance-form conditional. The two theorems are one theorem, read through the two halves of the inverse formula. The duality is worth recording as a table, since it decides which form an algorithm should keep.
+As a check, [](eq:gv-inverse-block) applied to $\Lambda$ gives the covariance-form marginal,
+
+$$
+	(\Lambda / \Lambda_{xx})^\inv = (\Lambda^\inv)_{yy} = \Sigma_{yy}.
+$$
+
+Applied with the blocks exchanged, it gives the covariance-form conditional,
+
+$$
+	\Lambda_{xx}^\inv = (\Sigma^\inv)_{xx}^{\,\inv} = \Sigma / \Sigma_{yy}.
+$$
+ The two theorems are one theorem, read through the two halves of the inverse formula. The duality is worth recording as a table, since it decides which form an algorithm should keep.
 
 | operation on a Gaussian | covariance form $(m, \Sigma)$ | information form $(\eta, \Lambda)$ |
 | --- | --- | --- |
@@ -242,7 +272,13 @@ $$
 	\EE \begin{bmatrix} \bfx \\ \bfy \end{bmatrix} = \begin{bmatrix} m_0 \\ H m_0 \end{bmatrix}, \qquad \Cov \begin{bmatrix} \bfx \\ \bfy \end{bmatrix} = \begin{bmatrix} P_0 & P_0 H^\T \\ H P_0 & S \end{bmatrix},
 $$
 
-and $S \succeq R \succ 0$. [%full](statement:gv-conditional) gives the mean $m_0 + K (y - H m_0)$ and the covariance $P_0 - P_0 H^\T S^\inv H P_0$. Since $K S K^\T = P_0 H^\T S^\inv H P_0 = K H P_0$, this equals $P_0 - K S K^\T = (I - K H) P_0$.
+and $S \succeq R \succ 0$. [%full](statement:gv-conditional) gives the mean $m_0 + K (y - H m_0)$ and the covariance $P_0 - P_0 H^\T S^\inv H P_0$. Since
+
+$$
+	K S K^\T = P_0 H^\T S^\inv H P_0 = K H P_0,
+$$
+
+the covariance equals $P_0 - K S K^\T$, which is $(I - K H) P_0$.
 
 Now let $P_0 \succ 0$. The Woodbury identity with $A = P_0^\inv$, $U = H^\T$, $D = R^\inv$ and $V = H$ gives
 
@@ -253,10 +289,18 @@ $$
 so $P \succ 0$ and $P^\inv = P_0^\inv + H^\T R^\inv H$. For the information vector, note first that
 
 $$
-	P^\inv K = \big(P_0^\inv + H^\T R^\inv H\big) P_0 H^\T S^\inv = H^\T R^\inv \big(R + H P_0 H^\T\big) S^\inv = H^\T R^\inv. @tag(gv-gain-identity)
+	\begin{aligned}
+		P^\inv K &= \big(P_0^\inv + H^\T R^\inv H\big) P_0 H^\T S^\inv \\
+		&= H^\T R^\inv \big(R + H P_0 H^\T\big) S^\inv \\
+		&= H^\T R^\inv.
+	\end{aligned} @tag(gv-gain-identity)
 $$
 
-Hence $P^\inv m(y) = P^\inv m_0 + H^\T R^\inv (y - H m_0) = P_0^\inv m_0 + H^\T R^\inv y$.
+Hence
+
+$$
+	P^\inv m(y) = P^\inv m_0 + H^\T R^\inv (y - H m_0) = P_0^\inv m_0 + H^\T R^\inv y.
+$$
 
 </Proof>
 
@@ -272,7 +316,25 @@ The proof of [%full](statement:gv-conditional) gives a reading of the posterior 
 
 <Proof>
 
-The pair $(\bfe, \bfy)$ is an affine image of $(\bfx, \bfy)$, hence Gaussian, and $\EE \bfe = 0$. Its cross-covariance is $\Cov(\bfe, \bfy) = \Cov(\bfx, \bfy) - K \Cov(\bfy) = P_0 H^\T - K S = 0$, so $\bfe$ and $\bfy$ are independent. Expanding, $\Cov \bfe = P_0 - K H P_0 - P_0 H^\T K^\T + K S K^\T = P_0 - K S K^\T = P$, using $K H P_0 = P_0 H^\T K^\T = K S K^\T$. Finally $\bfy - H m_0 = H(\bfx - m_0) + \bfv$ has covariance $H P_0 H^\T + R = S$.
+The pair $(\bfe, \bfy)$ is an affine image of $(\bfx, \bfy)$, hence Gaussian, and $\EE \bfe = 0$. Its cross-covariance is
+
+$$
+	\Cov(\bfe, \bfy) = \Cov(\bfx, \bfy) - K \Cov(\bfy) = P_0 H^\T - K S = 0,
+$$
+
+so $\bfe$ and $\bfy$ are independent. Since
+
+$$
+	K H P_0 = P_0 H^\T K^\T = K S K^\T,
+$$
+
+expanding the covariance of $\bfe$ gives
+
+$$
+	\Cov \bfe = P_0 - K H P_0 - P_0 H^\T K^\T + K S K^\T = P_0 - K S K^\T = P.
+$$
+
+Finally $\bfy - H m_0 = H(\bfx - m_0) + \bfv$ has covariance $H P_0 H^\T + R = S$.
 
 </Proof>
 
@@ -292,7 +354,13 @@ $$
 	H^\T R^\inv H = \begin{bmatrix} 1 + 2 & 0 \\ 0 & 1/2 \end{bmatrix},
 $$
 
-the first coordinate collecting the information $1$ and $2$ of the two sensors that see it. So $P^\inv = \diag(13/4, 3/4)$ and $P = \diag(4/13, 4/3)$. The information vector is $H^\T R^\inv y = (y_1 + 2 y_2, \; y_3/2)$, and the posterior mean is
+the first coordinate collecting the information $1$ and $2$ of the two sensors that see it. So $P^\inv = \diag(13/4, 3/4)$ and $P = \diag(4/13, 4/3)$. The information vector is
+
+$$
+	H^\T R^\inv y = \big( y_1 + 2 y_2, \; y_3/2 \big),
+$$
+
+and the posterior mean is
 
 $$
 	m(y) = \Big( \tfrac{4}{13} (y_1 + 2 y_2), \; \tfrac{2}{3} y_3 \Big).

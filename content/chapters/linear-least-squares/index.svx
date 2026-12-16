@@ -25,10 +25,10 @@ The chapter also says in what sense the least-squares estimator is optimal. In t
 The model of this chapter collects any number of linear measurements of one state. Let $\bfx$ take values in $\bbR^n$ with prior $\calN(m_0, P_0)$. For $i = 1, \dots, N$ let
 
 $$
-	\bfy_i = H_i \bfx + \bfv_i, \qquad \bfv_i \sim \calN(0, R_i), \quad R_i \succ 0, @tag(ls-batch)
+	\bfy_i = H_i \bfx + \bfv_i, @tag(ls-batch)
 $$
 
-with $H_i \in \bbR^{k_i \times n}$, and suppose that $\bfx, \bfv_1, \dots, \bfv_N$ are independent. The word *batch* means that all the measurements are processed together, as opposed to one at a time as they arrive (Part II). The stacked measurement $\bfy = (\bfy_1, \dots, \bfy_N)$ satisfies $\bfy = H \bfx + \bfv$ with $H$ the stacked $H_i$ and $\bfv \sim \calN(0, R)$, $R = \diag(R_1, \dots, R_N)$, so this is the linear-Gaussian update of [%full](statement:gv-linear-update) with block-diagonal noise covariance. What the stacked form hides, and the batch form keeps, is that each measurement typically involves only a few components of the state. In later chapters $H_i$ has a handful of nonzero blocks out of thousands.
+with $H_i \in \bbR^{k_i \times n}$ and $\bfv_i \sim \calN(0, R_i)$, $R_i \succ 0$, and suppose that $\bfx, \bfv_1, \dots, \bfv_N$ are independent. The word *batch* means that all the measurements are processed together, as opposed to one at a time as they arrive (Part II). The stacked measurement $\bfy = (\bfy_1, \dots, \bfy_N)$ satisfies $\bfy = H \bfx + \bfv$ with $H$ the stacked $H_i$ and $\bfv \sim \calN(0, R)$, $R = \diag(R_1, \dots, R_N)$, so this is the linear-Gaussian update of [%full](statement:gv-linear-update) with block-diagonal noise covariance. What the stacked form hides, and the batch form keeps, is that each measurement typically involves only a few components of the state. In later chapters $H_i$ has a handful of nonzero blocks out of thousands.
 
 By [%full](statement:ep-bayes), [%full](statement:ep-additive-noise) and the independence of the noises, the posterior density at $x$ given $\bfy = y$ is proportional to
 
@@ -59,7 +59,13 @@ So the prior is equivalent to a *pseudo-measurement*: the state has been measure
 Each Mahalanobis norm becomes a Euclidean norm after a change of variables. Choose invertible $L_i$ with $L_i L_i^\T = R_i$ for $i \ge 1$ and $L_0 L_0^\T = P_0$, for instance the Cholesky factors ([](chap:numerical-least-squares)). Then $\norm{r}_{R_i}^2 = \norm{L_i^\inv r}^2$, and the cost is
 
 $$
-	J_y(x) = \tfrac{1}{2} \norm{A x - b(y)}^2, \qquad A \defeq \begin{bmatrix} L_0^\inv \\ L_1^\inv H_1 \\ \vdots \\ L_N^\inv H_N \end{bmatrix}, \quad b(y) \defeq \begin{bmatrix} L_0^\inv m_0 \\ L_1^\inv y_1 \\ \vdots \\ L_N^\inv y_N \end{bmatrix}. @tag(ls-whitened)
+	J_y(x) = \tfrac{1}{2} \norm{A x - b(y)}^2, @tag(ls-whitened)
+$$
+
+where
+
+$$
+	A \defeq \begin{bmatrix} L_0^\inv \\ L_1^\inv H_1 \\ \vdots \\ L_N^\inv H_N \end{bmatrix}, \qquad b(y) \defeq \begin{bmatrix} L_0^\inv m_0 \\ L_1^\inv y_1 \\ \vdots \\ L_N^\inv y_N \end{bmatrix}.
 $$
 
 The matrix $A$ is the *whitened system matrix* and $b(y)$ the *whitened right-hand side*. The name comes from the noise. The whitened noise $L_i^\inv \bfv_i$ has the law $\calN(0, I)$, “white” in the engineers' sense of having identity covariance. After whitening every residual coordinate has unit variance, and the measurements can be compared and combined on an equal footing.
@@ -82,7 +88,13 @@ The lemma says more than that $\hat x$ minimises the cost. It says that the cost
 
 <Proof>
 
-The first block row $L_0^\inv$ of $A$ is invertible, so $A x = 0$ forces $x = 0$. By the computation preceding [](eq:ls-cost), the posterior density at $x$ is proportional to $\exp(-J_y(x)) = \exp(-\tfrac{1}{2} \norm{A x - b(y)}^2)$. By [%full](statement:ls-pythagoras) this is proportional, as a function of $x$, to $\exp(-\tfrac{1}{2} (x - \hat x(y))^\T A^\T A (x - \hat x(y)))$, which is proportional to $\varphi(x; \hat x(y), (A^\T A)^\inv)$. A probability density proportional to a probability density equals it. The normal equations are the statement $\nabla J_y(\hat x) = A^\T (A \hat x - b(y)) = 0$. Finally, from [](eq:ls-whitened),
+The first block row $L_0^\inv$ of $A$ is invertible, so $A x = 0$ forces $x = 0$. By the computation preceding [](eq:ls-cost), the posterior density at $x$ is proportional to $\exp(-J_y(x)) = \exp(-\tfrac{1}{2} \norm{A x - b(y)}^2)$. By [%full](statement:ls-pythagoras) this is proportional, as a function of $x$, to $\exp(-\tfrac{1}{2} (x - \hat x(y))^\T A^\T A (x - \hat x(y)))$, which is proportional to $\varphi(x; \hat x(y), (A^\T A)^\inv)$. A probability density proportional to a probability density equals it. The normal equations are the statement that the gradient of the cost vanishes at $\hat x$:
+
+$$
+	\nabla J_y(\hat x) = A^\T \big(A \hat x - b(y)\big) = 0.
+$$
+
+Finally, from the definition of $A$ after [](eq:ls-whitened),
 
 $$
 	A^\T A = L_0^\invT L_0^\inv + \sum_i H_i^\T L_i^\invT L_i^\inv H_i = P_0^\inv + \sum_i H_i^\T R_i^\inv H_i,
@@ -135,7 +147,19 @@ $$
 	\Cov(C \bfy) = C R C^\T = C_\star R C_\star^\T + D R D^\T + C_\star R D^\T + D R C_\star^\T,
 $$
 
-and $C_\star R D^\T = (H^\T R^\inv H)^\inv H^\T D^\T = (H^\T R^\inv H)^\inv (D H)^\T = 0$. Hence $\Cov(C \bfy) = C_\star R C_\star^\T + D R D^\T \succeq C_\star R C_\star^\T$, and $C_\star R C_\star^\T = (H^\T R^\inv H)^\inv$.
+and
+
+$$
+	C_\star R D^\T = (H^\T R^\inv H)^\inv H^\T D^\T = (H^\T R^\inv H)^\inv (D H)^\T = 0.
+$$
+
+Hence
+
+$$
+	\Cov(C \bfy) = C_\star R C_\star^\T + D R D^\T \succeq C_\star R C_\star^\T,
+$$
+
+and $C_\star R C_\star^\T = (H^\T R^\inv H)^\inv$.
 
 </Proof>
 
@@ -199,7 +223,19 @@ Two cautions are in order. First, the bound concerns *unbiased* estimators of a 
 
 <Proof>
 
-The measurement of the position at $t_i$ is $\bfy_i = x_0 + v t_i + \bfv_i$, so $H_i = [1, t_i]$ and $R_i = \sigma^2$. Then $H^\T R^\inv H = \sigma^{-2} \begin{bmatrix} N & \sum_i t_i \\ \sum_i t_i & \sum_i t_i^2 \end{bmatrix}$, whose determinant is $\sigma^{-4}\big(N \sum_i t_i^2 - (\sum_i t_i)^2\big) = \sigma^{-4} N \sum_i (t_i - \bar t)^2 > 0$. Invert the $2 \times 2$ matrix.
+The measurement of the position at $t_i$ is $\bfy_i = x_0 + v t_i + \bfv_i$, so $H_i = [1 \;\, t_i]$ and $R_i = \sigma^2$. Then
+
+$$
+	H^\T R^\inv H = \sigma^{-2} \begin{bmatrix} N & \sum_i t_i \\ \sum_i t_i & \sum_i t_i^2 \end{bmatrix},
+$$
+
+whose determinant is
+
+$$
+	\sigma^{-4}\Big(N \sum_i t_i^2 - \big(\textstyle\sum_i t_i\big)^2\Big) = \sigma^{-4} N \sum_i (t_i - \bar t)^2 > 0.
+$$
+
+Invert the $2 \times 2$ matrix.
 
 </Proof>
 

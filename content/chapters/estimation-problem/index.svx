@@ -37,7 +37,7 @@ The book uses a fixed typographical convention, which makes it possible to tell 
 - $\bfx : \Omega \to \bbX$ is an uncertain quantity taking values in $\bbX$;
 - $\mu_{\bfx}$ is the law of $\bfx$, and $p_{\bfx}$ is its density with respect to a reference measure fixed in advance.
 
-Thus “$\bfx = x$” is an event, the set of $\omega$ with $\bfx(\omega) = x$, and the expression $p_{\bfx}(x)$ is the value of the density of $\bfx$ at the point $x$. Pairs of quantities are quantities: $(\bfx, \bfy) : \Omega \to \bbX \times \bbY$ is measurable for the product σ-algebra $\scrX \otimes \scrY$, and its law $\mu_{\bfx, \bfy}$ is the *joint law* of $\bfx$ and $\bfy$.
+Thus “$\bfx = x$” is an event, the set of $\omega$ with $\bfx(\omega) = x$, and the expression $p_{\bfx}(x)$ is the value of the density of $\bfx$ at the point $x$. Pairs of quantities are quantities: $(\bfx, \bfy) : \Omega \to \bbX \times \bbY$ is measurable for the product σ-algebra $\scrX \otimes \scrY$, and its law $\mu_{\bfx, \bfy}$ is the *joint law* of $\bfx$ and $\bfy$. When $\bbX = \bbR^n$ and $\bbY = \bbR^m$, the pair $(x, y)$ is also the column vector of $\bbR^{n + m}$ with $x$ above $y$: throughout the book, a tuple written with commas stacks its entries.
 
 A measure $\mu$ is written with a placeholder for its argument, as $\mu(\rmd x)$. The placeholder makes integrals and Radon–Nikodym derivatives easy to write: $\int f(x) \, \mu(\rmd x)$ is the integral of $f$ against $\mu$, and “$\nu(\rmd x) = p(x) \, \mu(\rmd x)$” says that $\nu$ has density $p$ with respect to $\mu$. Lebesgue measure on $\bbR^n$ is then simply $\rmd x$. With this convention the change-of-variables formula for image measures (sometimes called the law of the unconscious statistician) reads
 
@@ -123,7 +123,10 @@ $$
 so $p_{\bfx, \bfy}$ vanishes almost everywhere on $\bbR^n \times N$. Hence, for Borel $A$ and $B$,
 
 $$
-	\int_B \mu_{\bfx \mid \bfy}(A \mid y) \, \mu_{\bfy}(\rmd y) = \int_{B \setminus N} \int_A \frac{p_{\bfx, \bfy}(x, y)}{p_{\bfy}(y)} \, \rmd x \, p_{\bfy}(y) \, \rmd y = \int_{B} \int_A p_{\bfx, \bfy}(x, y) \, \rmd x \, \rmd y,
+	\begin{aligned}
+		\int_B \mu_{\bfx \mid \bfy}(A \mid y) \, \mu_{\bfy}(\rmd y) &= \int_{B \setminus N} \int_A \frac{p_{\bfx, \bfy}(x, y)}{p_{\bfy}(y)} \, \rmd x \, p_{\bfy}(y) \, \rmd y \\
+		&= \int_{B} \int_A p_{\bfx, \bfy}(x, y) \, \rmd x \, \rmd y,
+	\end{aligned}
 $$
 
 which is $\rmP(\bfx \in A, \bfy \in B)$. This is [](eq:ep-rcd).
@@ -175,7 +178,10 @@ The commonest way to specify $\mu_{\bfy \mid \bfx}$ is through a *measurement mo
 Since $\bfx$ and $\bfv$ are independent, their joint law is $\mu_{\bfx} \otimes \mu_{\bfv}$. For Borel $A$ and $B$, Fubini–Tonelli and the translation invariance of Lebesgue measure give
 
 $$
-	\rmP(\bfx \in A, \bfy \in B) = \int_A \int \ind_B\big(h(x) + v\big) \, p_{\bfv}(v) \, \rmd v \, \mu_{\bfx}(\rmd x) = \int_A \int_B p_{\bfv}\big(y - h(x)\big) \, \rmd y \, \mu_{\bfx}(\rmd x),
+	\begin{aligned}
+		\rmP(\bfx \in A, \bfy \in B) &= \int_A \int \ind_B\big(h(x) + v\big) \, p_{\bfv}(v) \, \rmd v \, \mu_{\bfx}(\rmd x) \\
+		&= \int_A \int_B p_{\bfv}\big(y - h(x)\big) \, \rmd y \, \mu_{\bfx}(\rmd x),
+	\end{aligned}
 $$
 
 which is [](eq:ep-rcd) for the proposed kernel.
@@ -244,7 +250,13 @@ which is called the *cost function* or *objective*. It is the negative logarithm
 
 A MAP estimator is often motivated as the Bayes estimator for a “0–1 loss”: the limit as $\varepsilon \to 0$ of the Bayes estimators for $L_\varepsilon(x, x') = \ind\{\norm{x - x'} > \varepsilon\}$. The motivation is suggestive, but it is not a theorem without further regularity, and it hides the real difficulty. The mode of a density is a property of a point value. As noted in [](sec:densities-and-reference-measures), point values of densities depend both on the version chosen and on the coordinates in which the state is described. Here is an example of the second dependence.
 
-Let $\bfx$ take values in $(0, \infty)$ with density $p_{\bfx}(x) = x e^{-x}$, whose mode is $x = 1$. Describe the same quantity in logarithmic coordinates, $\bfz \defeq \log \bfx$. By [%full](statement:ep-change-of-variables) with $g = \log$, $\bfz$ has density $p_{\bfz}(z) = e^{z} e^{-e^{z}} \cdot e^{z} = e^{2z - e^z}$. Its mode is where $2 - e^z = 0$, that is, $z = \log 2$. Mapping back, the mode in $z$-coordinates corresponds to $x = 2$, not to $x = 1$. The two descriptions are of the same uncertain quantity, yet their “most probable values” differ.
+Let $\bfx$ take values in $(0, \infty)$ with density $p_{\bfx}(x) = x e^{-x}$, whose mode is $x = 1$. Describe the same quantity in logarithmic coordinates, $\bfz \defeq \log \bfx$. By [%full](statement:ep-change-of-variables) with $g = \log$, $\bfz$ has density
+
+$$
+	p_{\bfz}(z) = e^{z} e^{-e^{z}} \cdot e^{z} = e^{2z - e^z}.
+$$
+
+Its mode is where $2 - e^z = 0$, that is, $z = \log 2$. Mapping back, the mode in $z$-coordinates corresponds to $x = 2$, not to $x = 1$. The two descriptions are of the same uncertain quantity, yet their “most probable values” differ.
 
 The mean does not commute with nonlinear changes of coordinates either: $\EE \log \bfx \neq \log \EE \bfx$ in general, by Jensen's inequality. But the two failures are of different kinds. The mean is an integral against the law, so once a linear structure on the space is fixed, it depends on nothing else, and it commutes with every affine change of coordinates. The mode depends in addition on the reference measure, through the density. It moves under any nonaffine change of coordinates, because the Jacobian factor of [%full](statement:ep-change-of-variables) changes the density's shape. And on a space with no canonical reference measure it is not defined until one has been chosen.
 

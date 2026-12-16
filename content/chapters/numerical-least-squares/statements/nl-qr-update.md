@@ -10,4 +10,10 @@ $$
 	\tilde Q^\T \begin{bmatrix} R & c \\ B & \beta \end{bmatrix} = \begin{bmatrix} R' & c' \\ 0 & e' \end{bmatrix}
 $$
 
-with $R'$ upper triangular, then $\norm{R x - c}^2 + \norm{B x - \beta}^2 = \norm{R' x - c'}^2 + \norm{e'}^2$ for every $x$. Such a $\tilde Q$ is a product of $k n$ Givens rotations, and computing it costs $O(k n^2)$ operations.
+with $R'$ upper triangular, then for every $x$
+
+$$
+	\norm{R x - c}^2 + \norm{B x - \beta}^2 = \norm{R' x - c'}^2 + \norm{e'}^2 .
+$$
+
+Such a $\tilde Q$ is a product of $k n$ Givens rotations, and computing it costs $O(k n^2)$ operations.

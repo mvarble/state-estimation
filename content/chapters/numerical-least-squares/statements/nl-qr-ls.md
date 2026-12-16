@@ -4,7 +4,19 @@ kind: theorem
 title: Least squares by QR
 ---
 
-Let $A = Q \begin{bmatrix} R_1 \\ 0 \end{bmatrix}$ with $A$ of full column rank, and partition $Q^\T b = \begin{bmatrix} c \\ e \end{bmatrix}$ with $c \in \bbR^n$. Then for every $x$
+Let $A$ have full column rank, with
+
+$$
+	A = Q \begin{bmatrix} R_1 \\ 0 \end{bmatrix},
+$$
+
+and partition
+
+$$
+	Q^\T b = \begin{bmatrix} c \\ e \end{bmatrix}
+$$
+
+with $c \in \bbR^n$. Then for every $x$
 
 $$
 	\norm{A x - b}^2 = \norm{R_1 x - c}^2 + \norm{e}^2,

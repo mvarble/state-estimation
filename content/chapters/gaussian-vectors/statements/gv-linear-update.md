@@ -13,11 +13,23 @@ $$
 Then the conditional law of $\bfx$ given $\bfy = y$ is $\calN\big(m(y), P\big)$ with
 
 $$
-	m(y) = m_0 + K (y - H m_0), \qquad P = P_0 - K S K^\T = (I - K H) P_0 .
+	m(y) = m_0 + K (y - H m_0)
+$$
+
+and
+
+$$
+	P = P_0 - K S K^\T = (I - K H) P_0 .
 $$
 
 If moreover $P_0$ is positive definite, then $P$ is positive definite and
 
 $$
-	P^\inv = P_0^\inv + H^\T R^\inv H, \qquad P^\inv m(y) = P_0^\inv m_0 + H^\T R^\inv y .
+	P^\inv = P_0^\inv + H^\T R^\inv H
+$$
+
+and
+
+$$
+	P^\inv m(y) = P_0^\inv m_0 + H^\T R^\inv y .
 $$

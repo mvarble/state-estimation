@@ -71,7 +71,7 @@ Despite this, the normal equations are not to be dismissed. They are cheap, they
 
 <Proof>
 
-By induction on $n$, the case $n = 1$ being $L = \sqrt{\alpha}$. In general $\alpha = e_1^\T M e_1 > 0$, and by [%full](statement:gv-schur-factor) the Schur complement $M / \alpha$ is positive definite. By induction it has a Cholesky factor $L'$. Multiplying out,
+By induction on $n$, the case $n = 1$ being $L = \sqrt{\alpha}$. In general $\alpha = e_1^\T M e_1$ is positive, and by [%full](statement:gv-schur-factor) the Schur complement $M / \alpha$ is positive definite. By induction it has a Cholesky factor $L'$. Multiplying out,
 
 $$
 	\begin{bmatrix} \sqrt{\alpha} & 0 \\ w / \sqrt{\alpha} & L' \end{bmatrix} \begin{bmatrix} \sqrt{\alpha} & w^\T / \sqrt{\alpha} \\ 0 & L'^\T \end{bmatrix} = \begin{bmatrix} \alpha & w^\T \\ w & w w^\T / \alpha + L' L'^\T \end{bmatrix} = M.
@@ -94,7 +94,13 @@ The recursion in the theorem has a probabilistic reading that recurs throughout 
 Since $\norm{Rx - d}^2 = x^\T \Lambda x - 2 d^\T R x + \norm{d}^2$ and $R^\T d = \eta$, the exponent in [](eq:gv-canonical) is $-\tfrac{1}{2} \norm{Rx - d}^2$ up to a constant. Because $R$ is upper triangular, row $i$ of $R x - d$ involves only $x_i, \dots, x_n$:
 
 $$
-	\exp\big(-\tfrac{1}{2} \norm{R x - d}^2\big) = \prod_{i=1}^n g_i(x_i, \dots, x_n), \qquad g_i(x_i, \dots, x_n) \defeq \exp\Big(-\tfrac{1}{2} \Big(r_{ii} x_i + \sum_{j > i} r_{ij} x_j - d_i\Big)^2\Big).
+	\exp\big(-\tfrac{1}{2} \norm{R x - d}^2\big) = \prod_{i=1}^n g_i(x_i, \dots, x_n),
+$$
+
+where
+
+$$
+	g_i(x_i, \dots, x_n) \defeq \exp\Big(-\tfrac{1}{2} \Big(r_{ii} x_i + \sum_{j > i} r_{ij} x_j - d_i\Big)^2\Big).
 $$
 
 Only $g_1$ involves $x_1$, and $\int g_1(x_1, \dots, x_n) \, \rmd x_1 = \sqrt{2\pi} / r_{11}$ does not depend on $x_2, \dots, x_n$. By the Fubini–Tonelli theorem, the marginal density of $(\bfx_2, \dots, \bfx_n)$ is proportional to $\prod_{i \ge 2} g_i$, which is $\exp(-\tfrac{1}{2} \norm{R_{\ge 2} x_{\ge 2} - d_{\ge 2}}^2)$. By [%full](statement:ep-conditional-density), the conditional density of $\bfx_1$ given the rest is proportional to $g_1$ in $x_1$, which is the stated Gaussian. Induction on $i$ gives the rest.
@@ -123,7 +129,23 @@ A least-squares problem may therefore be transformed by any orthogonal matrix wi
 
 <Proof>
 
-$Q_v^\T = Q_v$ is clear. $Q_v^2 = I - 4 v v^\T / v^\T v + 4 v (v^\T v) v^\T / (v^\T v)^2 = I$. $Q_v$ fixes $v^\perp$ and negates $v$. For the second claim put $\sigma = \operatorname{sign}(a_1) \norm{a}$, so $v = a + \sigma e_1$. Then $v^\T v = 2 \norm{a}^2 + 2 \sigma a_1 = 2 (\norm{a}^2 + \sigma a_1)$ and $v^\T a = \norm{a}^2 + \sigma a_1$, so $Q_v a = a - v = -\sigma e_1$.
+$Q_v^\T = Q_v$ is clear, and
+
+$$
+	Q_v^2 = I - 4 v v^\T / v^\T v + 4 v (v^\T v) v^\T / (v^\T v)^2 = I.
+$$
+
+$Q_v$ fixes $v^\perp$ and negates $v$. For the second claim put $\sigma = \operatorname{sign}(a_1) \norm{a}$, so $v = a + \sigma e_1$. Then
+
+$$
+	v^\T v = 2 \norm{a}^2 + 2 \sigma a_1 = 2 (\norm{a}^2 + \sigma a_1)
+$$
+
+and $v^\T a = \norm{a}^2 + \sigma a_1$, so
+
+$$
+	Q_v a = a - v = -\sigma e_1.
+$$
 
 </Proof>
 
@@ -137,9 +159,21 @@ A *Givens rotation* $G(i, j, \vartheta)$ is the identity except in rows and colu
 
 <Proof>
 
-Existence, by Householder reflections. Let $a$ be the first column of $A$. If $a = 0$ take $Q^{(1)} = I$, and otherwise let $Q^{(1)}$ be the reflection of [%full](statement:nl-householder) mapping $a$ to a multiple of $e_1$. Then $Q^{(1)} A$ has zeros below its first entry in the first column. Apply the same construction to the trailing $(m - 1) \times (n - 1)$ block, embedded as $\diag(1, \tilde Q)$, which does not disturb the first row or column. After $n$ steps, $Q^{(n)} \cdots Q^{(1)} A = \begin{bmatrix} R_1 \\ 0 \end{bmatrix}$, and $Q \defeq Q^{(1)} \cdots Q^{(n)}$, a product of symmetric orthogonal matrices, is orthogonal.
+Existence, by Householder reflections. Let $a$ be the first column of $A$. If $a = 0$ take $Q^{(1)} = I$, and otherwise let $Q^{(1)}$ be the reflection of [%full](statement:nl-householder) mapping $a$ to a multiple of $e_1$. Then $Q^{(1)} A$ has zeros below its first entry in the first column. Apply the same construction to the trailing $(m - 1) \times (n - 1)$ block, embedded as $\diag(1, \tilde Q)$, which does not disturb the first row or column. After $n$ steps,
 
-If $A$ has full column rank, then $A^\T A = R_1^\T Q_1^\T Q_1 R_1 = R_1^\T R_1$ is positive definite, so $R_1$ is invertible. Multiplying rows of $R_1$ (and the corresponding columns of $Q_1$) by $-1$ makes its diagonal positive, and then $R_1^\T R_1$ is a Cholesky factorisation of $A^\T A$. By the uniqueness in [%full](statement:nl-cholesky), $R_1 = L^\T$, and then $Q_1 = A R_1^\inv$ is determined too.
+$$
+	Q^{(n)} \cdots Q^{(1)} A = \begin{bmatrix} R_1 \\ 0 \end{bmatrix},
+$$
+
+and $Q \defeq Q^{(1)} \cdots Q^{(n)}$, a product of symmetric orthogonal matrices, is orthogonal.
+
+If $A$ has full column rank, then
+
+$$
+	A^\T A = R_1^\T Q_1^\T Q_1 R_1 = R_1^\T R_1
+$$
+
+is positive definite, so $R_1$ is invertible. Multiplying rows of $R_1$ (and the corresponding columns of $Q_1$) by $-1$ makes its diagonal positive, and then $R_1^\T R_1$ is a Cholesky factorisation of $A^\T A$. By the uniqueness in [%full](statement:nl-cholesky), $R_1 = L^\T$, and then $Q_1 = A R_1^\inv$ is determined too.
 
 </Proof>
 
@@ -159,15 +193,15 @@ The first term vanishes exactly at $x = R_1^\inv c$. Finally, $A^\T A = R_1^\T R
 
 </Proof>
 
-In estimation terms, the QR factorisation of the whitened system $[A \; b]$ produces the posterior in *square-root information form*:
+In estimation terms, the QR factorisation of the whitened system $[A \;\, b]$ produces the posterior in *square-root information form*:
 
 $$
 	p_{\bfx \mid \bfy}(x \mid y) \propto \exp\big(-\tfrac{1}{2} \norm{R_1 x - c}^2\big), @tag(nl-sqrt-form)
 $$
 
-a triangular $R_1$ and a vector $c$, from which the mean is one back substitution away. The discarded part $e$ is the whitened residual that no state can explain. Its squared norm is twice the minimal cost, the $\chi^2$ statistic of [%full](statement:ls-chi2). In practice $Q$ is never formed. The reflections are applied to the augmented matrix $[A \; b]$ as they are computed, and they are then discarded. Only $R_1$, $c$ and, if wanted, $\norm{e}$ are kept.
+a triangular $R_1$ and a vector $c$, from which the mean is one back substitution away. The discarded part $e$ is the whitened residual that no state can explain. Its squared norm is twice the minimal cost, the $\chi^2$ statistic of [%full](statement:ls-chi2). In practice $Q$ is never formed. The reflections are applied to the augmented matrix $[A \;\, b]$ as they are computed, and they are then discarded. Only $R_1$, $c$ and, if wanted, $\norm{e}$ are kept.
 
-A sketch of the algorithm, overwriting $W = [A \; b] \in \bbR^{m \times (n + 1)}$:
+A sketch of the algorithm, overwriting $W = [A \;\, b] \in \bbR^{m \times (n + 1)}$:
 
 ```
 for k = 1, ..., n:
