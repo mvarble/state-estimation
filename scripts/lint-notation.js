@@ -104,6 +104,7 @@ function ampersandFirst(row) {
 const ABBREVIATIONS = /(?:\be\.g|\bi\.e|\bcf|\bet al|\bvs|\bresp|\bFig|\bEq|\bCh|\bSec|\bThm|\bVol|\bNo|\bpp|\bp|\bapprox|\b[A-Z])\.$/;
 function sentenceBreaks(text) {
 	const masked = text
+		.replace(/^\s*(?:\d+[.)]|[-+*])\s+/, '')
 		.replace(/`[^`]*`/g, 'CODE')
 		.replace(/\$[^$]+\$/g, 'MATH')
 		.replace(/\]\([^)]*\)/g, ']');
@@ -133,14 +134,15 @@ for (const file of files) {
 	let aligned = false;
 	lines.forEach((text, index) => {
 		const line = index + 1;
-		// `<!-- notation: deliberate -->` on its own line exempts the next line,
-		// for text that quotes a forbidden convention in order to forbid it.
+		// `<!-- notation: deliberate -->` on its own line exempts the paragraph
+		// that follows, for text that quotes a forbidden convention in order to
+		// forbid it.
 		if (/<!--\s*notation:\s*deliberate\s*-->/.test(text)) {
 			ignoreNext = true;
 			return;
 		}
-		if (ignoreNext && text.trim()) {
-			ignoreNext = false;
+		if (ignoreNext) {
+			if (!text.trim() && lines[index - 1]?.trim() && !/<!--/.test(lines[index - 1])) ignoreNext = false;
 			return;
 		}
 		if (inFrontmatter) {
