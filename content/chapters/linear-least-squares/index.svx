@@ -26,7 +26,7 @@ The posterior mean is its least-squares solution, and the posterior information 
 The chapter also says in what sense the least-squares estimator is optimal.
 In the Gaussian model it is the posterior mean, hence the Bayes estimator for the squared loss.
 Without Gaussianity it is still the best *linear* estimator, in two precise senses: the Gauss–Markov theorem and the linear minimum mean-squared-error estimator.
-In the non-Bayesian reading, where the state is a fixed unknown parameter, it attains the Cramér–Rao lower bound.
+In the non-Bayesian reading, which looks only at the law of the measurement at a candidate value of the state, it attains the Cramér–Rao lower bound.
 The Fisher information in that bound is the information matrix of [](chap:gaussian-vectors), and the chapter explains why it carries that name.
 
 # The batch linear-Gaussian model
@@ -257,16 +257,92 @@ It is the *linear minimum mean-squared-error* (LMMSE) estimator, and it reports 
 
 The information matrix has so far been an inverse covariance.
 Its name comes from a different object, defined for any parametric family of laws, which measures how sharply the data can distinguish nearby parameter values.
-The setting is non-Bayesian: a parameter $\theta$ ranges over an open set $\Theta \subseteq \bbR^n$, and each $\theta$ determines a law $\mu^\theta$ of the data.
-In the Bayesian model of this book, $\theta$ is the state, and $\mu^\theta = \mu_{\bfy \mid \bfx}(\cdot \mid \theta)$ is the conditional law of the measurement given the state, with density $p^\theta = p_{\bfy \mid \bfx}(\cdot \mid \theta)$.
+The setting is that of non-Bayesian statistics, already met in maximum likelihood ([](chap:estimation-problem)) and in [](sec:optimality-without-gaussianity).
+A parameter $\theta$ ranges over an open set $\Theta \subseteq \bbR^n$, and each $\theta$ determines a law $\mu^\theta$ of the data.
+Nothing about $\theta$ is random: the family $\{\mu^\theta : \theta \in \Theta\}$ is the whole model, and statements about it are statements about every one of its members.
+
+The Bayesian model of this book produces such a family from its measurement model.
+Let $\theta$ be a *candidate point* for the state, a value that the state might take, and let
+
+$$
+	\mu^\theta \defeq \mu_{\bfy \mid \bfx}(\cdot \mid \theta) ,
+$$
+
+with density $p^\theta \defeq p_{\bfy \mid \bfx}(\cdot \mid \theta)$.
+This is the law that the measurement would have if the state were $\theta$, that is, the law of $\bfy$ conditionally on $\bfx = \theta$.
+A regular conditional distribution derived from a joint law is determined only for $\mu_{\bfx}$-almost every value of the conditioning argument.
+Here, however, the kernel is not derived from anything: it is the part of the model that describes how the sensor behaves when the state is known ([](sec:estimation-problem/bayes-formula)), and it is given at every point.
+For the model of this chapter, $\mu^\theta = \calN(H \theta, R)$ for every $\theta \in \bbR^n$.
+The family therefore comes from the measurement model alone, and it does not depend on the prior.
+It is the statistician's parametric family, with a candidate value of the state in the role of the parameter.
 
 <Statement {...fisher} />
 
 The score is the gradient of the log-likelihood, the quantity whose zero is the maximum likelihood estimate.
-The Fisher information is its second moment.
+It measures how quickly the log-likelihood of a measurement $y$ changes as the candidate moves away from $\theta$.
+The Fisher information is its second moment, computed as though $y$ had been drawn from $\mu^\theta$.
 Under the regularity assumed below, the score has mean zero, so $\calI(\theta)$ is the covariance of the score.
+When the state is $\theta$, the log-likelihood is therefore flat at $\theta$ on average, and $\calI(\theta)$ measures how far a typical measurement tilts it.
 Under slightly more regularity, it also equals the expected negative Hessian of the log-likelihood, $\calI(\theta) = -\int \nabla_\theta^2 \log p^\theta(y) \, \mu^\theta(\rmd y)$.
 A sharply peaked log-likelihood, which pins the parameter down well, has a large expected curvature, hence large information.
+
+A third reading explains the name.
+For laws $\mu \ll \nu$, the *Kullback–Leibler divergence* $\mathrm{KL}(\mu \,\|\, \nu) \defeq \int \log \frac{\rmd \mu}{\rmd \nu} \, \rmd \mu$ is nonnegative, vanishes only when $\mu = \nu$, and is large when samples from $\mu$ are easily told apart from samples from $\nu$.
+When the densities $p^\theta$ are positive and may be differentiated twice under the integral sign, a second-order Taylor expansion of $\log p^{\theta + \delta}(y)$ in $\delta$, integrated against $\mu^\theta$, gives
+
+$$
+	\mathrm{KL}\big(\mu^\theta \,\|\, \mu^{\theta + \delta}\big) = \tfrac{1}{2} \delta^\T \calI(\theta) \, \delta + o(\norm{\delta}^2) ,
+$$
+
+the first-order term vanishing because the score has mean zero.
+The Fisher information is thus the local measure of how distinguishable nearby candidates are.
+Along a direction $\delta$ in which $\delta^\T \calI(\theta) \delta$ is small, the candidates $\theta$ and $\theta + \delta$ produce nearly the same measurements, and no rule for computing an estimate from the measurement can reliably separate them.
+
+## Averaging over measurements
+
+The quality of an estimator $\hat x$ at a candidate point $\theta$ is measured by its *mean squared error matrix at $\theta$*,
+
+$$
+	\EE\Big( \big(\hat x(\bfy) - \bfx\big) \big(\hat x(\bfy) - \bfx\big)^\T \,\Big|\, \bfx = \theta \Big) = \int \big(\hat x(y) - \theta\big) \big(\hat x(y) - \theta\big)^\T \, \mu^\theta(\rmd y) , @tag(ls-mse-at)
+$$
+
+where the conditional expectation is computed with the kernel of the model, so that it is defined at every $\theta$.
+This quantity deserves comment, because it averages over the variable that estimation never averages over.
+An estimation problem has one measurement $y$ in hand and an unknown state, and the posterior fixes $y$ and spreads over the states.
+The matrix [](eq:ls-mse-at) does the reverse.
+It fixes the state at $\theta$ and spreads over all the measurements that the sensor might have produced there, of which at most one was actually taken.
+
+It is therefore not a statement about the measurement in hand, and it takes the same value whatever that measurement was.
+It is a property of the measurement distribution at a given state, together with the rule $\hat x$ that turns measurements into estimates.
+It describes how the estimate would scatter about $\theta$ if the experiment were repeated many times with the state held at $\theta$.
+The Fisher information is an object of the same kind: it depends on the candidate point and on the measurement model, and never on an observed measurement.
+Both are diagnostics of a measurement model, not answers to an estimation problem.
+
+There are three reasons to compute such diagnostics.
+First, they are available before any data.
+Choosing a sensor, where to place it, or when to take measurements is choosing the family $\{\mu^\theta\}$, and the information compares such choices at plausible states before a single measurement is made.
+In the example of [](sec:an-example-estimating-a-velocity), the variance of the velocity estimate depends on the measurement times and not on the measurements, so the times can be chosen to make it small.
+Second, they hold at every candidate point.
+A bound valid for each $\theta$ needs no prior, and so it applies to parts of the state about which nothing is believed in advance, such as the position of a landmark seen for the first time.
+Third, they can be checked.
+In a simulation the true state is known and the experiment can be repeated, and the sample average of the squared errors over the repetitions estimates exactly the integral [](eq:ls-mse-at).
+[](chap:consistency) tests the covariances reported by a filter in this way.
+
+The Bayes risk of [](chap:estimation-problem), with the squared loss, also averages over measurements, but only after conditioning on each one.
+When the second moments are finite, Fubini–Tonelli applied to the two disintegrations $\mu_{\bfx, \bfy}(\rmd x, \rmd y) = \mu^x(\rmd y) \, \mu_{\bfx}(\rmd x) = \mu_{\bfx \mid \bfy}(\rmd x \mid y) \, \mu_{\bfy}(\rmd y)$ gives
+
+$$
+	\begin{aligned}
+		\int \EE\Big( \big(\hat x(\bfy) - \bfx\big) \big(\hat x(\bfy) - \bfx\big)^\T \,\Big|\, \bfx = \theta \Big) \, \mu_{\bfx}(\rmd \theta) &= \EE\Big( \big(\hat x(\bfy) - \bfx\big) \big(\hat x(\bfy) - \bfx\big)^\T \Big) \\
+		&= \int \!\! \int \big(\hat x(y) - x\big) \big(\hat x(y) - x\big)^\T \, \mu_{\bfx \mid \bfy}(\rmd x \mid y) \, \mu_{\bfy}(\rmd y) .
+	\end{aligned}
+$$
+
+The left-hand side averages the diagnostic [](eq:ls-mse-at) over the prior.
+The trace of the middle term is the Bayes risk.
+The inner integral on the right is the posterior error of the reported point $\hat x(y)$ given the measurement in hand, which is what estimation actually reports, and the outer integral averages it over the measurements that might have been taken.
+
+The Cramér–Rao bound is a lower bound on the diagnostic [](eq:ls-mse-at), valid at every candidate point and for every estimator that is unbiased at every candidate point.
 
 <Statement {...cramerRao} />
 
@@ -303,8 +379,14 @@ In the linear-Gaussian model the posterior information is the prior information 
 For a nonlinear measurement function $h$ with Jacobian $D h$, the same computation gives $\calI(\theta) = D h(\theta)^\T R^\inv D h(\theta)$, which now depends on $\theta$.
 That matrix is the Gauss–Newton approximation to the Hessian of the cost met in [](chap:nonlinear-least-squares), and its dependence on the point at which it is evaluated is the root of the inconsistency studied in [](chap:consistency).
 
+In the linear-Gaussian model the distinction between the two kinds of average is invisible.
+The posterior covariance $(P_0^\inv + H^\T R^\inv H)^\inv$ does not depend on the measurement, so the covariance reported for the data in hand can be computed before any data arrive, exactly like a diagnostic; the Kalman filter of [](chap:kalman-filter) computes its covariances in this way.
+In nonlinear models the two separate.
+The Hessian of the negative log-likelihood at the measurement in hand, the *observed information*, depends on $y$, and its average under $\mu^\theta$ is $\calI(\theta)$.
+The Gauss–Newton matrix $D h^\T R^\inv D h$, evaluated at the estimate, is the Fisher information at that candidate point, not the observed information: it discards the term of the Hessian that involves the residual of the measurement in hand.
+
 Two cautions are in order.
-First, the bound concerns *unbiased* estimators of a *fixed* parameter.
+First, the bound concerns estimators that are *unbiased at every candidate point*, and it bounds their error at each candidate point separately.
 A biased estimator can have smaller mean squared error than $\calI(\theta)^\inv$, and the Bayesian posterior mean, which is biased towards the prior mean, typically does.
 A Bayesian analogue, the Van Trees inequality, bounds the Bayes risk of every estimator by the inverse of the prior information plus the expected Fisher information.
 In the linear-Gaussian case this is exactly the posterior covariance, which the posterior mean attains.
@@ -351,6 +433,7 @@ So the posterior is $\calN(\hat x(y), (A^\T A)^\inv)$: the estimate solves the n
 Twice the minimal cost is $\chi^2$ with as many degrees of freedom as there are redundant equations, which gives a test of the model.
 
 Without Gaussianity, least squares remains the best linear unbiased estimator ([%full](statement:ls-gauss-markov)), and the gain-and-innovation update remains the best affine estimator under the joint law ([%full](statement:ls-lmmse)).
-In the parametric reading, the information matrix is the Fisher information.
-No unbiased estimator has covariance smaller than its inverse ([%full](statement:ls-cramer-rao)), and weighted least squares attains this bound ([%full](statement:ls-efficient)).
+In the non-Bayesian reading, which looks at the law of the measurement at each candidate point for the state, the information matrix is the Fisher information.
+No unbiased estimator has mean squared error [](eq:ls-mse-at) smaller than its inverse ([%full](statement:ls-cramer-rao)), and weighted least squares attains this bound ([%full](statement:ls-efficient)).
+Both are diagnostics of the measurement model, averaged over the measurements it might produce, and say nothing about any particular measurement.
 Everything therefore depends on solving a linear least-squares problem well, which is the subject of the next two chapters.

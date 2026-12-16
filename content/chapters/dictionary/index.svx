@@ -18,7 +18,8 @@ This appendix pairs each term used in the book with its equivalent, or with a pr
 | MMSE estimate | the conditional mean | [](chap:estimation-problem) |
 | information | the precision (inverse covariance) matrix | [](chap:gaussian-vectors) |
 | marginalisation | integrating out; for Gaussians, a Schur complement of the information matrix | [](chap:gaussian-vectors) |
-| Fisher information | the expected Hessian of the negative log-likelihood | [](chap:linear-least-squares) |
+| Fisher information | the expected Hessian of the negative log-likelihood at a candidate state, averaged over measurements | [](chap:linear-least-squares) |
+| observed information | the Hessian of the negative log-likelihood at the measurement in hand | [](chap:linear-least-squares) |
 | identifiable | the parameter-to-law map is injective | [](chap:rank-deficiency) |
 | observable | the initial state is identifiable from noise-free measurements | [](chap:consistency) |
 | consistent filter | reports the conditional mean and covariance; not convergence in probability | [](chap:consistency) |
