@@ -10,7 +10,9 @@ npm run lint:notation    # the notational checks below
 npm run test:preset      # the numbering, on the fixture book in test/fixture/
 ```
 
-Everything in mesearch's `markup.md` applies: inline and display math, `@tag(slug)`, statements and proofs, and citations. A copy ships in `node_modules/@mvarble/mesearch-cms/agents/markup.md`. The rest of this file says what is particular to this book, and it wins wherever the two disagree.
+`.npmrc` sets a supply-chain policy: a package version is installed only once it is seven days old (`min-release-age`), except the `@mvarble/*` packages, which are released alongside this book and may be taken the day they are published (`min-release-age-exclude`). npm honours both keys from version 11.21; an older npm ignores them with a warning, so add or update dependencies with `npx npm@11 install`. `npm ci` installs from the lockfile and is unaffected.
+
+Everything in mesearch's `markup.md` applies: inline and display math, `@tag(slug)`, statements and proofs, and citations. A copy ships in `node_modules/@mvarble/mesearch-cms/agents/markup.md`. Its section "Laying out equations" decides what is displayed and how a display is broken into lines: a chain such as $a = b = c$ is never inline, and neither is an equation between stacked vectors; a short chain takes one line, several short chains in a row share one `gathered`, and `aligned` is for step-by-step derivations and over-long chains, with `&` before the *last* relation of the first row; equations that do not continue one another are separated by prose ("and", "where"), not by `\qquad`; a comma tuple $(v, u)$ is a stacked column (the book says so in its first chapter, `estimation-problem`, and in the notation appendix), and blocks side by side are juxtaposed, $[A \;\, b]$. The rest of this file says what is particular to this book, and it wins wherever the two disagree.
 
 ## Layout
 
@@ -75,11 +77,13 @@ The reader has a mathematics PhD's coursework. Measure-theoretic probability is 
 - Matrices are upright capitals ($A$, $\Sigma$, $\Lambda$). The transpose is `^\T`, the inverse `^\inv`, the inverse transpose `^\invT`, and the pseudo-inverse `^\pinv`. The site-wide macros are in `site.config.js`.
 - In `.md` and `.svx`, write `\ast`, never `*`, inside math.
 
-`npm run lint:notation` catches the commonest slips: $p(x \mid y)$, $p_x(x)$, and `*`.
+`npm run lint:notation` catches the commonest slips: $p(x \mid y)$, $p_x(x)$, and `*`. It also catches what a pattern can of the layout rules above (an inline chain, an inline equation between stacked vectors, `&` before the first relation in `aligned`, a row written with commas) and a line of prose holding two sentences. `<!-- notation: deliberate -->` on its own line exempts the paragraph after it, for text that quotes a forbidden convention in order to forbid it.
 
 ## Prose
 
 The register is a mathematics textbook: impersonal, in full sentences and paragraphs, with motivation before definitions and summaries after results. Each chapter opens by saying what it does and what it uses, and closes with a summary section. Never address the reader, never write in the first person, and never refer to a conversation, a codebase, or any context outside the book. Prefer a worked example to a bare definition.
+
+One sentence to a line. In `.md` and `.svx` files every sentence of prose starts on a new line, and a paragraph is a run of such lines, so that a change to one sentence is a change to one line of the diff. A sentence continuing a list item is indented to the item's text. Tables, displays and markup keep their own lines.
 
 Cite in the sentence that relies on the source, pointing at a chapter or section when possible. Cite only entries in `content/references.bib`, and add an entry only after confirming its details.
 
