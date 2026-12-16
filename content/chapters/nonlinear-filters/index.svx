@@ -40,7 +40,13 @@ The divergence in the proposition is taken from the exact law to the approximati
 
 <Statement {...gaussianFilter} />
 
-The prediction step is the moment matching of the predictive law: since $\bfw_k$ is independent of $\bfx_{k-1}$, the mean and covariance of $f_k(\bfx_{k-1}) + \bfw_k$ are those stated. The update step is subtler. Under the Gaussian approximation of the predictive law, the pair $(\bfx_k, \bfy_k)$ has mean $(\hat x_{k \mid k-1}, \hat y_k)$ and covariance $\begin{bmatrix} P_{k \mid k-1} & C_k \\ C_k^\T & S_k \end{bmatrix}$, but it is not jointly Gaussian, because $h_k$ is nonlinear. The update in the definition is therefore not the exact conditional law of the approximate model. It is the *best affine estimator* of $\bfx_k$ from $\bfy_k$ under that model, with the covariance of its error, by [%full](statement:ls-lmmse). Equivalently, it is the exact conditioning of the Gaussian that matches the first two moments of $(\bfx_k, \bfy_k)$. A Gaussian filter thus makes two approximations at each step: it matches moments, and it updates linearly. For a linear-Gaussian model, both are exact, and every Gaussian filter is the Kalman filter.
+The prediction step is the moment matching of the predictive law: since $\bfw_k$ is independent of $\bfx_{k-1}$, the mean and covariance of $f_k(\bfx_{k-1}) + \bfw_k$ are those stated. The update step is subtler. Under the Gaussian approximation of the predictive law, the pair $(\bfx_k, \bfy_k)$ has mean $(\hat x_{k \mid k-1}, \hat y_k)$ and covariance
+
+$$
+	\begin{bmatrix} P_{k \mid k-1} & C_k \\ C_k^\T & S_k \end{bmatrix},
+$$
+
+but it is not jointly Gaussian, because $h_k$ is nonlinear. The update in the definition is therefore not the exact conditional law of the approximate model. It is the *best affine estimator* of $\bfx_k$ from $\bfy_k$ under that model, with the covariance of its error, by [%full](statement:ls-lmmse). Equivalently, it is the exact conditioning of the Gaussian that matches the first two moments of $(\bfx_k, \bfy_k)$. A Gaussian filter thus makes two approximations at each step: it matches moments, and it updates linearly. For a linear-Gaussian model, both are exact, and every Gaussian filter is the Kalman filter.
 
 What remains is to compute the expectations in the definition. They are integrals of nonlinear functions against Gaussian laws, and the filters below are three ways to approximate them.
 
@@ -49,7 +55,13 @@ What remains is to compute the expectations in the definition. They are integral
 The oldest approximation replaces each nonlinear function by its first-order Taylor expansion about the current mean. With $F_k \defeq D f_k(\hat x_{k-1 \mid k-1})$ and $H_k \defeq D h_k(\hat x_{k \mid k-1})$, the expectations become
 
 $$
-	\hat x_{k \mid k-1} \approx f_k(\hat x_{k-1 \mid k-1}), \quad P_{k \mid k-1} \approx F_k P_{k-1 \mid k-1} F_k^\T + Q_k, \quad \hat y_k \approx h_k(\hat x_{k \mid k-1}), \quad S_k \approx H_k P_{k \mid k-1} H_k^\T + R_k, \quad C_k \approx P_{k \mid k-1} H_k^\T. @tag(nf-ekf)
+	\begin{gathered}
+		\hat x_{k \mid k-1} \approx f_k(\hat x_{k-1 \mid k-1}), \\
+		P_{k \mid k-1} \approx F_k P_{k-1 \mid k-1} F_k^\T + Q_k, \\
+		\hat y_k \approx h_k(\hat x_{k \mid k-1}), \\
+		S_k \approx H_k P_{k \mid k-1} H_k^\T + R_k, \\
+		C_k \approx P_{k \mid k-1} H_k^\T.
+	\end{gathered} @tag(nf-ekf)
 $$
 
 The resulting recursion is the *extended Kalman filter* (EKF). It is the Kalman filter applied, at each step, to a linear-Gaussian model obtained by linearising about the latest estimate. Its accuracy is limited by the neglected terms.
@@ -72,7 +84,7 @@ The EKF linearises the measurement function about the predicted mean. After the 
 
 <Proof>
 
-A Gauss–Newton step from $x^j$ minimises the cost with $h(x)$ replaced by $h(x^j) + H_j (x - x^j)$. This is the posterior mean for the prior $\calN(\hat x^-, P^-)$ and the linear-Gaussian measurement $y' \defeq y - h(x^j) + H_j x^j = H_j x + v$. By [%full](statement:gv-linear-update) it is $\hat x^- + K_j (y' - H_j \hat x^-)$, which is the stated formula. For $j = 0$ the correction term vanishes and the formula is the EKF update with $H_0 = D h(\hat x^-)$.
+A Gauss–Newton step from $x^j$ minimises the cost with $h(x)$ replaced by $h(x^j) + H_j (x - x^j)$. This is the posterior mean for the prior $\calN(\hat x^-, P^-)$ and the linear-Gaussian measurement $y' \defeq y - h(x^j) + H_j x^j$, which satisfies $y' = H_j x + v$. By [%full](statement:gv-linear-update) it is $\hat x^- + K_j (y' - H_j \hat x^-)$, which is the stated formula. For $j = 0$ the correction term vanishes and the formula is the EKF update with $H_0 = D h(\hat x^-)$.
 
 </Proof>
 
@@ -88,7 +100,12 @@ Rather than approximate the functions, one may approximate the Gaussian law by a
 
 <Proof>
 
-In the coordinates $\boldsymbol\zeta = S^\inv (\bfz - m)$, which is $\calN(0, I)$, the sigma points are $0$ and $\pm \sqrt{n + \kappa} \, e_i$. A polynomial of degree at most $3$ in $z$ is one in $\zeta$, so it suffices to compare monomials. The weights sum to $1$. Every monomial of odd degree vanishes at the symmetric pairs $\pm \sqrt{n + \kappa} \, e_i$ in opposite signs, and at $0$, as its Gaussian moment does. For degree $2$, $\zeta_i \zeta_j$ with $i \neq j$ vanishes at every sigma point, and $\sum_j W_j \zeta_i^2 = 2 \cdot \tfrac{n + \kappa}{2(n + \kappa)} = 1$. This gives the mean, the covariance and all polynomials of degree at most $3$. For degree $4$, $\sum_j W_j \zeta_i^4 = n + \kappa$, which equals $3$ exactly when $n + \kappa = 3$, while $\zeta_i^2 \zeta_j^2$ vanishes at every sigma point.
+In the coordinates $\boldsymbol\zeta = S^\inv (\bfz - m)$, which is $\calN(0, I)$, the sigma points are $0$ and $\pm \sqrt{n + \kappa} \, e_i$. A polynomial of degree at most $3$ in $z$ is one in $\zeta$, so it suffices to compare monomials. The weights sum to $1$. Every monomial of odd degree vanishes at the symmetric pairs $\pm \sqrt{n + \kappa} \, e_i$ in opposite signs, and at $0$, as its Gaussian moment does. For degree $2$, $\zeta_i \zeta_j$ with $i \neq j$ vanishes at every sigma point, and
+
+$$
+	\sum_j W_j \zeta_i^2 = 2 \cdot \frac{n + \kappa}{2(n + \kappa)} = 1 .
+$$
+ This gives the mean, the covariance and all polynomials of degree at most $3$. For degree $4$, $\sum_j W_j \zeta_i^4 = n + \kappa$, which equals $3$ exactly when $n + \kappa = 3$, while $\zeta_i^2 \zeta_j^2$ vanishes at every sigma point.
 
 </Proof>
 

@@ -10,7 +10,13 @@ For the model $\bfx_k = f_k(\bfx_{k-1}) + \bfw_k$, $\bfy_k = h_k(\bfx_k) + \bfv_
 2. (*update*) with $\bfz \sim \calN(\hat x_{k \mid k-1}, P_{k \mid k-1})$: $\hat y_k = \EE h_k(\bfz)$, $S_k = \Cov h_k(\bfz) + R_k$, $C_k = \Cov(\bfz, h_k(\bfz))$, $K_k = C_k S_k^\inv$, and
 
 $$
-	\hat x_{k \mid k} = \hat x_{k \mid k-1} + K_k (y_k - \hat y_k), \qquad P_{k \mid k} = P_{k \mid k-1} - K_k S_k K_k^\T .
+	\hat x_{k \mid k} = \hat x_{k \mid k-1} + K_k (y_k - \hat y_k)
+$$
+
+and
+
+$$
+	P_{k \mid k} = P_{k \mid k-1} - K_k S_k K_k^\T .
 $$
 
 Particular Gaussian filters differ in how the expectations are approximated.

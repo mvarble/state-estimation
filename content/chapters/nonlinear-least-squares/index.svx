@@ -40,7 +40,13 @@ Newton's method minimises $\phi$ by repeatedly minimising its second-order Taylo
 
 <Proof>
 
-The formula is the normal equations of the linearised problem. Then $\nabla \phi(x)^\T \delta_{\mathrm{GN}} = r^\T J \delta_{\mathrm{GN}} = -\delta_{\mathrm{GN}}^\T (J^\T J) \delta_{\mathrm{GN}}$, which is negative unless $\delta_{\mathrm{GN}} = 0$, that is, unless $J^\T r = \nabla \phi(x) = 0$.
+The formula is the normal equations of the linearised problem. Then
+
+$$
+	\nabla \phi(x)^\T \delta_{\mathrm{GN}} = r^\T J \delta_{\mathrm{GN}} = -\delta_{\mathrm{GN}}^\T (J^\T J) \delta_{\mathrm{GN}},
+$$
+
+which is negative unless $\delta_{\mathrm{GN}} = 0$, that is, unless the gradient $\nabla \phi(x) = J^\T r$ vanishes.
 
 </Proof>
 
@@ -52,10 +58,14 @@ Comparing with the Hessian in [%full](statement:nls-problem), Gauss–Newton is 
 
 <Proof>
 
-Gauss–Newton is the fixed-point iteration of $g(x) \defeq x - (J(x)^\T J(x))^\inv J(x)^\T r(x)$, which is twice continuously differentiable near $x_\star$ and has $x_\star$ as a fixed point. Differentiating, and using $J_\star^\T r(x_\star) = \nabla \phi(x_\star) = 0$ to discard the term in which the derivative falls on $(J^\T J)^\inv$,
+Gauss–Newton is the fixed-point iteration of $g(x) \defeq x - (J(x)^\T J(x))^\inv J(x)^\T r(x)$, which is twice continuously differentiable near $x_\star$ and has $x_\star$ as a fixed point. Differentiating, and using that the gradient $\nabla \phi(x_\star) = J_\star^\T r(x_\star)$ vanishes to discard the term in which the derivative falls on $(J^\T J)^\inv$,
 
 $$
-	D g(x_\star) = I - (J_\star^\T J_\star)^\inv \nabla^2 \phi(x_\star) = I - (J_\star^\T J_\star)^\inv \Big( J_\star^\T J_\star + \sum_i r_i(x_\star) \nabla^2 r_i(x_\star) \Big) = -C.
+	\begin{aligned}
+		D g(x_\star) &= I - (J_\star^\T J_\star)^\inv \nabla^2 \phi(x_\star) \\
+		&= I - (J_\star^\T J_\star)^\inv \Big( J_\star^\T J_\star + \sum_i r_i(x_\star) \nabla^2 r_i(x_\star) \Big) \\
+		&= -C.
+	\end{aligned}
 $$
 
 There is a norm on $\bbR^n$ whose induced operator norm satisfies $\norm{C} < \theta$, for any $\theta > \varrho(C)$. By continuity $\norm{D g} \le \theta$ on a ball about $x_\star$ in that norm, and the mean value inequality makes $g$ a contraction of the ball into itself, with fixed point $x_\star$. This is Ostrowski's theorem on the local convergence of fixed-point iterations. All norms on $\bbR^n$ being equivalent, the bound holds in the Euclidean norm with a constant $c$. If $r(x_\star) = 0$, then $C = 0$ and $D g(x_\star) = 0$, and Taylor's theorem with the bounded second derivative of $g$ gives $\norm{g(x) - x_\star} \le M \norm{x - x_\star}^2$ near $x_\star$.
@@ -75,7 +85,13 @@ Far from a solution, the linearisation may be poor and a full Gauss–Newton ste
 For part 1, let $\Delta = \norm{\delta_\lambda}$ and $f(\delta) = \norm{r + J \delta}^2$. Since $\delta_\lambda$ minimises $f + \lambda \norm{\cdot}^2$, for every $\delta$ with $\norm{\delta} \le \Delta$ we have $f(\delta) \ge f(\delta_\lambda) + \lambda (\Delta^2 - \norm{\delta}^2) \ge f(\delta_\lambda)$. For parts 2 and 3, use the singular value decomposition $J = \sum_i \sigma_i u_i v_i^\T$ of [](eq:rd-svd), with $k$ the rank of $J$:
 
 $$
-	\delta_\lambda = -\sum_{i \le k} \frac{\sigma_i \, u_i^\T r}{\sigma_i^2 + \lambda} \, v_i, \qquad \norm{\delta_\lambda}^2 = \sum_{i \le k} \frac{\sigma_i^2 (u_i^\T r)^2}{(\sigma_i^2 + \lambda)^2}.
+	\delta_\lambda = -\sum_{i \le k} \frac{\sigma_i \, u_i^\T r}{\sigma_i^2 + \lambda} \, v_i
+$$
+
+and
+
+$$
+	\norm{\delta_\lambda}^2 = \sum_{i \le k} \frac{\sigma_i^2 (u_i^\T r)^2}{(\sigma_i^2 + \lambda)^2}.
 $$
 
 Each term is nonincreasing in $\lambda$. The limits follow term by term, and the limit as $\lambda \downarrow 0$ is $-J^\pinv r$ by [%full](statement:rd-ls-set).
@@ -106,7 +122,7 @@ By the chain rule, $\nabla \Phi(x) = \sum_i \rho'\big(\norm{e_i(x)}^2\big) \, D 
 
 </Proof>
 
-The *iteratively reweighted least-squares* (IRLS) algorithm alternates two steps. It computes weights from the current residuals, then takes a Gauss–Newton (or Levenberg–Marquardt) step on the weighted problem. Equivalently, each residual block is rescaled by $\sqrt{w_i}$, and the methods of the preceding sections apply unchanged. A weight $w_i = \rho'(\norm{e_i}^2) \le 1$ discounts a measurement whose residual is large. For Huber's loss, $w_i = 1$ inside the threshold and $c / \norm{e_i}$ outside it. In the language of noise models, the weight is an estimate of the precision of that measurement's noise. When the noise law is a scale mixture of Gaussians, as Student's $t$ law is, IRLS is the expectation–maximisation algorithm that treats the unknown precisions as missing data.
+The *iteratively reweighted least-squares* (IRLS) algorithm alternates two steps. It computes weights from the current residuals, then takes a Gauss–Newton (or Levenberg–Marquardt) step on the weighted problem. Equivalently, each residual block is rescaled by $\sqrt{w_i}$, and the methods of the preceding sections apply unchanged. A weight $w_i = \rho'(\norm{e_i}^2)$, which is at most $1$, discounts a measurement whose residual is large. For Huber's loss, $w_i = 1$ inside the threshold and $c / \norm{e_i}$ outside it. In the language of noise models, the weight is an estimate of the precision of that measurement's noise. When the noise law is a scale mixture of Gaussians, as Student's $t$ law is, IRLS is the expectation–maximisation algorithm that treats the unknown precisions as missing data.
 
 # The Laplace approximation
 
@@ -116,10 +132,14 @@ The output of Gauss–Newton is usually reported as a Gaussian: the minimiser $\
 
 <Proof>
 
-The density of $\bfz_\varepsilon \defeq (\bfx_\varepsilon - \hat x)/\sqrt{\varepsilon}$ is proportional to $q_\varepsilon(z) \defeq \exp\big(-(\phi(\hat x + \sqrt{\varepsilon} z) - \phi(\hat x)) / \varepsilon\big)$, by the change of variables formula. By Taylor's theorem, $q_\varepsilon(z) \to \exp(-\tfrac{1}{2} z^\T \Sigma^\inv z)$ for every $z$. To dominate, choose $\delta > 0$ such that $\phi(\hat x + h) - \phi(\hat x) \ge \tfrac{1}{4} h^\T \Sigma^\inv h$ for $\norm{h} \le \delta$, possible because the Hessian is continuous. Then $q_\varepsilon(z) \le \exp(-\tfrac{1}{4} z^\T \Sigma^\inv z)$ for $\norm{z} \le \delta / \sqrt{\varepsilon}$. By the hypotheses at infinity, uniqueness and continuity, $\eta \defeq \inf_{\norm{h} > \delta} (\phi(\hat x + h) - \phi(\hat x)) > 0$. So, for $\varepsilon \le \tfrac{1}{2}$,
+The density of $\bfz_\varepsilon \defeq (\bfx_\varepsilon - \hat x)/\sqrt{\varepsilon}$ is proportional to $q_\varepsilon(z) \defeq \exp\big(-(\phi(\hat x + \sqrt{\varepsilon} z) - \phi(\hat x)) / \varepsilon\big)$, by the change of variables formula. By Taylor's theorem, $q_\varepsilon(z) \to \exp(-\tfrac{1}{2} z^\T \Sigma^\inv z)$ for every $z$. To dominate, choose $\delta > 0$ such that $\phi(\hat x + h) - \phi(\hat x) \ge \tfrac{1}{4} h^\T \Sigma^\inv h$ for $\norm{h} \le \delta$, possible because the Hessian is continuous. Then $q_\varepsilon(z) \le \exp(-\tfrac{1}{4} z^\T \Sigma^\inv z)$ for $\norm{z} \le \delta / \sqrt{\varepsilon}$. By the hypotheses at infinity, uniqueness and continuity, the number $\eta \defeq \inf_{\norm{h} > \delta} (\phi(\hat x + h) - \phi(\hat x))$ is positive. So, for $\varepsilon \le \tfrac{1}{2}$,
 
 $$
-	\int_{\norm{z} > \delta/\sqrt{\varepsilon}} q_\varepsilon(z) \, \rmd z = \varepsilon^{-n/2} \int_{\norm{h} > \delta} e^{-(\phi(\hat x + h) - \phi(\hat x))/\varepsilon} \, \rmd h \le \varepsilon^{-n/2} e^{-\eta (1/\varepsilon - 1)} \int e^{-(\phi(x) - \phi(\hat x))} \, \rmd x \to 0 .
+	\begin{aligned}
+		\int_{\norm{z} > \delta/\sqrt{\varepsilon}} q_\varepsilon(z) \, \rmd z &= \varepsilon^{-n/2} \int_{\norm{h} > \delta} e^{-(\phi(\hat x + h) - \phi(\hat x))/\varepsilon} \, \rmd h \\
+		&\le \varepsilon^{-n/2} e^{-\eta (1/\varepsilon - 1)} \int e^{-(\phi(x) - \phi(\hat x))} \, \rmd x \\
+		&\to 0 .
+	\end{aligned}
 $$
 
 By dominated convergence, $q_\varepsilon \to \exp(-\tfrac{1}{2} z^\T \Sigma^\inv z)$ in $L^1$, and so do the normalised densities. By Scheffé's lemma, $L^1$ convergence of densities is convergence in total variation.

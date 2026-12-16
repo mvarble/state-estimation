@@ -72,7 +72,17 @@ With process noise, the trajectory has more freedom than its initial state, and 
 
 <Proof>
 
-In the notation of [%full](statement:bt-lifted), $\Lambda_{\mathrm{d}} = D_1^\T \tilde Q^\inv D_1 + \bar H^\T \bar R^\inv \bar H$, where $D_1$ is $D$ without its first block row and $\tilde Q \defeq \diag(Q_1, \dots, Q_N)$. Both terms are positive semidefinite, so $z \in \ker \Lambda_{\mathrm{d}}$ exactly when $z^\T \Lambda_{\mathrm{d}} z = \norm{\tilde Q^{-1/2} D_1 z}^2 + \norm{\bar R^{-1/2} \bar H z}^2 = 0$. That is, $D_1 z = 0$ and $\bar H z = 0$. The first says $z_k = F_k z_{k-1}$ for all $k$, so $z_k = F_{k \leftarrow 0} z_0$. The second then says $H_k F_{k \leftarrow 0} z_0 = 0$ for all $k$, so $z_0 \in \ker O_N$. The converse is the same computation read backwards. For the last assertion, $z^\T \Lambda z = z^\T \Lambda_0 z + 0 = z_0^\T P_0^\inv z_0$.
+In the notation of [%full](statement:bt-lifted), $\Lambda_{\mathrm{d}} = D_1^\T \tilde Q^\inv D_1 + \bar H^\T \bar R^\inv \bar H$, where $D_1$ is $D$ without its first block row and $\tilde Q \defeq \diag(Q_1, \dots, Q_N)$. Both terms are positive semidefinite, so $z \in \ker \Lambda_{\mathrm{d}}$ exactly when
+
+$$
+	z^\T \Lambda_{\mathrm{d}} z = \norm{\tilde Q^{-1/2} D_1 z}^2 + \norm{\bar R^{-1/2} \bar H z}^2 = 0 .
+$$
+
+That is, $D_1 z = 0$ and $\bar H z = 0$. The first says $z_k = F_k z_{k-1}$ for all $k$, so $z_k = F_{k \leftarrow 0} z_0$. The second then says $H_k F_{k \leftarrow 0} z_0 = 0$ for all $k$, so $z_0 \in \ker O_N$. The converse is the same computation read backwards. For the last assertion,
+
+$$
+	z^\T \Lambda z = z^\T \Lambda_0 z + 0 = z_0^\T P_0^\inv z_0 .
+$$
 
 </Proof>
 
@@ -88,7 +98,20 @@ In many problems, nothing in the measurements fixes a frame of reference. A came
 
 <Proof>
 
-Differentiate $h_k(\phi_t(x)) = h_k(x)$ at $t = 0$ by the chain rule to get $D h_k(x) \nu(x) = 0$. Differentiate $f_k(\phi_t(x)) = \phi_t(f_k(x))$ at $t = 0$ to get $D f_k(x) \nu(x) = \nu(f_k(x))$. For the last assertion, $H_k F_{k \leftarrow 0} u_0 = H_k u_k = 0$ for all $k$, so $O_N u_0 = 0$. If $\bar x_k = f_k(\bar x_{k-1})$, then $u_k \defeq \nu(\bar x_k)$ satisfies $F_k u_{k-1} = D f_k(\bar x_{k-1}) \nu(\bar x_{k-1}) = \nu(f_k(\bar x_{k-1})) = u_k$ and $H_k u_k = D h_k(\bar x_k) \nu(\bar x_k) = 0$.
+Differentiate $h_k(\phi_t(x)) = h_k(x)$ at $t = 0$ by the chain rule to get $D h_k(x) \nu(x) = 0$. Differentiate $f_k(\phi_t(x)) = \phi_t(f_k(x))$ at $t = 0$ to get $D f_k(x) \nu(x) = \nu(f_k(x))$. For the last assertion,
+
+$$
+	H_k F_{k \leftarrow 0} u_0 = H_k u_k = 0
+$$
+
+for all $k$, so $O_N u_0 = 0$. If $\bar x_k = f_k(\bar x_{k-1})$, then $u_k \defeq \nu(\bar x_k)$ satisfies
+
+$$
+	\begin{gathered}
+		F_k u_{k-1} = D f_k(\bar x_{k-1}) \nu(\bar x_{k-1}) = \nu(f_k(\bar x_{k-1})) = u_k, \\
+		H_k u_k = D h_k(\bar x_k) \nu(\bar x_k) = 0.
+	\end{gathered}
+$$
 
 </Proof>
 
@@ -96,7 +119,13 @@ The last assertion of the proposition is the form that matters for filters. An u
 
 <Statement {...planarSlam} />
 
-The acronym SLAM stands for *simultaneous localisation and mapping*: the landmarks are unknown, and the robot estimates them together with its own pose. The model's derivatives are routine. The one fact used repeatedly is $\frac{\rmd}{\rmd \theta} C(\theta) = J C(\theta) = C(\theta) J$, so that $\frac{\rmd}{\rmd \theta} C(\theta)^\T = -C(\theta)^\T J$. The invariances are also direct. Translating $p$ and every $\ell_j$ by the same vector changes neither $\ell_j - p$ nor the dynamics' form. Rotating $p$ and every $\ell_j$ by $C(t)$ while adding $t$ to the heading replaces $C(\theta)^\T (\ell_j - p)$ by $C(\theta + t)^\T C(t) (\ell_j - p)$, which is the same vector. The model thus has a three-dimensional group of symmetries, the rigid motions of the plane, and its linearisation along any noise-free trajectory has an unobservable subspace of dimension at least three.
+The acronym SLAM stands for *simultaneous localisation and mapping*: the landmarks are unknown, and the robot estimates them together with its own pose. The model's derivatives are routine. The one fact used repeatedly is
+
+$$
+	\frac{\rmd}{\rmd \theta} C(\theta) = J C(\theta) = C(\theta) J,
+$$
+
+so that $\frac{\rmd}{\rmd \theta} C(\theta)^\T = -C(\theta)^\T J$. The invariances are also direct. Translating $p$ and every $\ell_j$ by the same vector changes neither $\ell_j - p$ nor the dynamics' form. Rotating $p$ and every $\ell_j$ by $C(t)$ while adding $t$ to the heading replaces $C(\theta)^\T (\ell_j - p)$ by $C(\theta + t)^\T C(t) (\ell_j - p)$, which is the same vector. The model thus has a three-dimensional group of symmetries, the rigid motions of the plane, and its linearisation along any noise-free trajectory has an unobservable subspace of dimension at least three.
 
 # Inconsistency of the extended Kalman filter
 
@@ -114,7 +143,18 @@ The analysis points to its own remedy. It is not the inaccuracy of the linearisa
 
 <Proof>
 
-By [%full](statement:cs-invariance), it suffices to find vectors $u_k$ with $F_k u_{k-1} = u_k$ and $H_k u_k = 0$, and $u_0$ equal to the generator. For a translation, take $u_k = \nu_a(\bar x_k) = (a, 0, a, \dots, a)$, which does not depend on $k$. The pose block of $F_k$ maps $(a, 0)$ to $(a + J (\bar p_k - \bar p_{k-1}) \cdot 0, 0) = (a, 0)$, and the landmark blocks are the identity. The measurement of landmark $j$ gives $-C^\T a + 0 + C^\T a = 0$, with $C = C(\bar\theta_k)$. For the rotation, take $u_k = \nu_{\mathrm{rot}}(\bar x_k) = (J \bar p_k, 1, J \bar\ell_1, \dots, J \bar\ell_L)$. The pose block of $F_k$ maps $(J \bar p_{k-1}, 1)$ to $(J \bar p_{k-1} + J (\bar p_k - \bar p_{k-1}), 1) = (J \bar p_k, 1)$, and the landmark blocks fix $J \bar\ell_j$. The measurement of landmark $j$ gives
+By [%full](statement:cs-invariance), it suffices to find vectors $u_k$ with $F_k u_{k-1} = u_k$ and $H_k u_k = 0$, and $u_0$ equal to the generator. For a translation, take
+
+$$
+	u_k = \nu_a(\bar x_k) = (a, 0, a, \dots, a),
+$$
+
+which does not depend on $k$. The pose block of $F_k$ maps $(a, 0)$ to $(a + J (\bar p_k - \bar p_{k-1}) \cdot 0, 0) = (a, 0)$, and the landmark blocks are the identity. The measurement of landmark $j$ gives $-C^\T a + 0 + C^\T a = 0$, with $C = C(\bar\theta_k)$. For the rotation, take
+
+$$
+	u_k = \nu_{\mathrm{rot}}(\bar x_k) = (J \bar p_k, 1, J \bar\ell_1, \dots, J \bar\ell_L).
+$$
+ The pose block of $F_k$ maps $(J \bar p_{k-1}, 1)$ to $(J \bar p_{k-1} + J (\bar p_k - \bar p_{k-1}), 1) = (J \bar p_k, 1)$, and the landmark blocks fix $J \bar\ell_j$. The measurement of landmark $j$ gives
 
 $$
 	-C^\T J \bar p_k - C^\T J (\bar\ell_j - \bar p_k) + C^\T J \bar\ell_j = 0 .
